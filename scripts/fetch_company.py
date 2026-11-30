@@ -358,7 +358,7 @@ def sm_jobs(site):
     """공고 주소를 사이트맵으로 공개하는 외국계 채용 사이트(SAP SuccessFactors 채용 사이트 등, 예: basf.jobs).
     robots.txt 가 /job/ 을 허용하고 /services/(RSS) 는 막아 두므로, 사이트맵의 공고 주소('/job/근무도시-제목/번호/')에서
     근무 도시와 제목을 읽고, 한국 근무 + 안전·보건 제목인 것만 상세 주소가 열리는지(200) 확인해 싣는다. 본문은 저장하지 않는다."""
-    _, t = get(site["sitemap"], timeout=40)
+    t = get(site["sitemap"], timeout=40)
     locs = [html.unescape(x) for x in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t)]
     seen, out = set(), []
     for loc in locs:
