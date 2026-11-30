@@ -81,7 +81,7 @@ def safe_url(u):
 
 
 # 자동 수집 파일: 깨져도 배포 전체가 멈추지 않게 경고 후 빈 값으로 진행(2026-11-27). 사람이 관리하는 데이터는 그대로 엄격하게 멈춘다
-AUTO_DATA = {"data/cojobs.json", "data/rcjobs.json", "data/ggjobs.json", "data/w24jobs.json", "data/scrap.json", "data/videos.json"}
+AUTO_DATA = {"data/cojobs.json", "data/rcjobs.json", "data/pubjobs.json", "data/ggjobs.json", "data/w24jobs.json", "data/scrap.json", "data/videos.json"}
 
 
 def load(name):
@@ -2892,7 +2892,8 @@ def build(out, today):
     def load_auto(name):
         f = AUTO / name
         return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"items": [], "fetched": ""}
-    pubjobs = load_auto("pubjobs.json")
+    # 공공기관 채용(ALIO 공개 API): 채용 수집(요청 시)이 data/pubjobs.json 으로 남긴 것을 우선, 없으면 매일 빌드의 data/auto
+    pubjobs = load("data/pubjobs.json") if (ROOT / "data/pubjobs.json").exists() else load_auto("pubjobs.json")
     for j in pubjobs["items"]:
         j.setdefault("company_type", "공공기관")
         j.setdefault("employment", j.get("ctype", ""))

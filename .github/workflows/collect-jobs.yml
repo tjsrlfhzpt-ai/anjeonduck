@@ -32,6 +32,10 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@23.11.1 > /dev/null
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 scripts/fetch_recruiter.py || echo "리크루터 수집 실패 — 기존 파일 유지"
+      - name: 공공기관 채용(ALIO, 공공데이터포털 Open API) → data/pubjobs.json
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 scripts/fetch_public.py --jobs-only
       - name: 경기 잡아바(경기데이터드림 Open API) → data/ggjobs.json
         if: ${{ !inputs.skip_jobaba }}
         env:
@@ -42,7 +46,7 @@ jobs:
         run: |
           git config user.name "safeplum-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/cojobs.json; for f in data/rcjobs.json data/ggjobs.json; do [ -f "$f" ] && git add "$f"; done
+          git add data/cojobs.json; for f in data/rcjobs.json data/pubjobs.json data/ggjobs.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; echo "바뀐 공고 없음"; exit 0; fi
           git commit -m "채용 수집(요청): 회사 채용 홈페이지(그리팅·리크루터 등)·경기 잡아바 공고 갱신"
           git pull --rebase origin main
