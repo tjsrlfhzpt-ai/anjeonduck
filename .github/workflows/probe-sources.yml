@@ -17,5 +17,3 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 scripts/probe_sources.py
-      - name: 회사 채용 홈페이지 수집 시험(저장 안 함)
-        run: python3 scripts/fetch_company.py 2>&1 | grep -E "검색 공고|경고|읽음" ; python3 -c "import json;d=json.load(open('data/cojobs.json'));[print(' ',j['company'],'|',j['title'],'|',j['region']) for j in d['items'] if j['id'].startswith('co-wd-')]"

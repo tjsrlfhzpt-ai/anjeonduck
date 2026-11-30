@@ -290,7 +290,10 @@ WD_PLACES = [("Hwaseong", "경기 화성시"), ("Dongtan", "경기 화성시"), 
              ("Gangnam", "서울 강남구"), ("Seoul", "서울"), ("Songdo", "인천 연수구"), ("Incheon", "인천"), ("Cheongju", "충북 청주시"), ("Ochang", "충북 청주시"),
              ("Cheonan", "충남 천안시"), ("Asan", "충남 아산시"), ("Dangjin", "충남 당진시"), ("Seosan", "충남 서산시"), ("Daejeon", "대전"), ("Sejong", "세종"),
              ("Gumi", "경북 구미시"), ("Pohang", "경북 포항시"), ("Ulsan", "울산"), ("Busan", "부산"), ("Changwon", "경남 창원시"), ("Yeosu", "전남 여수시"),
-             ("Gwangyang", "전남 광양시"), ("Gunsan", "전북 군산시"), ("Iksan", "전북 익산시"), ("Daegu", "대구"), ("Gwangju", "광주")]
+             ("Gwangyang", "전남 광양시"), ("Gunsan", "전북 군산시"), ("Iksan", "전북 익산시"), ("Daegu", "대구"), ("Gwangju", "광주"),
+             ("Uiwang", "경기 의왕시"), ("Osan", "경기 오산시"), ("Hanam", "경기 하남시"), ("Gwangmyeong", "경기 광명시"), ("Anyang", "경기 안양시"), ("Gimhae", "경남 김해시"),
+             ("Yangsan", "경남 양산시"), ("Geoje", "경남 거제시"), ("Jincheon", "충북 진천군"), ("Eumseong", "충북 음성군"), ("Chungju", "충북 충주시"), ("Wonju", "강원 원주시"),
+             ("Onsan", "울산"), ("Gyeongju", "경북 경주시"), ("Chilgok", "경북 칠곡군"), ("Gimcheon", "경북 김천시"), ("Jeonju", "전북 전주시"), ("Mokpo", "전남 목포시")]
 WD_KR_RE = re.compile(r"Korea|KOR\b|대한민국|" + "|".join(k for k, _ in WD_PLACES), re.I)
 
 
