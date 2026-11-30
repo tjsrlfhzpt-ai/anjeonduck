@@ -67,5 +67,5 @@ begin
                                                               from public.page_hits where day >= f group by day) x), '[]'::jsonb)
   );
 end $$;
-revoke execute on function public.admin_page_stats(integer) from public;
+revoke execute on function public.admin_page_stats(integer) from public, anon;   -- Supabase 는 새 함수에 anon 실행 권한을 따로 주므로 함께 회수(2026-11-30 실행 때 확인)
 grant execute on function public.admin_page_stats(integer) to authenticated;
