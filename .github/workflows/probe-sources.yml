@@ -17,3 +17,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 scripts/probe_sources.py
+      - name: 리크루터 후보 확인(로그 전용)
+        run: |
+          python3 scripts/fetch_recruiter.py --dry --candidates basf basfkorea merck merckkorea lindekorea linde airliquide airliquidekorea corning corningkorea nitto alps toraykorea sumitomo dongwoofine kyocera murata covestro evonik lanxess solvay henkel schneider abb siemens bosch valeo zf mahle denso aisin bridgestone michelin saintgobain owenscorning wacker novelis yuhan-kimberly yuhankimberly kimberly lgdow sk-siltron sksiltron siltron amkor amkorkorea stats-chippac hana-micron hanamicron nepes sfa sfa-semicon psk wonik wonikips eugene eugenetech jusung semes ksm koreazinc youngpoong poongsan dongkuk ilyang samyang-kasei kumyang unid taekwang sungshin asia-cement ssangyongcement ssangyong sampyo halla-cement kcc-glass hankook-ceramic sebang sebanglex hyundai-livart hanssem iljin iljinmaterials iljin-electric ls-ecoenergy daehan-cable taihan taihancable gaon hyosung-heavy hyosungheavy hd-electric doosan-fuelcell hanwha-solutions samhwa daedong tym kukdong

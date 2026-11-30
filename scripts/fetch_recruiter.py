@@ -137,6 +137,9 @@ def main():
         for j in json.loads(OUT.read_text(encoding="utf-8")).get("items", []):
             old[j["id"]] = j
     picks, ok, fail = [], 0, 0
+    if "--candidates" in sys.argv:   # 후보만 확인(로그 전용): 등록 회사는 건너뛰고, 명령줄 뒤에 적은 slug 들을 후보로 본다
+        sites = []
+        cands = [a for a in sys.argv[1:] if not a.startswith("--")] or cands
     for site in sites + [{"slug": s, "company": s, "candidate": True} for s in cands]:
         slug = site["slug"]
         try:
