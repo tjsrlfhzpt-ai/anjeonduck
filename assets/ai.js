@@ -4,6 +4,7 @@
    - AI 결과는 초안이다. 호출하는 쪽에서 반드시 사람이 검토·수정한 뒤 확정하게 만든다.
    사용: SPAI.ensureKey().then(...) / SPAI.json({system, prompt, schema}) → Promise(object) / SPAI.text({...}) → Promise(string)
    근거 찾기(브라우저 안에서만): SPAI.law.search(질문, {keywords, laws, refs, k}) → 현행 조문 / SPAI.govqa.search(질문, k) → 고용노동부 질의회시
+   / SPAI.cases.search(질문, {keywords, k}) → 사망사고 사례 / SPAI.rules.search(질문, {keywords, k}) → KOSHA 표준작업 안전수칙 / SPAI.law.verify(글) → 없는 조문 번호 빼기
    개인정보 가리기: 보내기 전 전화번호·주민등록번호·이메일·계좌·차량번호 꼴은 자동으로 가린다(SPAI.scrub). */
 (function () {
   "use strict";
@@ -714,6 +715,171 @@
     });
   }
 
+  // ---------- 근거 찾기 3: 사망사고 사례(고용노동부 중대재해 사고백서 2022~2024) · KOSHA 표준작업 안전수칙 — assets/airef.json(빌드 때 만듦, AI 초안을 쓸 때만 받음)
+  var REF = { db: null, p: null };
+  function refDB() {
+    if (REF.db) return Promise.resolve(REF.db);
+    if (REF.p) return REF.p;
+    REF.p = fetch(ROOT + "assets/airef.json", { cache: "force-cache" }).then(function (r) {
+      if (!r.ok) throw AIError("data", "사고사례 자료를 불러오지 못했습니다(" + r.status + ").");
+      return r.json();
+    }).then(function (d) {
+      d.c.forEach(function (x) { x.push((x[0] + " " + x[2] + " " + x[3]).replace(/\s+/g, "")); });
+      d.r.forEach(function (x) { x.push(x[2].map(function (t) { return t.replace(/\s+/g, ""); })); x.push(x[0].replace(/\s+/g, "")); });
+      REF.db = d; return d;
+    }).catch(function (e) { REF.p = null; throw e; });
+    return REF.p;
+  }
+  function kwList(q, kw) {
+    var qt = terms(q), kt = [];
+    (kw || []).forEach(function (k) { k = String(k).replace(/\s+/g, ""); if (k.length >= 2 && kt.indexOf(k) < 0) kt.push(k); });
+    return { qt: qt, kt: kt };
+  }
+  // 사망사고 사례: 개요·업종 낱말이 많이 겹치는 순. 최근 연도를 조금 앞에
+  function caseSearch(q, opt) {
+    opt = opt || {};
+    return refDB().then(function (d) {
+      var w = kwList(q, opt.keywords), sc = [];
+      d.c.forEach(function (x, i) {
+        var hay = x[6], s = 0, hit = 0;
+        w.kt.forEach(function (t) { if (hay.indexOf(t) >= 0) { hit++; s += 4; } });
+        w.qt.forEach(function (t) { if (hay.indexOf(t) >= 0) { hit++; s += 2; } });
+        if (hit < 2) return;
+        s *= 1 + Math.min(hit, 6) * 0.2;
+        if (+x[5] >= 2024) s *= 1.05;
+        sc.push([s, i]);
+      });
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      var seen = {}, out = [], top = sc.length ? sc[0][0] : 0;
+      sc.forEach(function (z) {   // 같은 개요가 여러 번 나오지 않게, 맨 앞 결과보다 많이 덜 맞는 것은 빼기
+        if (out.length >= (opt.k || 5) || z[0] < top * 0.5) return;
+        var x = d.c[z[1]], key = x[3].slice(0, 30); if (seen[key]) return; seen[key] = 1;
+        out.push({ i: z[1], kind: x[0], group: x[1], sector: x[2], text: x[3], measures: x[4] || [], year: x[5],
+          label: x[5] + "년 " + x[1] + " · " + x[0], url: ROOT + "tools/fatal-cases/?q=" + encodeURIComponent(x[3].split(/\s+/).slice(0, 4).join(" ")) });
+      });
+      return out;
+    });
+  }
+  // KOSHA 표준작업 안전수칙: 수칙 묶음(제목)을 고르고, 그 안에서 맞는 수칙 줄만 몇 개 뽑는다
+  function ruleSearch(q, opt) {
+    opt = opt || {};
+    return refDB().then(function (d) {
+      var w = kwList(q, opt.keywords), all = w.kt.concat(w.qt), sc = [];
+      d.r.forEach(function (x, i) {
+        var s = 0, hit = 0, lines = [];
+        all.forEach(function (t, n) { var wt = n < w.kt.length ? 2 : 1; if (x[4].indexOf(t) >= 0) { hit++; s += 8 * wt; } });
+        x[3].forEach(function (ln, j) { var m = 0; all.forEach(function (t) { if (ln.indexOf(t) >= 0) m++; }); if (m) { s += m; lines.push([m, j]); } });
+        if (!lines.length || (hit === 0 && lines.length < 2)) return;
+        lines.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+        sc.push([s, i, lines.slice(0, opt.lines || 5).map(function (l) { return l[1]; }).sort(function (a, b) { return a - b; })]);
+      });
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      var top = sc.length ? sc[0][0] : 0, seenT = {};
+      sc = sc.filter(function (z) { var t = d.r[z[1]][0]; if (seenT[t] || z[0] < top * 0.4) return false; seenT[t] = 1; return true; });
+      return sc.slice(0, opt.k || 3).map(function (z) { var x = d.r[z[1]]; return { i: z[1], title: x[0], cat: x[1], rules: z[2].map(function (j) { return x[2][j]; }), label: "KOSHA 표준작업 안전수칙 · " + x[0], url: ROOT + "tools/rule-sign/" }; });
+    });
+  }
+
+  // ---------- 작업 유형별 근거 찾기 낱말(위험성평가·TBM AI 초안 공통, 조문·사고사례·수칙 검색 정확도용)
+  var WORK_KW = {
+    "고소작업": ["추락", "떨어짐", "작업발판", "안전난간", "개구부", "사다리", "고소작업대"],
+    "중량물 취급·양중": ["중량물", "양중기", "크레인", "달기구", "와이어로프", "인양", "맞음"],
+    "화기작업(용접·용단)": ["화재위험작업", "용접", "용단", "화재감시자", "불티", "화재"],
+    "밀폐공간 작업": ["밀폐공간", "산소결핍", "환기", "질식", "감시인"],
+    "전기작업": ["감전", "충전부", "정전작업", "누전차단기", "활선"],
+    "굴착·토목": ["굴착", "붕괴", "무너짐", "흙막이", "토사"],
+    "차량·건설기계": ["차량계", "건설기계", "지게차", "유도자", "부딪힘", "깔림"],
+    "하역·운반": ["하역", "지게차", "컨베이어", "화물", "적재", "부딪힘"],
+    "기계 정비·청소·수리": ["운전정지", "정비", "청소", "덮개", "방호장치", "잠금장치", "끼임"],
+    "화학물질 취급": ["관리대상유해물질", "물질안전보건자료", "국소배기", "중독", "누출"],
+    "해체·철거": ["해체", "붕괴", "무너짐", "낙하", "맞음"],
+    "사무·서비스": ["넘어짐", "통로", "근골격계", "미끄러짐"]
+  };
+  function workKw(type) { return (WORK_KW[type] || []).slice(); }
+  // AI 답의 번호(예: "C2")를 이번에 보낸 목록의 항목으로 바꾼다 — 목록에 없는 번호는 버림
+  function pickRefs(arr, pre, list, max) {
+    var o = [];
+    (Array.isArray(arr) ? arr : []).forEach(function (t) {
+      var m = new RegExp("^\\s*\\[?" + pre + "\\s*(\\d+)\\]?\\s*$", "i").exec(String(t == null ? "" : t));
+      var n = m ? +m[1] - 1 : -1;
+      if (n >= 0 && n < (list || []).length && o.indexOf(list[n]) < 0) o.push(list[n]);
+    });
+    return o.slice(0, max || 3);
+  }
+
+  // ---------- 키 없이 초안(AI 호출 없음): 사이트에 있는 위험요인 목록에서 작업 정보와 맞는 항목을 고른다
+  //   items: [{group, risk, type, level, measure}] · v: 입력 칸 값 · 돌려줌: {rows, strong(작업 낱말이 직접 맞은 개수)}
+  var STOP = ["작업", "사용", "실시", "관리", "확인", "위해", "경우", "이용", "진행", "및", "등", "중", "때", "후", "전", "있음", "없음", "하는", "하기"];
+  function localMatch(items, v, opt) {
+    opt = opt || {};
+    var own = terms([v.proc, v.equip, v.place, v.hist, v.change].filter(Boolean).join(" ")).filter(function (t) { return STOP.indexOf(t) < 0; });
+    var kw = (opt.keywords || []).map(function (k) { return String(k).replace(/\s+/g, ""); });
+    var cond = String(v.cond || "").split(/\s*,\s*/).filter(Boolean);
+    var CONDKW = { "야간": ["조명", "야간"], "옥외": ["옥외", "우천", "강풍"], "고온": ["폭염", "온열", "고온"], "저온": ["한랭", "저온", "동상", "결빙"], "협소 공간": ["협소", "밀폐"], "고소(2m 이상)": ["추락", "고소"], "소음·분진": ["소음", "분진"], "동시 작업": ["혼재", "동시"], "신규·미숙련자": ["신규", "미숙련"], "외국인 근로자": ["외국인"] };
+    cond.forEach(function (c) { (CONDKW[c] || []).forEach(function (k) { if (kw.indexOf(k) < 0) kw.push(k); }); });
+    var sc = [];
+    (items || []).forEach(function (it, i) {
+      if (!it || !it.risk || (opt.filter && !opt.filter(it))) return;
+      var hay = (it.group + " " + it.risk + " " + (it.measure || "")).replace(/\s+/g, ""), s = 0, direct = 0, kh = 0;
+      own.forEach(function (t) { if (hay.indexOf(t) >= 0) { direct++; s += 3 + (it.risk.replace(/\s+/g, "").indexOf(t) >= 0 ? 2 : 0); } });
+      kw.forEach(function (t) { if (hay.indexOf(t) >= 0) { kh++; s += 2; } });
+      // '교체'처럼 낱말 하나만 우연히 겹친 항목은 빼고, 작업 낱말 2개 이상 또는 작업 낱말+작업 유형 낱말이 맞은 것을 '직접 맞음'으로 본다
+      var strongHit = direct >= 2 || (direct >= 1 && kh >= 1);
+      if (!strongHit && !kh) return;
+      if (opt.group && it.group === opt.group) s += 1;
+      sc.push([s + (strongHit ? 6 : 0), i, strongHit ? 1 : 0]);
+    });
+    sc.sort(function (a, b) { return b[0] - a[0] || b[2] - a[2]; });
+    // 같은 재해형태가 표를 다 차지하지 않게(형태당 최대 perType줄), 거의 같은 문장은 하나만
+    function bi(t) { var o = {}, x = t.replace(/[\s·,()]+/g, ""); for (var k = 0; k < x.length - 1; k++) o[x.substr(k, 2)] = 1; return o; }
+    function sim(a, b) { var n = 0, m = 0, k; for (k in a) { m++; if (b[k]) n++; } for (k in b) if (!a[k]) m++; return m ? n / m : 0; }
+    var seen = {}, rows = [], strong = 0, fill = 0, per = {}, bis = [];
+    sc.forEach(function (z) {
+      if (rows.length >= (opt.max || 8)) return;
+      var it = items[z[1]], key = it.risk.replace(/\s+/g, ""); if (seen[key]) return; seen[key] = 1;
+      var ty = it.type || "기타", b = bi(it.risk);
+      if ((per[ty] || 0) >= (opt.perType || 3)) return;
+      if (bis.some(function (x) { return sim(x, b) >= 0.5; })) return;
+      if (!z[2] && fill >= (opt.fill == null ? 2 : opt.fill)) return;   // 작업 유형 낱말만 맞은 항목은 최대 2줄만 보탠다
+      per[ty] = (per[ty] || 0) + 1; bis.push(b);
+      if (z[2]) strong++; else fill++;
+      rows.push({ group: it.group, risk: it.risk, type: it.type || "", level: it.level || "", measure: it.measure || "" });
+    });
+    return { rows: rows, strong: strong };
+  }
+  // 위험요인 재해형태 → 사망사고 사례의 재해유형(사례를 줄에 붙일 때)
+  var KIND = { "추락": "떨어짐", "떨어짐": "떨어짐", "끼임": "끼임", "협착": "끼임", "낙하": "맞음", "비래": "맞음", "맞음": "맞음", "전도": "넘어짐", "넘어짐": "넘어짐", "충돌": "부딪힘", "부딪힘": "부딪힘", "무너짐": "무너짐", "붕괴": "무너짐", "깔림": "깔림", "화재": "화재·폭발", "폭발": "화재·폭발", "감전": "감전", "화학물질": "질식·중독", "질식": "질식·중독", "중독": "질식·중독", "절단·베임": "절단·베임", "베임": "절단·베임" };
+  function kindOf(type) { return KIND[String(type || "").trim()] || ""; }
+
+  // ---------- 조문 확인: AI가 적은 조문 번호가 현행 조문 목록에 실제로 있는지 본다
+  //   법 이름이 함께 적힌 것만 확인할 수 있으므로, 법 이름 없이 번호만 있으면 '확인 불가'로 본다
+  var REFRE = /「?(산업안전보건기준에\s*관한\s*규칙|중대재해\s*처벌\s*등에\s*관한\s*법률\s*시행령|중대재해처벌법\s*시행령|중처법\s*시행령|산업안전보건법\s*시행규칙|산업안전보건법\s*시행령|산업안전보건법|중대재해\s*처벌\s*등에\s*관한\s*법률|중대재해처벌법|안전보건규칙|기준규칙|산안법\s*시행규칙|산안법\s*시행령|산안법|중처법|시행규칙|시행령)?」?\s*제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*제\s*\d+\s*항)?(?:\s*제\s*\d+\s*호)?(?:\s*\([^)]{0,40}\))?/g;
+  function lawKeyOf(nm) {
+    nm = String(nm || "").replace(/\s+/g, "");
+    if (!nm) return "";
+    if (/중대|중처/.test(nm)) return /시행령/.test(nm) ? "sapa_dec" : "sapa";
+    if (/기준|안전보건규칙/.test(nm)) return "krule";
+    if (/시행규칙/.test(nm)) return "rule";
+    if (/시행령/.test(nm)) return "yeong";
+    return "act";
+  }
+  function lawVerify(text) {
+    return lawDB().then(function (d) {
+      var have = {};
+      d.arts.forEach(function (a) { have[d.laws[a[0]].key + "|" + a[1]] = 1; });
+      var bad = [], ok = [], cur = "";
+      // "안전보건규칙 제42조·제43조"처럼 법 이름을 한 번만 쓴 경우 뒤 번호도 같은 법으로 본다
+      var out = String(text || "").replace(REFRE, function (m, nm, a, b) {
+        var k = lawKeyOf(nm) || cur, jo = "제" + a + "조" + (b ? "의" + b : "");
+        if (nm) cur = k;
+        if (k && have[k + "|" + jo]) { ok.push(m.trim()); return m; }
+        bad.push(m.trim()); return "";
+      });
+      out = out.replace(/\(\s*(?:[,·]\s*)*(?:참고|참조|등|준수|에\s*따라|에\s*따른)?\s*\)|「\s*」/g, "").replace(/\s*[,·]\s*(?=[,·.)]|$)/g, "").replace(/\s{2,}/g, " ").replace(/^\s*[,·]\s*/, "").trim();
+      return { text: out, ok: ok, bad: bad };
+    });
+  }
+
   window.SPAI = {
     hasKey: function () { return !!getKey(); },
     ensureKey: ensureKey,
@@ -734,7 +900,11 @@
     guided: guided,
     fields: { html: fieldsHTML, read: readFields, check: checkFields, text: ctxText, css: fieldCSS, live: clearOnInput },
     check: { schema: CHECK_SCHEMA, rule: CHECK_RULE, force: FORCE_RULE, need: needMore, quality: QUALITY_RULE, generic: lintGeneric },
-    law: { db: lawDB, search: lawSearch, refs: parseRefs, ctx: lawCtx, terms: terms },
+    law: { db: lawDB, search: lawSearch, refs: parseRefs, ctx: lawCtx, terms: terms, verify: lawVerify },
+    cases: { search: caseSearch },
+    kw: workKw, pick: pickRefs,
+    local: { match: localMatch, kind: kindOf },
+    rules: { search: ruleSearch },
     govqa: { search: gqSearch },
     NOTICE: "AI가 만든 초안입니다. 현장 상황에 맞는지 반드시 검토·수정한 뒤 사용하세요."
   };
