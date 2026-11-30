@@ -516,6 +516,19 @@ def write_lawai(out):
     (out / "assets/lawai.json").write_text(json.dumps({"laws": laws, "arts": arts}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def write_airef(out):
+    """위험성평가 AI 초안이 근거로 찾는 자료 묶음(2026-11-30). AI 초안 버튼을 누를 때만 브라우저가 받는다.
+    c: 사망사고 사례 [재해유형, 업종, 세부업종, 개요, 예방대책[], 연도] — data/fatal_cases.json
+    r: KOSHA 표준작업 안전수칙 [제목, 분류, 수칙[]] — data/work_rules.json"""
+    f = load("data/fatal_cases.json").get("items", [])
+    w = load("data/work_rules.json").get("items", [])
+    c = [[x.get("k", ""), x.get("g", ""), x.get("s", ""), x["t"], x.get("m") or [], x.get("y", "")] for x in f if x.get("t")]
+    r = [[x["title"], x.get("cat", ""), x["rules"]] for x in w if x.get("rules")]
+    if not c or not r:
+        warn(f"AI 근거 자료가 비어 있음(사고사례 {len(c)}건, 수칙 {len(r)}묶음) — 위험성평가 AI 초안은 조문만 근거로 씀")
+    (out / "assets/airef.json").write_text(json.dumps({"c": c, "r": r}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def law_index():
     """법령명 → {조번호: (제목, 본문)}. data/lawtext/*.json(전문) + data/lawref.json(개별 조문)을 합친다."""
     idx = {}
@@ -2938,6 +2951,7 @@ def build(out, today):
         shutil.rmtree(out)
     shutil.copytree(ROOT / "assets", out / "assets")
     write_lawai(out)
+    write_airef(out)
     n_kosha = build_kosha_client(out)
 
     urls = []

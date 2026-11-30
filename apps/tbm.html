@@ -709,9 +709,9 @@
     // 2 위험요인·대책
     b = '<p class="f-hint" style="margin-top:8px">예시 분류를 고르면 위험요인 예시가 무작위로 채워집니다. 오늘 작업에 맞게 고치거나 줄을 더하고 빼세요(최대 ' + MAX_ROWS + "줄).</p>" +
       '<div class="acts" style="justify-content:flex-start;margin:6px 0 4px"><button type="button" class="btn-sub" data-act="shuffle" title="같은 공종의 다른 위험요인 예시로 표 전체를 바꿉니다">🔀 다른 예시로 바꾸기</button>' +
-        '<button type="button" class="btn-sub" data-act="ai" title="내 Gemini 키로 오늘 작업내용에 맞는 위험요인·대책 초안을 만듭니다">✨ AI 초안</button>' +
+        '<button type="button" class="btn-sub" data-act="ai" title="오늘 작업 내용을 적으면 위험요인·대책 초안을 채웁니다. 키 없이도 SafePlum 목록에서 찾아 채우고, Gemini 키가 있으면 AI가 작업에 맞게 새로 씁니다">✨ 자동 초안</button>' +
         '<button type="button" class="btn-sub" data-act="fromRisk" title="이 기기에 저장된 위험성평가서에서 위험성이 높은 항목과 감소대책을 골라 가져옵니다">📑 내 위험성평가에서 가져오기</button></div>' +
-        '<p class="f-hint" id="aiTbmSt" aria-live="polite" style="margin:0 0 4px">AI 초안은 1단계의 \'금일 작업구간 및 주요내용\'을 바탕으로 만듭니다(내 Gemini 키 사용). 실명·회사 기밀은 적지 마세요.</p>';
+        '<p class="f-hint" id="aiTbmSt" aria-live="polite" style="margin:0 0 4px">자동 초안은 1단계의 \'금일 작업구간 및 주요내용\'을 바탕으로 만듭니다(키 없이도 됨, Gemini 키가 있으면 AI가 작성). 실명·회사 기밀은 적지 마세요.</p>';
     p.rows.forEach(function (r, j) {
       var R = P + "r." + j + ".", n = j + 1;
       b += '<div class="rc lv-' + (r.level || "x") + '" data-ri="' + j + '"><div class="rc-h"><b>' + n + "</b>" +
@@ -980,34 +980,93 @@
     { k: "crew", label: "작업 인원", ph: "예: 3명(협력업체 1명)" },
     { k: "cond", label: "당일 작업 조건", type: "chips", options: ["주간", "야간", "우천", "강풍", "폭염", "한파", "협소 공간", "고소(2m 이상)", "소음·분진", "동시 작업", "협력업체 참여", "신규·미숙련자"] },
     { k: "change", label: "어제와 달라진 점·새 위험", ph: "예: 장비 교체, 신규자 투입, 우천으로 바닥 미끄러움" }];
+  var tbmEv = null;
+  // 키 없이 초안: 근거 찾기는 AI 초안과 같고, 표 줄은 사이트 위험요인 목록(ITEMS)에서 고른다 — AI를 부르지 않는다
+  function localTbm(v, p) {
+    var q = [S(p.label), p.group, v.type, v.proc, v.equip, v.place, v.change].join(" "), kw = SPAI.kw ? SPAI.kw(v.type) : [];
+    return Promise.all([
+      SPAI.cases ? SPAI.cases.search(q, { k: 4, keywords: kw }).catch(function () { return []; }) : [],
+      SPAI.rules ? SPAI.rules.search(q, { k: 2, keywords: kw }).catch(function () { return []; }) : []
+    ]).then(function (e) {
+      tbmEv = { law: [], cases: e[0], rules: e[1] };
+      var m = SPAI.local.match(ITEMS, v, { keywords: kw, filter: inSeason, group: p.group, max: Math.min(8, MAX_ROWS) });
+      if (!m.strong) m.rows = [];   // 작업 낱말과 직접 맞는 항목이 없으면 일반 항목으로 표를 바꾸지 않는다
+      var rows = m.rows.map(function (x) {
+        var kind = SPAI.local.kind(x.type), C = [];
+        tbmEv.cases.forEach(function (c, n) { if (kind && c.kind === kind && C.length < 2) C.push("C" + (n + 1)); });
+        return { group: x.group, risk: x.risk, type: x.type, level: x.level, measure: x.measure, cases: C, rules: tbmEv.rules.length ? ["R1"] : [] };
+      });
+      return { _check: { enough: true, questions: [] }, rows: rows, _local: { strong: m.strong } };
+    });
+  }
   function aiDraft(p) {
     var el = function () { return $("aiTbmSt"); };
+    function bindKey() { var b = el() && el().querySelector("[data-tbm-key]"); if (b) b.onclick = function () { SPAI.openSettings().then(function (ok) { if (ok && SPAI.hasKey()) aiDraft(p); }); }; }
     if (!window.SPAI) { toast("AI 모듈을 불러오지 못했습니다. 새로고침해 주세요."); return; }
-    if (!SPAI.hasKey()) { SPAI.ensureKey().then(function (ok) { if (ok) aiDraft(p); }); return; }
-    if (rowsEdited(p) && !confirm("위험요인 표를 AI 초안으로 바꿉니다.\n직접 고친 위험요인·감소대책은 지워집니다. 계속할까요?")) return;
+    var useAI = SPAI.hasKey();   // 키가 없으면 AI 없이 사이트 위험요인 목록에서 찾아 채운다(못 찾으면 그때 키 안내)
+    if (rowsEdited(p) && !confirm("위험요인 표를 자동 초안으로 바꿉니다.\n직접 고친 위험요인·감소대책은 지워집니다. 계속할까요?")) return;
     SPAI.css();
     var work0 = S(state.workArea).trim();
-    SPAI.guided({ key: "tbm", title: "AI 위험요인·감소대책 초안", fields: TBM_FIELDS, values: work0 ? { proc: work0 } : {},
-      desc: "오늘 작업 정보를 칸별로 적어 주세요. *필수 칸이 비어 있으면 만들지 않습니다. 정보가 부족하면 AI가 먼저 질문합니다.",
+    SPAI.guided({ key: "tbm", title: useAI ? "AI 위험요인·감소대책 초안" : "위험요인·감소대책 자동 초안 (키 없이)", fields: TBM_FIELDS, values: work0 ? { proc: work0 } : {},
+      ok: useAI ? "AI 초안 만들기" : "초안 만들기",
+      desc: useAI ? "오늘 작업 정보를 칸별로 적어 주세요. *필수 칸이 비어 있으면 만들지 않습니다. 정보가 부족하면 AI가 먼저 질문합니다."
+        : "AI 키 없이, SafePlum 위험요인 목록에서 오늘 작업에 맞는 항목을 찾아 채우고 비슷한 사망사고 사례·KOSHA 수칙을 알려 줍니다. 맞는 항목이 부족하면 AI 키 넣는 방법을 안내합니다.",
       exampleFor: "proc", examples: ["2층 배관 용접 보수, 주변에 단열재 있음, 화재감시자 배치", "물류센터 입고장 지게차 하역과 팔레트 정리", "3층 슬래브 거푸집 설치, 단부 작업, 타워크레인 양중", "정화조 청소(밀폐공간) 3명, 산소·황화수소 측정 후 진입", "프레스 2호기 금형 교체, 크레인 사용", "고소작업대로 천장 조명 교체, 높이 6m"],
       run: function (v, ctx, force) {
+        if (!useAI) return localTbm(v, p);
         if (el()) el().innerHTML = '<span class="spai-busy">AI가 위험요인·대책을 만드는 중…</span>';
-        return SPAI.law.search([S(p.label), p.group, v.type, v.proc, v.equip].join(" "), { k: 6 }).catch(function () { return []; }).then(function (law) { return SPAI.json({
+        var q = [S(p.label), p.group, v.type, v.proc, v.equip, v.place, v.change].join(" "), kw = SPAI.kw ? SPAI.kw(v.type) : [];
+        // 근거 찾기(브라우저 안에서만): 현행 조문 · 사망사고 사례 · KOSHA 표준작업 안전수칙. 하나가 실패해도 나머지로 계속
+        return Promise.all([
+          SPAI.law.search(q, { k: 6, keywords: kw, laws: ["krule"] }).catch(function () { return []; }),
+          SPAI.cases ? SPAI.cases.search(q, { k: 4, keywords: kw }).catch(function () { return []; }) : [],
+          SPAI.rules ? SPAI.rules.search(q, { k: 2, keywords: kw }).catch(function () { return []; }) : []
+        ]).then(function (evd) {
+          var law = evd[0], cases = evd[1], rules = evd[2]; tbmEv = { law: law, cases: cases, rules: rules };
+          var refTxt = (cases.length ? "\n\n[사례] 비슷한 작업의 실제 사망사고(고용노동부 중대재해 사고백서, C번호). 이 사고의 원인이 오늘 작업에도 있으면 위험요인에 반영할 것:\n" + cases.map(function (c, n) { return "[C" + (n + 1) + "] " + c.label + " — " + c.text + (c.measures.length ? " / 예방대책: " + c.measures.join("; ") : ""); }).join("\n") : "") +
+            (rules.length ? "\n\n[수칙] KOSHA 표준작업 안전수칙(R번호). 감소대책을 쓸 때 참고할 것:\n" + rules.map(function (x, n) { return "[R" + (n + 1) + "] " + x.title + ": " + x.rules.join(" / "); }).join("\n") : "");
+          return SPAI.json({
           system: "너는 한국 산업현장의 안전관리자다. 산업안전보건법·산업안전보건기준에 관한 규칙과 안전보건공단(KOSHA) 자료의 표현을 따른다. 작업 전 안전점검회의(TBM)에서 근로자에게 바로 읽어 줄 수 있게 짧고 구체적으로 쓴다. 근거가 확실하지 않은 법 조문 번호는 쓰지 않는다. " + SPAI.check.quality,
-          prompt: "공종(부서): " + (S(p.label).trim() && p.label.trim() !== p.group ? p.label.trim() + " (분류: " + p.group + ")" : p.group) + "\n" + ctx + "\n\n이 작업의 유해·위험요인과 감소대책을 6~8개 만들어라. '어제와 달라진 점·새 위험'이 있으면 그 위험을 맨 앞에 넣는다. 각 항목: group(작업 단계나 구분, 6자 이내), risk(유해·위험요인 및 위험성, 한 문장 40자 이내 '~하다가 ~로 인한 ~위험' 형태), type(재해형태 한 단어: 끼임·떨어짐·넘어짐·부딪힘·맞음·베임·감전·화재·폭발·질식·화상·근골격계 등), level(상·중·하), measure(그 위험요인의 원인을 없애거나 줄이는 감소대책, 실제 행동 위주 한두 문장 60자 이내).\n" + (force ? SPAI.check.force : SPAI.check.rule) + (law.length ? "\n\n관련 현행 조문(감소대책은 이 조문에 맞게, 조문에 없는 의무는 만들지 말 것):\n" + SPAI.law.ctx(law, 700) : ""),
-          schema: { type: "OBJECT", properties: { _check: SPAI.check.schema, rows: { type: "ARRAY", items: { type: "OBJECT", properties: { group: { type: "STRING" }, risk: { type: "STRING" }, type: { type: "STRING" }, level: { type: "STRING" }, measure: { type: "STRING" } }, required: ["risk", "measure"] } } }, required: ["_check", "rows"], propertyOrdering: ["_check", "rows"] },
-          temperature: 0.4, maxTokens: 6000, label: "AI가 위험요인·감소대책을 만드는 중" }); });
+          prompt: "공종(부서): " + (S(p.label).trim() && p.label.trim() !== p.group ? p.label.trim() + " (분류: " + p.group + ")" : p.group) + "\n" + ctx + "\n\n이 작업의 유해·위험요인과 감소대책을 6~8개 만들어라. '어제와 달라진 점·새 위험'이 있으면 그 위험을 맨 앞에 넣는다. 각 항목: group(작업 단계나 구분, 6자 이내), risk(유해·위험요인 및 위험성, 한 문장 40자 이내 '~하다가 ~로 인한 ~위험' 형태), type(재해형태 한 단어: 끼임·떨어짐·넘어짐·부딪힘·맞음·베임·감전·화재·폭발·질식·화상·근골격계 등), level(상·중·하), measure(그 위험요인의 원인을 없애거나 줄이는 감소대책, 실제 행동 위주 한두 문장 60자 이내), cases(이 위험요인을 뽑을 때 참고한 [사례] 번호, 없으면 빈 배열), rules(감소대책에 참고한 [수칙] 번호, 없으면 빈 배열). risk·measure 글에는 법 조문 번호를 쓰지 않는다.\n" + (force ? SPAI.check.force : SPAI.check.rule) + (law.length ? "\n\n관련 현행 조문(감소대책은 이 조문에 맞게, 조문에 없는 의무는 만들지 말 것):\n" + SPAI.law.ctx(law, 700) : "") + refTxt,
+          schema: { type: "OBJECT", properties: { _check: SPAI.check.schema, rows: { type: "ARRAY", items: { type: "OBJECT", properties: { group: { type: "STRING" }, risk: { type: "STRING" }, type: { type: "STRING" }, level: { type: "STRING" }, measure: { type: "STRING" }, cases: { type: "ARRAY", items: { type: "STRING" } }, rules: { type: "ARRAY", items: { type: "STRING" } } }, required: ["risk", "measure"] } } }, required: ["_check", "rows"], propertyOrdering: ["_check", "rows"] },
+          temperature: 0.4, maxTokens: 6000, label: "AI가 조문·사고사례를 참고해 위험요인·감소대책을 만드는 중" }); });
       }
     }).then(function (out) {
       if (!out) { if (el()) el().textContent = "AI 초안을 만들지 않았습니다. 작업 정보를 채운 뒤 다시 눌러 주세요."; return; }
       var v = out.values, r = out.result;
       if (!S(state.workArea).trim() && v.proc) state.workArea = v.proc + (v.place ? " (" + v.place + ")" : "");
-      var rows = (r.rows || []).map(normRow).filter(function (x) { return x.risk; }).slice(0, MAX_ROWS);
-      if (!rows.length) throw new Error("AI가 위험요인을 만들지 못했습니다. 작업내용을 조금 더 구체적으로 적어 다시 시도해 주세요.");
-      p.rows = rows; renderAll(); markTouched();
-      var gen = SPAI.check.generic(rows.map(function (x) { return x.measure; }));
-      if (el()) el().innerHTML = "<b>AI 초안 " + rows.length + "줄을 넣었습니다.</b> " + SPAI.esc(SPAI.NOTICE) + (gen.length ? "<br><b>일반 문구만 있는 대책 " + gen.length + "개</b> — 이 작업에 맞게 고쳐 쓰세요." : "");
-      toast("AI 초안을 넣었습니다 — 오늘 작업에 맞는지 검토하세요");
+      var ev = tbmEv || { cases: [], rules: [] }, src = (r.rows || []).filter(function (x) { return x && S(x.risk).trim(); }).slice(0, MAX_ROWS), local = r._local;
+      var keyBtn = '<button type="button" class="btn-sub" data-tbm-key style="margin-top:6px">AI 키 넣고 다시 만들기</button>';
+      if (!src.length && local) { if (el()) { el().innerHTML = "<b>오늘 작업에 맞는 항목을 SafePlum 목록에서 찾지 못했습니다.</b> 표는 그대로 두었습니다.<br>Google AI Studio에서 무료 Gemini API 키를 받아 넣으면 AI가 작업 내용에 맞게 위험요인·감소대책을 새로 씁니다(키는 이 브라우저에만 저장).<br>" + keyBtn; bindKey(); } return; }
+      if (!src.length) throw new Error("AI가 위험요인을 만들지 못했습니다. 작업내용을 조금 더 구체적으로 적어 다시 시도해 주세요.");
+      var verify = SPAI.law.verify || function (t) { return Promise.resolve({ text: t, bad: [] }); }, dropped = 0;
+      // 글 속에 적힌 조문 번호는 현행 조문 목록에 있는 것만 남긴다
+      return Promise.all(src.map(function (x) {
+        return Promise.all([verify(S(x.risk).trim()), verify(S(x.measure).trim())]).catch(function () { return [{ text: S(x.risk).trim(), bad: [] }, { text: S(x.measure).trim(), bad: [] }]; }).then(function (vv) {
+          dropped += vv[0].bad.length + vv[1].bad.length;
+          return { row: normRow({ group: x.group, risk: vv[0].text, type: x.type, level: x.level, measure: vv[1].text }), C: SPAI.pick ? SPAI.pick(x.cases, "C", ev.cases, 2) : [], R: SPAI.pick ? SPAI.pick(x.rules, "R", ev.rules, 2) : [] };
+        });
+      })).then(function (res) {
+        var rows = res.map(function (z) { return z.row; }).filter(function (x) { return x.risk; });
+        if (!rows.length) throw new Error("AI가 위험요인을 만들지 못했습니다. 작업내용을 조금 더 구체적으로 적어 다시 시도해 주세요.");
+        p.rows = rows; renderAll(); markTouched();
+        var gen = SPAI.check.generic(rows.map(function (x) { return x.measure; }));
+        // 참고한 자료(화면에만): 이 칸은 입력 쪽 안내 줄이라 인쇄되지 않는다
+        var usedC = [], usedR = [];
+        res.forEach(function (z) { z.C.forEach(function (c) { if (usedC.indexOf(c) < 0) usedC.push(c); }); z.R.forEach(function (x) { if (usedR.indexOf(x) < 0) usedR.push(x); }); });
+        function lk(it, t) { return '<a href="' + SPAI.esc(it.url) + '" target="_blank" rel="noopener">' + SPAI.esc(t) + "</a>"; }
+        var refH = (usedC.length ? "<br><b>참고한 사망사고 사례</b> " + usedC.map(function (c) { return lk(c, c.label + " — " + c.text.slice(0, 40) + (c.text.length > 40 ? "…" : "")); }).join(" · ") : "") +
+          (usedR.length ? "<br><b>참고한 KOSHA 수칙</b> " + usedR.map(function (x) { return lk(x, x.title); }).join(" · ") : "");
+        if (local) {
+          if (el()) { el().innerHTML = "<b>자동 초안 " + rows.length + "줄을 넣었습니다</b>(키 없이 SafePlum 위험요인 목록에서 고름). 오늘 작업에 맞게 고쳐 쓰세요." + refH +
+            (local.strong < 3 ? "<br><b>오늘 작업과 직접 맞는 항목이 " + local.strong + "개뿐입니다.</b> AI 키를 넣으면 작업에 맞게 새로 씁니다.<br>" + keyBtn : '<br><button type="button" class="btn-sub" data-tbm-key style="margin-top:6px">AI로 작업에 맞게 다시 쓰기(키 필요)</button>'); bindKey(); }
+          toast("자동 초안을 넣었습니다 — 오늘 작업에 맞게 고쳐 쓰세요");
+          return;
+        }
+        if (el()) el().innerHTML = "<b>AI 초안 " + rows.length + "줄을 넣었습니다.</b> " + SPAI.esc(SPAI.NOTICE) + (gen.length ? "<br><b>일반 문구만 있는 대책 " + gen.length + "개</b> — 이 작업에 맞게 고쳐 쓰세요." : "") +
+          (dropped ? "<br><b>현행 조문 목록에 없는 조문 번호 " + dropped + "개</b>는 빼고 넣었습니다." : "") + refH;
+        toast("AI 초안을 넣었습니다 — 오늘 작업에 맞는지 검토하세요");
+      });
     }).catch(function (e) { if (el()) el().textContent = (e && e.message) || "AI 초안을 만들지 못했습니다."; });
   }
   function rowsEdited(p) {
