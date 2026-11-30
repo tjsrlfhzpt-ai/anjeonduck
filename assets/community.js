@@ -314,7 +314,7 @@
   // ---------------------------------------------------------------- 목록
   function pageList() {
     var b = BOARDS[qs("b")] ? qs("b") : "free", cat = qs("c"), kw = qs("q").slice(0, 40), p = Math.max(1, parseInt(qs("p"), 10) || 1);
-    document.title = BOARDS[b] + " | " + document.title.split(" | ").pop();
+    document.title = "게시판 · " + BOARDS[b] + " | " + document.title.split(" | ").pop();   // 화면 제목(게시판)과 탭 제목을 맞춤
     navJob(b === "job");
     loading();
     var job = b === "job";

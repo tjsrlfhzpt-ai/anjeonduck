@@ -48,8 +48,14 @@ jobs:
         env:
           WORK24_KEY: ${{ secrets.WORK24_KEY }}
         run: python3 scripts/fetch_work24.py
+      - name: 이전 배포의 페이지 지문 받기 (IndexNow 변경분 계산용, 실패해도 계속)
+        continue-on-error: true
+        run: curl -fsS --max-time 20 https://safeplum.com/page-hashes.json -o /tmp/prev-hashes.json || echo "이전 지문 없음"
       - name: 정적 페이지 생성
         run: python3 build.py --out _site
+      - name: 바뀐 주소 목록 만들기 (IndexNow)
+        continue-on-error: true
+        run: python3 scripts/indexnow.py --diff /tmp/prev-hashes.json _site
       - name: 법령 별표 원본 대조 (적용범위 판정 데이터)
         run: |
           sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || echo "poppler 설치 실패 — 대조 건너뜀"

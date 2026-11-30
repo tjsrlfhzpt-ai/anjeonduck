@@ -1357,7 +1357,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="{rel_root}assets/style.css?v={ASSET_VER}">
-<script src="{rel_root}assets/docs.js?v={ASSET_VER}"></script>
+<script src="{rel_root}assets/docs.js?v={ASSET_VER}"{'' if (not path or path.startswith('tools/')) else ' defer'}></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
@@ -3059,7 +3059,7 @@ def build(out, today):
             f'<li><a href="{e(dm_href(d["href"]))}">{e(d["name"])}</a>{f"<em>{e(d[chr(99)+chr(111)+chr(110)+chr(100)])}</em>" if d.get("cond") else ""}</li>' for d in g["docs"]) + "</ul></section>"
         for i, g in enumerate(dm["groups"]))
     idx = [{"t": t["name"], "k": "도구", "h": f"tools/{t['id']}/", "d": (t.get("short") or "") + " " + (t.get("law") or "")} for t in site.get("free_tools", [])]
-    idx += [{"t": f["title"], "k": "웹 서식", "h": f"tools/forms/{f['id']}/", "d": f.get("group", "")} for f in _forms if not f.get("moved")]
+    idx += [{"t": f["title"], "k": "작성기", "h": f"tools/forms/{f['id']}/", "d": f.get("group", "")} for f in _forms if not f.get("moved")]
     idx += [{"t": n, "k": "법령", "h": f"laws/{k}/", "d": "현행 전문"} for k, n in LAW_MENU]
     idx += [{"t": r["title"], "k": "서식·자료", "h": r["detail"] if r.get("detail") else "resources/?q=" + quote(r["title"]), "d": (r.get("form_no") or "") + " " + " ".join(r.get("tags") or [])}
             for r in resources if r.get("category") != "웹 작성 서식"]
@@ -3857,7 +3857,6 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         <input type="search" class="filter-q" placeholder="회사명, 지역, 직무" aria-label="채용 검색">
       </div>
       <div class="listbar-right">
-        <label class="switch"><input type="checkbox" class="hide-closed" checked><span>마감 숨기기</span></label>
         <label class="sr" for="sort">정렬</label>
         <select id="sort" class="sort">
           <option value="posted">최신 등록순</option>
@@ -3865,9 +3864,11 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         </select>
       </div>
     </div>
-    <p class="count" aria-live="polite">공고 <strong data-count>{len(jobs)}</strong>건</p>
-    <ul class="jlist" data-list>{''.join(job_row(j, '../') for j in jobs)}</ul>
-    {empty_box("조건에 맞는 공고가 없습니다. 필터를 줄여 보세요.").replace('class="empty"', 'class="empty" data-empty hidden')}"""
+    <p class="count" aria-live="polite">공고 <strong data-count>{len(open_jobs)}</strong>건</p>
+    <ul class="jlist" data-list data-page-size="40">{''.join(job_row(j, '../') for j in open_jobs)}</ul>
+    <p class="more-wrap" data-more-wrap hidden><button type="button" class="btn btn-ghost btn-block" data-more>더 보기</button></p>
+    {empty_box("조건에 맞는 공고가 없습니다. 필터를 줄여 보세요.").replace('class="empty"', 'class="empty" data-empty hidden')}
+    <p class="hint" style="margin-top:12px">마감된 공고는 목록에서 빼고, 공고 주소로 들어오면 '마감' 표시와 함께 기록만 보여 줍니다.</p>"""
         side = f"""<details class="fpanel" open data-fpanel><summary>필터</summary><div class="fpanel-body">{filters}
       <button type="button" class="btn btn-sm btn-ghost fpanel-reset" data-reset>필터 초기화</button></div></details>"""
     else:
@@ -4410,6 +4411,18 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     (out / "robots.txt").write_text(_daum_line + "User-agent: *\nAllow: /\nDisallow: /board/admin/\n"   # 로그인·글쓰기 화면은 막지 않고 noindex 로 처리(막으면 noindex 를 못 읽어 주소만 색인될 수 있음)
          + (f"Sitemap: {base}/sitemap.xml\n" if base else ""), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    # 페이지 지문(scripts/indexnow.py 가 이전 배포와 비교해 바뀐 주소만 검색엔진에 알림 — 2026-11-30)
+    #  스타일·스크립트 버전(?v=…)과 게시판 빌드 시각은 빼고 본문이 바뀐 경우만 '변경'으로 본다
+    import hashlib
+    _ph = {}
+    for u in urls:
+        fp = out / (u + "index.html") if (not u or u.endswith("/")) else out / u
+        if fp.is_file():
+            t = fp.read_text(encoding="utf-8")
+            t = re.sub(r"\?v=[0-9A-Za-z]+", "", t)
+            t = re.sub(r'"built": ?"[^"]*"', "", t)
+            _ph[u] = hashlib.sha1(t.encode("utf-8")).hexdigest()[:12]
+    (out / "page-hashes.json").write_text(json.dumps(_ph, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8")
 
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"완료: 페이지 {len(urls)}개(무료 도구 {len(site.get('free_tools', []))}개 포함), 채용 {len(jobs)}건(진행 {len(open_jobs)}), 자료 {len(resources)}건, "
