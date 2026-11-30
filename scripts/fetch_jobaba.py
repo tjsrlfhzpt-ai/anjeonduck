@@ -35,6 +35,9 @@ PSIZE = 1000
 TODAY = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
 SKIP_HOSTS = ("jobkorea.co.kr",)
 UA = "Mozilla/5.0 (compatible; SafePlumBot/1.0; +https://safeplum.com)"
+# 모집 직종 이름으로 안전·보건 직무를 알아보는 기준(고용24 직업분류 이름: '산업 안전 및 위험 관리원', '안전관리 기술자' 등)
+FIELD_RE = re.compile(r"산업\s*안전|안전\s*관리\s*(기술|자|원|사무)|위험\s*관리\s*(원|자)|안전\s*보건|보건\s*관리\s*(자|원)|산업\s*보건|환경\s*[·,및]?\s*안전|안전\s*[·,및]?\s*환경", re.I)
+FIELD_EXCLUDE_RE = re.compile(r"경비|보안|청원|소방\s*설비|감시|식품\s*안전|위생|교통\s*안전|안전\s*요원|안전\s*관리원", re.I)
 # 회사 채용 홈페이지 수집기와 같은 제외 기준 + 잡아바에 많은 경비·시설 공고
 EXTRA_EXCLUDE_RE = re.compile(r"아파트|관리사무소|시설\s*관리|경비|미화|주차|보안|소방\s*안전\s*관리자?\s*\(?\s*[23]급|강사|교육생|훈련생|일자리\s*사업|노인|어르신|위험물|식품\s*안전|안전\s*시설물|주유소|운전원|배송|기사\s*모집", re.I)
 
@@ -144,12 +147,17 @@ def main():
         return 0
     out, seen = [], set()
     skipped = {"직무 아님": 0, "제외 직무": 0, "마감": 0, "잡코리아 원문": 0, "원문 주소 없음": 0, "중복": 0}
+    by_field = 0
     for r in rows:
         title = (r.get("PBANC_CONT") or "").strip()
         field = r.get("RECRUT_FIELD_NM") or ""
-        if not w24.JOB_RE.search(title):
+        # 제목에 안전 표기가 없어도 모집 직종(고용24 직업분류)이 산업안전·보건 관리 직종이면 넣는다(2026-11-30, 중소기업 공고 확대)
+        hit_field = bool(FIELD_RE.search(field)) and not FIELD_EXCLUDE_RE.search(field + " " + title)
+        if not w24.JOB_RE.search(title) and not hit_field:
             skipped["직무 아님"] += 1
             continue
+        if hit_field and not w24.JOB_RE.search(title):
+            by_field += 1
         if w24.EXCLUDE_RE.search(title) or EXTRA_EXCLUDE_RE.search(title):
             skipped["제외 직무"] += 1
             continue
@@ -208,6 +216,13 @@ def main():
         if term:
             o["term"] = term
         out.append(o)
+    print(f"  제목에 안전 표기는 없지만 모집 직종으로 넣은 공고: {by_field}건")
+    fs = {}
+    for r in rows:
+        f = (r.get("RECRUT_FIELD_NM") or "").strip()
+        if f and re.search(r"안전|보건|위험", f):
+            fs[f] = fs.get(f, 0) + 1
+    print("  (참고) 안전·보건·위험이 들어간 모집 직종 이름:", ", ".join(f"{k} {v}" for k, v in sorted(fs.items(), key=lambda x: -x[1])[:25]))
     print("  잡아바 안전·보건 공고:", len(out), "건 / 뺀 공고:", ", ".join(f"{k} {v}" for k, v in skipped.items()))
     for o in sorted(out, key=lambda x: x["posted"], reverse=True)[:30]:
         print(f"    · {o['company']} | {o['title']} | {o['region']} | ~{o['deadline']} | {o['source_name']}")
