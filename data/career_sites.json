@@ -653,5 +653,326 @@
    "company_type": "외국계",
    "industry": "제조·화학"
   }
+ ],
+ "recruiter": [
+  {
+   "slug": "dlconstruction",
+   "company": "DL건설",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "DL그룹"
+  },
+  {
+   "slug": "dlenc",
+   "company": "DL이앤씨",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "DL그룹"
+  },
+  {
+   "slug": "gsenc",
+   "company": "GS건설",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "GS그룹"
+  },
+  {
+   "slug": "ssyenc",
+   "company": "쌍용건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "bando",
+   "company": "반도건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "kumhoenc",
+   "company": "금호건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "hmglobal",
+   "company": "한미글로벌",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "hyosung",
+   "company": "효성그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "효성그룹"
+  },
+  {
+   "slug": "hyundai-rotem",
+   "company": "현대로템",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "hyundai-wia",
+   "company": "현대위아",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "hankooktire",
+   "company": "한국타이어앤테크놀로지",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "한국앤컴퍼니그룹"
+  },
+  {
+   "slug": "lselectric",
+   "company": "LS ELECTRIC",
+   "company_type": "대기업",
+   "industry": "반도체·전자",
+   "group": "LS그룹"
+  },
+  {
+   "slug": "lignex1",
+   "company": "LIG디펜스앤에어로스페이스",
+   "company_type": "대기업",
+   "industry": "반도체·전자",
+   "group": "LIG그룹"
+  },
+  {
+   "slug": "hlcompany",
+   "company": "HL그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "HL그룹"
+  },
+  {
+   "slug": "smpeople",
+   "company": "SM그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "SM그룹"
+  },
+  {
+   "slug": "spc",
+   "company": "SPC그룹",
+   "company_type": "대기업",
+   "industry": "식품·유통·서비스",
+   "group": "SPC그룹"
+  },
+  {
+   "slug": "toray",
+   "company": "도레이첨단소재",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "tel",
+   "company": "도쿄일렉트론코리아",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "cosmecca-k",
+   "company": "코스메카코리아",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "slworld",
+   "company": "에스엘",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "hanil",
+   "company": "한일시멘트",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "한일그룹"
+  },
+  {
+   "slug": "bodyfriend",
+   "company": "바디프랜드",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "kc-group",
+   "company": "케이씨텍",
+   "company_type": "중견기업",
+   "industry": "반도체·전자",
+   "group": "KC그룹"
+  },
+  {
+   "slug": "hanmi",
+   "company": "한미약품",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "한미그룹"
+  },
+  {
+   "slug": "hct",
+   "company": "에이치시티",
+   "company_type": "중견기업",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "slug": "coex",
+   "company": "코엑스",
+   "company_type": "중견기업",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "slug": "lhcs",
+   "company": "엘에이치주거복지정보",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  },
+  {
+   "slug": "gcmc",
+   "company": "김천의료원",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  },
+  {
+   "slug": "keco2026",
+   "company": "한국환경공단",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  }
+ ],
+ "recruiter_candidates": [
+  "airport",
+  "amorepacific",
+  "binggrae",
+  "boryung",
+  "bukwang",
+  "busanmetro",
+  "celltrion",
+  "chongkundang",
+  "cj",
+  "cj-freshway",
+  "cjlogistics",
+  "cosmax",
+  "daebang",
+  "daebanggroup",
+  "daesang",
+  "daewoong",
+  "dongbu",
+  "dongbuenc",
+  "dongkook",
+  "dongkuk",
+  "dongwon",
+  "doosanenc",
+  "emart",
+  "ex",
+  "gc",
+  "gccorp",
+  "glovis",
+  "greencross",
+  "gscaltex",
+  "gsenergy",
+  "gsretail",
+  "halla",
+  "hallacorp",
+  "hanjin",
+  "hankook",
+  "hanmipharm",
+  "hanon",
+  "hanshin",
+  "hanwha",
+  "hanwhaocean",
+  "harim",
+  "hdc",
+  "hdcdev",
+  "hdec",
+  "hhi",
+  "hmm",
+  "hoban",
+  "hyundai-elevator",
+  "hyundai-enc",
+  "hyundai-glovis",
+  "hyundai-greenfood",
+  "hyundai-mobis",
+  "hyundai-steel",
+  "hyundaienc",
+  "hyundaisteel",
+  "ildong",
+  "incheonairport",
+  "jeil",
+  "jungheung",
+  "jw",
+  "jwpharma",
+  "kac",
+  "kcc",
+  "kccglass",
+  "kepco",
+  "kepcokps",
+  "kg",
+  "kggroup",
+  "kgsteel",
+  "khnp",
+  "kia",
+  "kogas",
+  "kolmar",
+  "kolmarkorea",
+  "kolon",
+  "kolonglobal",
+  "korail",
+  "korea-ex",
+  "kps",
+  "ktc",
+  "kumho",
+  "kumhopetro",
+  "kumhotire",
+  "kwater",
+  "kyeryong",
+  "lgchem",
+  "lh",
+  "lotte",
+  "lotte-chem",
+  "lottechem",
+  "lotteenc",
+  "maeil",
+  "mobis",
+  "namyang",
+  "nexentire",
+  "nongshim",
+  "orion",
+  "otis",
+  "ottogi",
+  "ourhome",
+  "pantos",
+  "posco",
+  "poscoenc",
+  "poscofuture",
+  "samsungbiologics",
+  "samsungcnt",
+  "samsungheavy",
+  "samyang",
+  "samyangfoods",
+  "seah",
+  "seahsteel",
+  "seohee",
+  "seoulmetro",
+  "sgc",
+  "sgcenc",
+  "shinsegae",
+  "shinsegaefood",
+  "sk",
+  "sk-bioscience",
+  "sk-ecoplant",
+  "skbioscience",
+  "skecoplant",
+  "skinnovation",
+  "skon",
+  "taeyoung",
+  "thyssenkrupp",
+  "woomi",
+  "yuhan"
  ]
 }

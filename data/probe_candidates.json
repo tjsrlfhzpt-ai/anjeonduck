@@ -15,7 +15,5 @@
   "/api/v1/jobnotice?page=1",
   "/career/jobs.json"
  ],
- "recruiter_sitemap": [
-  "dlconstruction"
- ]
+ "recruiter_sitemap": []
 }

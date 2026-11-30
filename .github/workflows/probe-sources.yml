@@ -17,3 +17,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 scripts/probe_sources.py
+      - name: 리크루터 수집 시험(저장 안 함)
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@23.11.1 > /dev/null
+          CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 scripts/fetch_recruiter.py --dry
