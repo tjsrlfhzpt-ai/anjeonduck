@@ -807,6 +807,14 @@
           pbox.textContent = "";
           if (r.error || !r.data) { add(pbox, [h("p", { class: "hint" }, "화면별 이용 집계가 아직 없습니다. Supabase SQL Editor 에서 supabase/pagestats.sql 을 한 번 실행하면 이 자리에 보입니다.")]); return; }
           var p = r.data, lnk = function (path) { return h("a", { href: CFG.root + path, target: "_blank", rel: "noopener" }, "/" + path); };
+          // 2026-11-30: 많이 받은 파일(최근 30일) — 자료실 '인기순'과 같은 집계
+          var dbox = h("div", null, h("p", { class: "hint" }, "내려받기 집계를 불러오는 중…"));
+          sb.rpc("public_file_downloads", { p_days: 30 }).then(function (d) {
+            dbox.textContent = "";
+            var rows = (!d.error && Array.isArray(d.data)) ? d.data.slice(0, 20) : [];
+            add(dbox, [h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "많이 받은 파일 (최근 30일)"),
+              table(["파일", "받기"], rows.map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), d.error ? "집계를 불러오지 못했습니다(pagestats.sql 최신본 실행 필요)." : "기록이 없습니다.")]);
+          }, function () { dbox.textContent = "내려받기 집계를 불러오지 못했습니다."; });
           var sum = (p.days || []).reduce(function (a, d) { return [a[0] + (+d.views || 0), a[1] + (+d.prints || 0)]; }, [0, 0]);
           add(pbox, [
             h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "화면별 이용 (최근 7일 · 화면 열림 " + sum[0] + " · 인쇄 " + sum[1] + ")"),
@@ -815,6 +823,7 @@
             table(["사이트", "열림"], (p.refs || []).map(function (x) { return h("tr", null, h("td", null, x.ref), h("td", null, String(x.n))); }), "기록이 없습니다(직접 방문·즐겨찾기는 빠짐)."),
             h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "많이 인쇄한 화면"),
             table(["화면", "인쇄"], (p.prints || []).map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), "기록이 없습니다."),
+            dbox,
             h("p", { class: "src-note" }, "같은 탭에서 같은 화면은 한 번만 셉니다. 방문자를 구분하는 값은 저장하지 않으며, 추적 거부(Do Not Track·GPC)를 켠 브라우저는 세지 않습니다.")]);
         }, function () { pbox.textContent = "화면별 이용 집계를 불러오지 못했습니다."; });
         return [h("div", { class: "cm-tiles" },

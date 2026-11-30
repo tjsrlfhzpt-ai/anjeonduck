@@ -2369,6 +2369,7 @@ def fl_size(n):
 
 
 SP_CAT = "SafePlum 제작 양식"
+POP_MIN = 30   # 자료실 '인기순'을 보여 줄 최소 내려받기 합계(최근 90일) — 몇 건으로 순서가 뒤집히지 않게
 
 SEARCH_BODY = """
 <section class="phead"><div class="wrap">
@@ -2565,7 +2566,7 @@ def build_filelib(site, write):
         if not added:
             warn(f"파일 자료실: 올린 날(added) 없음 → 최신순에서 맨 뒤 ({x['id']})")
         up = f" · 올린 날 {added.replace('-', '.')}" if added else ""
-        rows.append(f'<tr data-k="{e(x["_k"])}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
+        rows.append(f'<tr data-k="{e(x["_k"])}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
                     f'<td class="fl-kc"><span class="fl-k {x["_kc"]}">{e(x["_k"])}</span></td>'
                     f'<td class="fl-t"><b>{e(x["title"])}{auto}</b>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}<p class="fl-src">출처: {e(x["source"])}{up}</p></td>'
                     f'<td class="fl-cat">{e(x["cat"])}</td><td class="fl-sz">{fl_size(x["size"])}{big}</td>'
@@ -2599,13 +2600,15 @@ def build_filelib(site, write):
 </div></section>
 <script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),so=document.getElementById("flSort"),a=false,k="",tot=cnt.textContent;
 var ch=[].slice.call(document.querySelectorAll("[data-fk]"));
-var rs0=rs.slice();
-function order(){{var v=so.value;rs=v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();rs.forEach(function(r){{b.appendChild(r)}})}}
+var rs0=rs.slice(),pop=null;
+function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();rs.forEach(function(r){{b.appendChild(r)}})}}
 function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok){{n++;r.cells[0].textContent=n}}}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot;try{{var u=new URL(location.href);if(so.value)u.searchParams.set("s",so.value);else u.searchParams.delete("s");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){{}}}}
 ch.forEach(function(x){{x.addEventListener("click",function(){{k=x.dataset.fk;ch.forEach(function(y){{y.setAttribute("aria-pressed",y===x?"true":"false")}});run()}})}});
 q.addEventListener("input",run);c.addEventListener("change",run);so.addEventListener("change",function(){{order();run()}});
 au.addEventListener("click",function(){{a=!a;au.setAttribute("aria-pressed",a?"true":"false");run()}});
-try{{var u=new URLSearchParams(location.search);if(u.get("q"))q.value=u.get("q");if(u.get("c"))c.value=u.get("c");if(u.get("auto")==="1"){{a=true;au.setAttribute("aria-pressed","true")}}if(location.hash==="#safeplum")c.value={json.dumps(SP_CAT,ensure_ascii=False)};if(u.get("s")==="new"||u.get("s")==="name"){{so.value=u.get("s");order()}}run()}}catch(e){{}}}})();</script>"""
+try{{var u=new URLSearchParams(location.search);if(u.get("q"))q.value=u.get("q");if(u.get("c"))c.value=u.get("c");if(u.get("auto")==="1"){{a=true;au.setAttribute("aria-pressed","true")}}if(location.hash==="#safeplum")c.value={json.dumps(SP_CAT,ensure_ascii=False)};if(u.get("s")==="new"||u.get("s")==="name"){{so.value=u.get("s");order()}}run()
+/* 인기순(2026-11-30): 최근 90일 내려받기 합계(supabase/pagestats.sql public_file_downloads). 받기가 충분히 쌓이기 전(합계 {POP_MIN}회 미만)에는 메뉴에 보이지 않는다 */
+var pg=document.querySelector('script[src*="assets/ping.js"]');if(pg&&window.fetch)fetch(pg.getAttribute("data-url")+"/rest/v1/rpc/public_file_downloads",{{method:"POST",headers:{{"Content-Type":"application/json",apikey:pg.getAttribute("data-key"),Authorization:"Bearer "+pg.getAttribute("data-key")}},body:JSON.stringify({{p_days:90}})}}).then(function(r){{return r.ok?r.json():null}}).then(function(d){{if(!Array.isArray(d))return;var m={{}},t=0;d.forEach(function(x){{if(x&&typeof x.path==="string"&&+x.n>0){{m[x.path]=+x.n;t+=+x.n}}}});if(t<{POP_MIN})return;pop=m;var o=document.createElement("option");o.value="pop";o.textContent="인기순(최근 90일 받기)";so.appendChild(o);if(u.get("s")==="pop"){{so.value="pop";order();run()}}}}).catch(function(){{}})}}catch(e){{}}}})();</script>"""
     write("resources/files/index.html", page(site, rel, "resources/files/", "양식·파일 자료실 (엑셀·한글·PPT·PDF)", body,
                                              desc=f"안전보건 양식·서식·매뉴얼·교안 파일 {len(items)}개 무료 내려받기 — 위험성평가표·TBM·작업계획서·교육계획 엑셀(자동 계산), 중대재해처벌법 따라하기 서식, 비상대응 시나리오, 안전보건관리규정·회의록 한글 양식.", active="resources/"))
 
