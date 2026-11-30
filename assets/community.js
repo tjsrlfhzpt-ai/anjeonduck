@@ -27,6 +27,7 @@
     "Invalid login credentials": "이메일 또는 비밀번호가 맞지 않습니다.", "Email not confirmed": "이메일 인증이 끝나지 않았습니다. 받은 메일의 인증 링크를 눌러 주세요.",
     "email rate limit": "지금 가입·인증 메일 요청이 몰려 발송이 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 메일·서버 용량을 넉넉하게 두지 못했습니다. 불편을 드려 죄송합니다. 시간을 조금 두고 다시 시도해 주세요. 작성 도구와 자료는 가입 없이도 바로 쓸 수 있습니다.",
     "over_email_send_rate_limit": "지금 가입·인증 메일 요청이 몰려 발송이 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 메일·서버 용량을 넉넉하게 두지 못했습니다. 불편을 드려 죄송합니다. 시간을 조금 두고 다시 시도해 주세요. 작성 도구와 자료는 가입 없이도 바로 쓸 수 있습니다.",
+    "aborted": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", "AbortError": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", "Failed to fetch": "게시판 서버에 연결하지 못했습니다. 회사망에서 막혀 있을 수 있습니다. 다른 망(휴대전화 데이터 등)에서 다시 열어 보세요.",
     "rate limit": "요청이 몰려 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 서버 용량이 넉넉하지 않습니다. 불편을 드려 죄송합니다. 몇 분 뒤 다시 시도해 주세요.", "posts_title_check": "제목은 2~80자로 적어 주세요.",
     "posts_body_check": "본문은 5~5,000자로 적어 주세요.", "comments_body_check": "댓글은 1~2,000자로 적어 주세요.",
     "Failed to fetch": "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.", "JWT expired": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
@@ -110,7 +111,15 @@
   var ARRIVE = /type=signup/.test(HASH) ? "signup" : /type=magiclink/.test(HASH) ? "magiclink" : /error_code=|error=/.test(HASH) ? "error" : "";
   // 가입은 바로 되고 글쓰기 전에 한 번 인증하는 방식(config/site.json features.verify_on_write + supabase/verify_on_write.sql)
   var LATER = !!CFG.verifyLater;
-  var sb = window.supabase.createClient(CFG.url, CFG.key), ME = null, RECOVERY = false;
+  // 2026-11-27: 회사 방화벽·불안정한 망에서 응답 없는 요청이 '불러오는 중…'에 영원히 머물던 것 — 데이터 요청에 15초 제한을 건다(로그인 갱신·파일 올리기는 제외)
+  function fetchT(input, init) {
+    var u = String((input && input.url) || input || "");
+    if (!window.AbortController || /\/auth\/v1\/|\/storage\/v1\//.test(u) || (init && init.signal)) return fetch(input, init);
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 15000);
+    init = Object.assign({}, init || {}, { signal: ac.signal });
+    return fetch(input, init).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  var sb = window.supabase.createClient(CFG.url, CFG.key, { global: { fetch: fetchT } }), ME = null, RECOVERY = false;
 
   function loadMe() {
     return sb.auth.getSession().then(function (r) {
@@ -620,7 +629,8 @@
   function pageAccount() {
     var here = location.origin + location.pathname;
     function result(out, text, ok) { out.textContent = text; out.className = "cm-note " + (ok ? "cm-ok" : "cm-err"); out.hidden = false; }
-    function goNext() { var n = qs("next"); location.href = n && n.charAt(0) === "/" && n.charAt(1) !== "/" ? n : url(""); }
+    // 2026-11-27 보안: "/\\evil.example" 같은 주소가 외부로 나가던 것 — 같은 사이트 주소일 때만 이동
+    function goNext() { var n = qs("next"), u = null; try { u = n && n.charAt(0) === "/" ? new URL(n, location.origin) : null; } catch (e) { u = null; } location.href = u && u.origin === location.origin && !/[\\\s]/.test(n) ? u.pathname + u.search + u.hash : url(""); }
 
     if (RECOVERY) {
       var np = h("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true }), o0 = h("p", { hidden: true }), b0 = h("button", { type: "submit", class: "btn" }, "비밀번호 변경"), c0 = pwConfirm(np);

@@ -141,6 +141,8 @@
   function fromItem(it) { return { src: it.id, title: it.title.replace(/\(\d\)$/, "").trim(), rules: it.rules.slice(0, MAXR), signs: it.signs.slice(0, MAXS) }; }
   if (!st) { var first = D.items.filter(function (i) { return i.id === "7-11"; })[0] || D.items[0]; st = Object.assign(fromItem(first), { theme: "green", paper: "A4", ori: "p", co: profileCo(), mgr: "", date: "", logo: "" }); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { if (st.logo) { /* 로고가 너무 크면 로고 없이 저장 */ try { var c = Object.assign({}, st, { logo: "" }); localStorage.setItem(KEY, JSON.stringify(c)); } catch (e2) {} } } }
+  // AI 입력 칸도 새로 고침 후 남도록 저장(2026-11-27)
+  (function () { var el = $("rsAiIn"); if (!el) return; if (typeof st.aiIn === "string") el.value = st.aiIn; el.addEventListener("input", function () { st.aiIn = el.value; save(); }); })();
 
   // ---------- ① 수칙 목록
   var CATS = ["전체"]; D.items.forEach(function (i) { if (CATS.indexOf(i.cat) < 0) CATS.push(i.cat); });
@@ -297,7 +299,7 @@
     }).then(function (r) { btn.disabled = false; return r; }, function (e) { btn.disabled = false; throw e; }); }
     }).then(function (out) {
       if (!out) { stEl.textContent = "AI 초안을 만들지 않았습니다."; return; }
-      var r = out.result; $("rsAiIn").value = out.values.job || "";
+      var r = out.result; $("rsAiIn").value = st.aiIn = out.values.job || "";
       var rules = (r.rules || []).map(function (x) { return String(x).replace(/^\s*\d{1,2}[.)]\s*/, "").trim(); }).filter(Boolean).slice(0, MAXR);
       if (!rules.length) throw new Error("AI가 수칙을 만들지 못했습니다. 다시 시도해 주세요.");
       st.title = String(r.title || "안전수칙").slice(0, 40); st.rules = rules;
