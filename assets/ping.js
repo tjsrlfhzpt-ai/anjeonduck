@@ -32,3 +32,29 @@
         body: JSON.stringify(b) }).catch(function () {});
     } catch (e) {}
   })();
+
+// 0-3) 화면별 이용(2026-11-30): '어느 화면이 몇 번 열렸고, 어디서 들어왔고(유입 사이트 이름만), 몇 번 인쇄됐는지' 횟수만 센다.
+//      방문자를 구분하는 값은 보내지 않는다. 브라우저가 추적 거부(Do Not Track·GPC)를 켜 두었으면 세지 않는다.
+//      supabase/pagestats.sql 을 실행하기 전에는 요청이 조용히 실패하고 화면에는 영향이 없다.
+  (function () {
+    var cfg = document.currentScript || document.getElementById("stPing"); if (!cfg || !cfg.getAttribute("data-url") || !window.fetch || navigator.webdriver) return;
+    if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true) return;
+    try {
+      var path = location.pathname.replace(/^\/+/, "").replace(/index\.html$/, "");
+      if (!/^[0-9A-Za-z_.\/-]{0,160}$/.test(path)) return;
+      var ref = "";
+      try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.hostname && r.hostname !== location.hostname) ref = r.hostname.toLowerCase().replace(/^www\./, ""); } catch (e) {}
+      if (!/^[0-9a-z.-]{3,80}$/.test(ref)) ref = "";
+      var send = function (kind) {
+        fetch(cfg.getAttribute("data-url") + "/rest/v1/rpc/page_ping", { method: "POST", keepalive: true,
+          headers: { "Content-Type": "application/json", apikey: cfg.getAttribute("data-key"), Authorization: "Bearer " + cfg.getAttribute("data-key") },
+          body: JSON.stringify({ p_kind: kind, p_path: path, p_ref: kind === "view" ? ref : "" }) }).catch(function () {});
+      };
+      // 새로 고침을 거듭해도 같은 탭의 같은 화면은 한 번만 센다
+      var K = "safeplum.pv." + path;
+      var seen = false; try { seen = !!sessionStorage.getItem(K); sessionStorage.setItem(K, "1"); } catch (e) {}
+      if (!seen) send("view");
+      var printed = false;
+      window.addEventListener("afterprint", function () { if (!printed) { printed = true; send("print"); } });
+    } catch (e) {}
+  })();

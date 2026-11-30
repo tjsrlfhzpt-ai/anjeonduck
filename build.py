@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import html as html_lib
 import os
 import re
 import urllib.parse
@@ -19,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
+QA_REFS = {}    # 질의회시 id → [(법령 key, 조)] (2020.1.16 이후 회신만, 2026-11-30)
 LM_EXTRA = {}   # 사이트맵 lastmod: 실제 날짜가 있는 페이지만(질의회시 회신일, 채용 등록일) — 2026-11-27
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
@@ -1280,13 +1282,41 @@ def operator_html(site, rel_root):
     return f'운영: {e(op.get("name") or site["name"])} · 문의·오류 신고·삭제 요청: {link}{blog} · <a href="{rel_root}about/">서비스 소개·문의 창구</a>'
 
 
-def og_image_tags(site):
-    """공유 미리보기 이미지(카카오톡·메신저·SNS). 절대 주소여야 하므로 base_url 이 있을 때만 넣는다."""
+OG_SECTIONS = [("tools/tbm/", "tbm"), ("tools/risk/", "risk"), ("tools/", "tools"), ("laws/qa/", "qa"), ("laws/", "laws"), ("brief/", "brief"),
+               ("jobs/", "jobs"), ("resources/", "resources"), ("board/", "board"), ("videos/", "videos")]
+
+
+
+def csp_meta(site):
+    """콘텐츠 보안 정책(2026-11-30). GitHub Pages 는 응답 머리글을 못 바꾸므로 <meta> 로 넣는다.
+    인라인 스크립트가 많고(작성기) Vue·html2pdf 가 Function() 을 써서 'unsafe-inline'·'unsafe-eval' 은 남긴다.
+    대신 외부 스크립트 출처, 데이터 전송(connect)·이미지·프레임 출처, 플러그인(object), <base> 바꿔치기, 외부 폼 전송을 막아
+    XSS 가 나더라도 키·세션을 다른 서버로 보내는 대부분의 경로를 차단한다. (frame-ancestors 는 meta 로 적용되지 않음)"""
+    sb = str(((site.get("community") or {}).get("supabase_url")) or "").rstrip("/")
+    sb = sb if re.match(r"^https://[a-z0-9-]+\.supabase\.co$", sb) else ""
+    wss = sb.replace("https://", "wss://") if sb else ""
+    pol = ("default-src 'self'; "
+           "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+           "style-src 'self' 'unsafe-inline'; "
+           "font-src 'self' data:; "
+           f"img-src 'self' data: blob:{(' ' + sb) if sb else ''} https://i.ytimg.com; "
+           f"connect-src 'self'{(' ' + sb + ' ' + wss) if sb else ''} https://generativelanguage.googleapis.com; "
+           "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com blob:; "
+           "media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'")
+    return f'<meta http-equiv="Content-Security-Policy" content="{pol}">'
+
+def og_image_tags(site, path=""):
+    """공유 미리보기 이미지(카카오톡·메신저·SNS). 절대 주소여야 하므로 base_url 이 있을 때만 넣는다.
+    2026-11-30: 3천여 쪽이 모두 같은 이미지라 무엇을 공유했는지 구분되지 않던 것 — 섹션별 이미지(scripts/make_og.py)"""
     base = (site.get("base_url") or "").rstrip("/")
-    if not base or not (ROOT / "assets/og.png").exists():
+    name = next((n for pre, n in OG_SECTIONS if path.startswith(pre)), "default")
+    rel = f"assets/og/{name}.png" if (ROOT / f"assets/og/{name}.png").exists() else "assets/og.png"
+    if not base or not (ROOT / rel).exists():
         return ""
-    u = f"{base}/assets/og.png?v={ASSET_VER}"
+    u = f"{base}/{rel}?v={ASSET_VER}"
+    alt = {"default": "SafePlum 세이프플럼 — 안전관리자·보건관리자를 위한 무료 안전보건 서류 작성 도구"}.get(name, "SafePlum 세이프플럼")
     return (f'<meta property="og:image" content="{u}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+            f'<meta property="og:image:alt" content="{e(alt)}">\n'
             f'<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="{u}">')
 
 
@@ -1329,6 +1359,28 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
         if BLOG:
             _ld["sameAs"] = [BLOG["url"]]
         canon_tags += '\n<script type="application/ld+json">' + json.dumps(_ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        # 2026-11-30: 운영 주체(Organization)와 로고 — 검색 결과의 사이트 이름·로고 표시용
+        _org = {"@context": "https://schema.org", "@type": "Organization", "name": site["name"], "alternateName": site.get("name_ko") or "세이프플럼",
+                "url": base + "/", "logo": base + "/assets/apple-touch-icon.png"}
+        _same = [x for x in ([BLOG["url"]] if BLOG else []) + [str(x) for x in (site.get("same_as") or [])] if str(x).startswith("https://")]
+        if _same:
+            _org["sameAs"] = _same
+        canon_tags += '\n<script type="application/ld+json">' + json.dumps(_org, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+    # 2026-11-30: 화면 경로(.crumbs)를 BreadcrumbList 로도 알린다(검색 결과의 경로 표시)
+    if base and path and path != "404.html":
+        _cm = re.search(r'<p class="crumbs">(.*?)</p>', body, re.S)
+        if _cm:
+            from urllib.parse import urljoin
+            _here = base + "/" + path
+            _items = [(urljoin(_here, h), re.sub(r"<[^>]+>", "", t).strip()) for h, t in re.findall(r'<a href="([^"]+)"[^>]*>(.*?)</a>', _cm.group(1), re.S)]
+            _last = re.sub(r"<[^>]+>", "", re.split(r"</a>|<span>/</span>", _cm.group(1))[-1]).strip()
+            if _last:
+                _items.append((_here, _last))
+            _items = [(u, t) for u, t in _items if t and u.startswith(base)]
+            if len(_items) >= 2:
+                _bl = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+                    {"@type": "ListItem", "position": i + 1, "name": html_lib.unescape(t)[:110], "item": u} for i, (u, t) in enumerate(_items)]}
+                canon_tags += '\n<script type="application/ld+json">' + json.dumps(_bl, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     cur = ' aria-current="page"'
     on_news = (site.get("features") or {}).get("public_api", False)
     nav = gnb_html(site, rel_root, active)
@@ -1340,12 +1392,13 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+{csp_meta(site)}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(full_title)}</title>
 <meta name="description" content="{d}">
 {canon_tags}
 <meta property="og:type" content="website">
-{og_image_tags(site)}
+{og_image_tags(site, path)}
 {f'<link rel="alternate" type="application/rss+xml" title="{e(site["name"])} 브리핑·소식" href="{e(base)}/rss.xml">' if base else ''}
 <meta property="og:site_name" content="{e(site['name'])}">
 <meta property="og:title" content="{e(full_title)}">
@@ -1354,10 +1407,9 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <meta name="theme-color" content="#0F172A">
 <link rel="icon" href="{rel_root}assets/favicon.png?v={ASSET_VER}" type="image/png">
 <link rel="apple-touch-icon" href="{rel_root}assets/apple-touch-icon.png?v={ASSET_VER}">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="{rel_root}assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="{rel_root}assets/style.css?v={ASSET_VER}">
-<script src="{rel_root}assets/docs.js?v={ASSET_VER}"></script>
+<script src="{rel_root}assets/docs.js?v={ASSET_VER}"{'' if (not path or path.startswith('tools/')) else ' defer'}></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로가기</a>
@@ -1385,7 +1437,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
       <li>서식·법령은 국가법령정보센터 등 기관 원본으로 연결됩니다.</li>
       <li>채용 조건과 마감일은 공고 원문이 우선합니다.</li>
       <li>게시판의 글과 답변은 회원 개인의 의견입니다. 법령 해석은 원문과 관할 기관 안내를 기준으로 하세요. <a href="{rel_root}board/rules/">이용수칙</a> · <a href="{rel_root}privacy/">개인정보 처리방침</a></li>
-      <li>작성 도구는 입력한 문서 내용을 SafePlum 서버로 보내지 않고 브라우저 안에 저장합니다(AI 기능을 쓸 때만 입력 내용이 Google로 전송). 호스팅(GitHub Pages)·글꼴 CDN 등 인프라의 접속 기록에는 각 제공자의 정책이 적용됩니다.</li>
+      <li>작성 도구는 입력한 문서 내용을 SafePlum 서버로 보내지 않고 브라우저 안에 저장합니다(AI 기능을 쓸 때만 입력 내용이 Google로 전송). 호스팅(GitHub Pages)·게시판(Supabase) 등 인프라의 접속 기록에는 각 제공자의 정책이 적용됩니다.</li>
       <li>판정·계산 결과는 자가진단용 참고 자료이며, 최종 판단은 관할 행정기관의 해석을 따릅니다.</li>
     </ul>
     <p class="ft-op">{operator_html(site, rel_root)}</p>
@@ -1473,6 +1525,37 @@ def sido_of(region):
         out.append("해외")
     return out
 
+
+
+def form_static(f):
+    """서식 구성을 HTML로(2026-11-30). 화면은 자바스크립트가 그리지만, 검색엔진·느린 기기에서도 이 서식에
+    어떤 칸이 있는지 읽히도록 구역·항목·근거를 접힌 목록으로 넣는다(사용자에게는 '미리 보기'로 쓰임)."""
+    out = []
+    for sec in f.get("sections", []):
+        t = sec.get("type")
+        if sec.get("off") or t in ("note", "signs"):
+            continue
+        title = sec.get("title") or ""
+        if t == "fields":
+            labs = [x.get("label") for x in sec.get("fields", []) if x.get("label")]
+            body = "<p>" + " · ".join(e(x) for x in labs) + "</p>" if labs else ""
+        elif t == "check":
+            items = [x for x in sec.get("items", []) if isinstance(x, str)]
+            body = ("<ul>" + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>" if items else "") + (f'<p class="muted">판정: {e(" / ".join(sec.get("opts") or []))}</p>' if sec.get("opts") else "")
+        elif t == "table":
+            cols = [c.get("label") for c in sec.get("cols", []) if isinstance(c, dict) and c.get("label")]
+            body = "<p>표 — " + " · ".join(e(x) for x in cols) + "</p>" if cols else ""
+        elif t == "text":
+            body = f'<p class="muted">{e(sec.get("ph") or "자유 기재")}</p>' if sec.get("ph") else ""
+        else:
+            body = ""
+        if title or body:
+            out.append(f"<li>{f'<b>{e(title)}</b>' if title else ''}{body}</li>")
+    if not out:
+        return ""
+    law = f'<p class="fstatic-law">근거: {e(f["law"])}</p>' if f.get("law") else ""
+    return (f'<details class="wrap fstatic no-print"><summary>이 서식에 들어가는 항목 미리 보기 ({len(out)}개 구역)</summary>'
+            f'<ol class="fstatic-l">{"".join(out)}</ol>{law}</details>')
 
 def career_txt(j):
     """경력 표시: 공고 요약의 년수(career_detail)가 있으면 우선, 없으면 신입/경력 구분."""
@@ -2084,7 +2167,11 @@ def spw_unify(src, tid, site):
     assert n == 1, f"{tid}: '← SafePlum' 링크를 찾지 못함"
     # 넓은 화면에서 한 줄로 줄이는 근거 조문 줄에 전체 문구를 title 로
     src = re.sub(r'(</h1>\s*<p)((?:\s[^>]*)?>)([^<{]+)(</p>)', lambda m: m.group(1) + f' title="{e(m.group(3).strip())}"' + m.group(2) + m.group(3) + m.group(4), src, count=1)
-    src = src.replace("</head>", f'<link rel="stylesheet" href="../../assets/writer-bar.css?v={ASSET_VER}">\n</head>', 1)
+    # 2026-11-30: 글꼴 통일·외부 의존 제거 — Google Fonts(Noto Sans KR) 대신 사이트와 같은 Pretendard(자체 호스팅)
+    src = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>', "", src)
+    src = re.sub(r'\s*<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">', "", src)
+    src = src.replace("</head>", f'<link rel="stylesheet" href="../../assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">\n'
+                                 f'<link rel="stylesheet" href="../../assets/writer-bar.css?v={ASSET_VER}">\n</head>', 1)
     return src
 
 
@@ -2127,6 +2214,10 @@ def render_free_tool(t, hazards, site=None, penalties=None):
     if _tb and 'rel="canonical"' not in src and "</head>" in src:   # 단독 화면(작성기)에도 canonical — 없으면 ?쿼리 주소가 따로 잡힐 수 있음
         _cu = f"{_tb}/tools/{t['id']}/"
         src = src.replace("</head>", f'<link rel="canonical" href="{e(_cu)}">\n<meta property="og:url" content="{e(_cu)}">\n</head>', 1)
+    if "Content-Security-Policy" not in src:   # 2026-11-30: 단독 작성기에도 같은 보안 정책
+        src, _nc = re.subn(r'(<meta\s+charset="?utf-8"?\s*/?>)', lambda m: m.group(1) + "\n" + csp_meta(site), src, count=1, flags=re.I)
+        if not _nc:
+            src = src.replace("<head>", "<head>\n" + csp_meta(site), 1)
     if "og:title" not in src and "</head>" in src:   # 2026-11-27: 단독 작성기 8종에 og:title·description·type 없어 카카오톡 공유 미리보기가 약하던 것
         _ot = re.search(r"<title>(.*?)</title>", src, re.S)
         _od = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', src)
@@ -2137,7 +2228,7 @@ def render_free_tool(t, hazards, site=None, penalties=None):
             _og += f'<meta property="og:description" content="{_od.group(1)}">\n'
         src = src.replace("</head>", _og + "</head>", 1)
     if "og:image" not in src and "</head>" in src:
-        src = src.replace("</head>", og_image_tags(site) + "\n" + tool_ld(t, site) + "\n</head>", 1)
+        src = src.replace("</head>", og_image_tags(site, f"tools/{t['id']}/") + "\n" + tool_ld(t, site) + "\n</head>", 1)
     if "</body>" in src and "assets/ping.js" not in src:   # 단독 화면(헤더 없는 작성기)도 방문자 수에 포함
         src = src.replace("</body>", ping_tag(site, "../../") + "</body>", 1)
     if t["id"] in SPW_BAR and ">← SafePlum</a>" in src:   # 2026-11-23 단독 작성기 머리줄 통일: 흰 머리줄 + 사이트 로고(assets/writer-bar.css)
@@ -3059,7 +3150,7 @@ def build(out, today):
             f'<li><a href="{e(dm_href(d["href"]))}">{e(d["name"])}</a>{f"<em>{e(d[chr(99)+chr(111)+chr(110)+chr(100)])}</em>" if d.get("cond") else ""}</li>' for d in g["docs"]) + "</ul></section>"
         for i, g in enumerate(dm["groups"]))
     idx = [{"t": t["name"], "k": "도구", "h": f"tools/{t['id']}/", "d": (t.get("short") or "") + " " + (t.get("law") or "")} for t in site.get("free_tools", [])]
-    idx += [{"t": f["title"], "k": "웹 서식", "h": f"tools/forms/{f['id']}/", "d": f.get("group", "")} for f in _forms if not f.get("moved")]
+    idx += [{"t": f["title"], "k": "작성기", "h": f"tools/forms/{f['id']}/", "d": f.get("group", "")} for f in _forms if not f.get("moved")]
     idx += [{"t": n, "k": "법령", "h": f"laws/{k}/", "d": "현행 전문"} for k, n in LAW_MENU]
     idx += [{"t": r["title"], "k": "서식·자료", "h": r["detail"] if r.get("detail") else "resources/?q=" + quote(r["title"]), "d": (r.get("form_no") or "") + " " + " ".join(r.get("tags") or [])}
             for r in resources if r.get("category") != "웹 작성 서식"]
@@ -3286,13 +3377,32 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
                  f'<div class="wrap vgrid">{"".join(video_card(v, "../", True, lead=(i == 0)) for i, v in enumerate(VIDEOS))}</div>'
                  + ext_video_section("../") +
                  '<aside class="wrap"><p class="hint vnote">영상은 유튜브·틱톡에 올린 것을 각 서비스가 제공하는 플레이어로 보여 줍니다. 재생 버튼을 누르기 전에는 유튜브·틱톡에 접속하지 않으며, 재생하면 해당 서비스의 개인정보 처리방침이 적용됩니다.</p></aside>' + VIDEO_JS)
+        _vb = (site.get("base_url") or "").rstrip("/")
+        _vl = [v for v in VIDEOS if v.get("platform") == "youtube" and re.match(r"^[\w-]{6,20}$", str(v.get("youtube") or "")) and re.match(r"^\d{4}-\d{2}-\d{2}$", str(v.get("date") or ""))]
+        if _vb and _vl:   # 2026-11-30: 영상 구조화 데이터(제목·썸네일·게시일) — 검색 결과의 영상 표시용
+            _vo = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "item": {"@type": "VideoObject", "name": v["title"][:100], "description": (v.get("summary") or v["title"])[:300],
+                 "thumbnailUrl": f"https://i.ytimg.com/vi/{v['youtube']}/hqdefault.jpg", "uploadDate": v["date"] + "T08:00:00+09:00",
+                 "embedUrl": f"https://www.youtube-nocookie.com/embed/{v['youtube']}", "contentUrl": f"https://www.youtube.com/watch?v={v['youtube']}"}}
+                for i, v in enumerate(_vl)]}
+            vbody += '<script type="application/ld+json">' + json.dumps(_vo, ensure_ascii=False).replace("</", "<\\/") + "</script>"
         write("videos/index.html", page(site, "../", "videos/", "안전보건 영상", vbody, desc="밀폐공간·끼임 등 현장 안전보건 수칙을 1분 영상으로 정리하고 근거 조문을 함께 적었습니다.", active="videos/"))
     write("brief/index.html", page(site, "../", "brief/", "안전 브리핑",
           brief_head.format(up="../", crumb="안전 브리핑") + f'<div class="wrap layout-detail"><section class="col-main">{brief_main}</section>{brief_side}</div>',
           desc="산업안전 법령·정책·감독·사고 소식을 매일 요약하고 실무 포인트를 정리한 SafePlum 브리핑.", active="brief/"))
     side2 = brief_side.replace('href="../laws/', 'href="../../../laws/').replace('href="../accidents/', 'href="../../../accidents/').replace('<a href="20', '<a href="../../20')
     for i, x in enumerate(BOARD):
-        write(f"brief/n/{x['id']}/index.html", page(site, "../../../", f"brief/n/{x['id']}/", f'{x["title"]} — {x["cat"]}', board_detail(x, i, side2),
+        _base = (site.get("base_url") or "").rstrip("/")
+        _art = ""
+        if _base and re.match(r"^\d{4}-\d{2}-\d{2}$", x.get("date", "")):   # 2026-11-30: 소식 글 구조화 데이터(날짜·출처)
+            _ad = {"@context": "https://schema.org", "@type": "Article", "headline": x["title"][:110], "description": (x.get("summary") or "")[:300],
+                   "datePublished": x["date"], "inLanguage": "ko", "mainEntityOfPage": f"{_base}/brief/n/{x['id']}/",
+                   "image": [f"{_base}/assets/og/brief.png"], "author": {"@type": "Organization", "name": site["name"], "url": _base + "/"},
+                   "publisher": {"@type": "Organization", "name": site["name"], "logo": {"@type": "ImageObject", "url": _base + "/assets/apple-touch-icon.png"}}}
+            if safe_url(x.get("url")):
+                _ad["isBasedOn"] = safe_url(x.get("url"))
+            _art = '<script type="application/ld+json">' + json.dumps(_ad, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        write(f"brief/n/{x['id']}/index.html", page(site, "../../../", f"brief/n/{x['id']}/", f'{x["title"]} — {x["cat"]}', board_detail(x, i, side2) + _art,
               desc=f'{x["cat"]} · {x.get("agency", "")} · {bdate(x, True)} — {x["summary"]}'[:150], active="brief/"))
     for b in briefs:
         body = (brief_head.format(up="../../", crumb='<a href="../">안전 브리핑</a><span>/</span>' + fmt_date(b["date"]))
@@ -3305,6 +3415,21 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
 
     # ---- 고용노동부 질의회시(중앙부처 1차 해석) 모음: data/gov_qa.json (scripts/import_gov_qa.py 로 만든다)
     GQ = load("data/gov_qa.json") if (ROOT / "data/gov_qa.json").exists() else None
+    import lawpages
+    _LAWS = lawpages.load_laws()
+    _LIDX = {k_: {a_["jo"]: a_ for a_ in d_["articles"] if not a_.get("deleted")} for k_, d_ in _LAWS.items()}
+    QA_REFS.clear()
+
+    def _amd(k_, j_):
+        """현행 조문 본문에 적힌 개정·신설 날짜(<개정 2026. 2. 19.> 등). 시행 전 개정(pending)은 '시행 예정'으로 따로 보여 주므로 여기 넣지 않는다."""
+        t_ = _LIDX[k_][j_].get("text") or ""
+        return ["%s-%02d-%02d" % (y, int(m), int(d)) for blk in re.findall(r"[<\[](?:개정|신설|전문개정|본조신설|제목개정)\s*([^>\]]*)[>\]]", t_)
+                for y, m, d in re.findall(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.", blk)]
+    for _x in (GQ or {}).get("items", []):
+        if str(_x.get("d") or "") >= "2020-01-16":   # 전부개정 전 회신은 조문 번호 체계가 달라 잇지 않는다
+            _r = [(k_, j_) for k_, j_ in lawpages.free_refs(" ".join(str(_x.get(f_) or "") for f_ in ("l", "t", "q", "a"))) if j_ in _LIDX.get(k_, {})]
+            if _r:
+                QA_REFS[_x["id"]] = _r
     if GQ:
         gm, gitems = GQ["meta"], GQ["items"]
         OLD = "2020-01-16"  # 산업안전보건법 전부개정 시행일. 그 전 해석은 조문 번호가 현행과 다를 수 있다
@@ -3438,6 +3563,19 @@ fetch("list.json").then(function(r){{return r.json();}}).then(function(d){{D=d;r
             old = (f'<div class="gq-alert" role="note"><b>구법 기준 해석</b><p>{fmt_date(x["d"])} 회신으로, 2020년 1월 16일 산업안전보건법 전부개정 <u>전</u> 법령을 기준으로 답했습니다. 조문 번호와 내용이 현행과 다를 수 있으니 현행 법령으로 다시 확인하세요.</p></div>'
                    if x["d"] and x["d"] < OLD else "")
             dd = fmt_date(x["d"]) if x["d"] else "회신일 미상"
+            # 2026-11-30: 2020.1.16 전부개정 이후 회신은 본문이 인용한 조문을 조문별 페이지로 잇고, 회신 뒤 그 조문이 개정됐으면 알린다
+            _refs = QA_REFS.get(x["id"], [])
+            _cite = ""
+            if _refs:
+                _cite = ('<div class="gq-law gq-cite"><b>인용 조문(현행)</b> ' + " · ".join(
+                    f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>' for k_, j_ in _refs[:12]) + "</div>")
+            _chg = [(k_, j_, max(dd_ for dd_ in _amd(k_, j_) if dd_ > x["d"])) for k_, j_ in _refs
+                    if any(dd_ > x["d"] for dd_ in _amd(k_, j_))] if x["d"] else []
+            _chgp = [(k_, j_, (_LIDX[k_][j_].get("pending") or {}).get("effective")) for k_, j_ in _refs if (_LIDX[k_][j_].get("pending") or {}).get("effective")]
+            if _chg or _chgp:
+                old += ('<div class="gq-alert gq-chg" role="note"><b>회신 이후 근거 조문 개정</b><p>이 회신 뒤에 인용 조문이 바뀌었거나 바뀔 예정입니다. 회답 내용이 지금도 그대로 적용되는지 현행 조문으로 확인하세요: '
+                        + " · ".join([f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>({e(fmt_date(d_))} 개정)' for k_, j_, d_ in _chg[:6]]
+                                     + [f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>({e(fmt_date(d_))} 시행 예정)' for k_, j_, d_ in _chgp[:4]]) + "</p></div>")
             body = f"""
 <section class="phead gq-vhead"><div class="wrap">
   <p class="crumbs"><a href="../../../">홈</a><span>/</span><a href="../../">법령</a><span>/</span><a href="../">질의회시</a><span>/</span><a href="../../../{tpath(x["c"])}">{e(x["c"])}</a></p>
@@ -3448,7 +3586,7 @@ fetch("list.json").then(function(r){{return r.json();}}).then(function(d){{D=d;r
 <div class="wrap layout-detail gq-layout"><section class="col-main"><article class="gq-v">
   {old}
   <section class="gq-blk gq-q" aria-labelledby="gqQh"><h2 id="gqQh"><span class="gq-qa">Q</span>질의 요지</h2><div class="gq-tx">{gq_paras(x["q"])}</div></section>
-  <section class="gq-blk gq-a" aria-labelledby="gqAh"><h2 id="gqAh"><span class="gq-qa">A</span>고용노동부 회답</h2><div class="gq-tx">{gq_paras(x["a"])}</div>{law}</section>
+  <section class="gq-blk gq-a" aria-labelledby="gqAh"><h2 id="gqAh"><span class="gq-qa">A</span>고용노동부 회답</h2><div class="gq-tx">{gq_paras(x["a"])}</div>{law}{_cite}</section>
   <section class="gq-ai" id="gqAI"><div class="gq-ai-h"><b>✦ AI로 쉽게 풀이 · 현행 법령과 대조</b><button type="button" class="btn btn-sm gq-ai-go" id="gqAIGo">풀이 보기</button></div>
     <p class="gq-ai-st" id="gqAISt">회답을 쉬운 말로 요약하고, 지금 시행 중인 조문과 비교해 달라진 점이 있는지 알려 줍니다(내 Gemini 키 · 참고용).</p><div id="gqAIOut"></div></section>
   <p class="btns gq-btns"><a class="btn" href="{e(gm["item_url"].format(id=x["id"]))}" target="_blank" rel="noopener">국가법령정보센터 원문 ↗</a><a class="btn btn-ghost" href="../../../tools/law-ai/">현행 법령으로 물어보기</a><a class="btn btn-ghost" href="../../../{tpath(x["c"], _k // GQ_PER + 1)}">같은 주제 목록</a></p>
@@ -3699,13 +3837,13 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     <tr><th>접속 기록(접속 일시·IP 주소 등)</th><td>부정 이용 방지, 장애 대응. 인증·호스팅 서비스가 자동으로 남깁니다.</td><td>이용할 때 자동</td></tr>
     <tr><th>채용공고 등록 정보(회사명·사업자등록번호·근무지·급여·채용 담당 연락처·지원 방법 등)</th><td>직업정보제공사업 운영: 구인자 확인(직업안정법 시행령 제28조), 공고 게시·신고 처리. <b>공고 내용과 채용 담당 연락처·사업자등록번호는 공고 화면에 공개</b>되므로 담당자 개인 휴대전화 대신 회사 대표 전화나 채용 메일을 적어 주세요.</td><td>회원이 채용공고를 등록할 때</td></tr>
   </tbody></table></div>
-  <p>회원가입 때 이름·전화번호·주민등록번호 등은 받지 않습니다(채용공고를 등록할 때만 위 표의 구인자 정보를 받습니다). 외부 광고·분석 도구는 쓰지 않습니다. 하루 방문자 수를 세기 위해, 브라우저가 그날 처음 접속할 때 그날만 쓰는 임의 번호를 한 번 보냅니다. 이 번호는 매일 새로 만들어지고 계정·이메일과 연결하지 않으며, 날짜별 개수만 집계합니다. SNS·블로그 글의 링크(유입 표시 utm이 붙은 주소)로 들어온 경우에는 채널·게시물별 <b>횟수만</b> 세며, 방문자를 구분하는 값은 보내지 않습니다. 이 두 집계 요청은 Supabase(아래 3.)로 전송되며, 이때 접속 IP 등 접속 기록이 해당 서비스에 남을 수 있습니다.</p>
+  <p>회원가입 때 이름·전화번호·주민등록번호 등은 받지 않습니다(채용공고를 등록할 때만 위 표의 구인자 정보를 받습니다). 외부 광고·분석 도구는 쓰지 않습니다. 하루 방문자 수를 세기 위해, 브라우저가 그날 처음 접속할 때 그날만 쓰는 임의 번호를 한 번 보냅니다. 이 번호는 매일 새로 만들어지고 계정·이메일과 연결하지 않으며, 날짜별 개수만 집계합니다. SNS·블로그 글의 링크(유입 표시 utm이 붙은 주소)로 들어온 경우에는 채널·게시물별 <b>횟수만</b> 세며, 방문자를 구분하는 값은 보내지 않습니다. 또 서비스 개선을 위해 <b>화면(주소 경로)별 열림·인쇄 횟수와 들어온 사이트 이름</b>(예: search.naver.com)만 날짜별로 셉니다. 검색어·방문자 번호·계정은 보내지 않으며, 브라우저에서 추적 거부(Do Not Track·GPC)를 켜면 세지 않습니다. 이 두 집계 요청은 Supabase(아래 3.)로 전송되며, 이때 접속 IP 등 접속 기록이 해당 서비스에 남을 수 있습니다.</p>
   <h2>2. 보유 기간</h2>
   <p>회원 정보(이메일·비밀번호·닉네임)는 탈퇴할 때까지 보유하고, 탈퇴하면 바로 삭제합니다. 이용수칙 위반으로 강제 탈퇴된 경우에는 같은 이메일로 다시 가입하는 것을 막기 위해, 이메일 주소를 원래 값으로 되돌릴 수 없게 바꾼 값(해시)만 따로 보관할 수 있습니다. 글과 댓글은 회원이 삭제하거나 탈퇴할 때 작성자 정보와의 연결이 끊어집니다. 삭제한 글은 화면에서 바로 사라지며, 분쟁·신고 대응을 위해 운영자만 볼 수 있는 상태로 보관한 뒤 파기합니다. 보관 기간: {pv_val("deleted_retention")}.</p>
   <h3>파기 절차와 방법</h3>
   <p>보유 기간이 끝나거나 처리 목적을 이루면 지체 없이 파기합니다. 전자 파일 형태의 정보는 데이터베이스와 파일 저장소에서 복구할 수 없는 방법으로 삭제하고, 종이 문서로 보관하는 개인정보는 없습니다.</p>
   <h3>브라우저 저장소(자동 수집 장치)의 사용과 거부</h3>
-  <p>SafePlum은 광고·추적용 쿠키를 쓰지 않습니다. 다만 다음 용도로 이용자 브라우저의 저장소(localStorage·sessionStorage·IndexedDB)를 씁니다: ① 로그인 상태 유지(회원), ② 작성 도구에 입력한 문서·서명·사진 보관(서버로 보내지 않음), ③ 하루 방문자 수를 하루 한 번만 세기 위한 날짜 표시, ④ 같은 유입 링크를 한 번만 세기 위한 표시. 브라우저 설정에서 이 사이트의 데이터 저장을 막거나 지울 수 있으며, 이 경우 로그인 유지와 작성 내용 보관이 되지 않습니다.</p>
+  <p>SafePlum은 광고·추적용 쿠키를 쓰지 않습니다. 다만 다음 용도로 이용자 브라우저의 저장소(localStorage·sessionStorage·IndexedDB)를 씁니다: ① 로그인 상태 유지(회원), ② 작성 도구에 입력한 문서·서명·사진 보관(서버로 보내지 않음), ③ 하루 방문자 수를 하루 한 번만 세기 위한 날짜 표시, ④ 같은 유입 링크·같은 화면을 한 탭에서 한 번만 세기 위한 표시. 브라우저 설정에서 이 사이트의 데이터 저장을 막거나 지울 수 있으며, 이 경우 로그인 유지와 작성 내용 보관이 되지 않습니다.</p>
   <h2>3. 처리 위탁과 보관 위치</h2>
   <div class="cm-tblw"><table class="cm-tbl"><thead><tr><th>맡기는 곳</th><th>맡기는 일</th><th>보관 위치</th></tr></thead><tbody>
     <tr><th>Supabase Inc.</th><td>회원 인증, 게시판 데이터베이스·첨부 사진 저장소 운영</td><td>{pv_val("db_region")}</td></tr>
@@ -3732,7 +3870,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   {po_html}
   <p>{operator_html(site, "../")}</p>
   <p>개인정보 침해에 대한 상담은 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118), 개인정보분쟁조정위원회(kopico.go.kr)에서도 받을 수 있습니다.</p>
-  <p class="src-note">시행일 {pv_val("effective")}. 내용이 바뀌면 이 페이지에 알립니다. 변경 이력: 2026-11-30 채용공고 등록 정보·유입 집계·브라우저 저장소·파기 방법 추가(이전 방침 시행일 2026-10-07).</p>
+  <p class="src-note">시행일 {pv_val("effective")}. 내용이 바뀌면 이 페이지에 알립니다. 변경 이력: 2026-11-30 채용공고 등록 정보·유입 집계·화면별 이용 횟수 집계·브라우저 저장소·파기 방법 추가, 외부 글꼴 CDN 사용 중단(이전 방침 시행일 2026-10-07).</p>
 </div>"""
     write("privacy/index.html", page(site, "../", "privacy/", "개인정보 처리방침", privacy_body, desc="SafePlum 개인정보 처리방침."))
 
@@ -3821,7 +3959,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   <h2 id="jobs">8. 채용공고 책임범위</h2>
   <p>SafePlum 채용정보는 세 가지로 나뉩니다. ① 공공 채용정보 API·기업 채용 홈페이지·채용 플랫폼에 공개된 공고를 SafePlum이 요약해 싣고 원문으로 연결하는 공고, ② 회원이 직접 등록하는 공고(사업자등록번호 형식 확인, 하루 등록 건수 제한, 신고 처리), ③ 외부 채용 사이트 바로가기입니다. 채용 조건·마감일·지원 방법의 최종 기준은 공고 원문과 채용 기업의 안내이며, SafePlum은 직업정보제공사업자로서 거짓 구인광고·법령 위반 공고를 발견하거나 신고받으면 확인 후 게시를 중단합니다.</p>
   <h2 id="data">9. 데이터 저장 방식</h2>
-  <p>작성 도구에 입력한 내용, 서명 이미지, 첨부 사진은 SafePlum 서버로 전송하지 않고 사용 중인 브라우저(localStorage·IndexedDB)에 저장합니다. 브라우저 기록을 지우거나 기기를 바꾸면 사라지므로 필요하면 화면 아래 '작성 내용 백업'으로 파일을 내려받아 두세요. 다만 사이트는 GitHub Pages에서 제공되고 글꼴 등 일부 자원을 외부 CDN에서 불러오므로, 접속 기록(IP 주소 등)에는 해당 제공자의 정책이 적용됩니다. </p>
+  <p>작성 도구에 입력한 내용, 서명 이미지, 첨부 사진은 SafePlum 서버로 전송하지 않고 사용 중인 브라우저(localStorage·IndexedDB)에 저장합니다. 브라우저 기록을 지우거나 기기를 바꾸면 사라지므로 필요하면 화면 아래 '작성 내용 백업'으로 파일을 내려받아 두세요. 다만 사이트는 GitHub Pages에서 제공되고 방문·이용 횟수 집계는 Supabase로 전송되므로, 접속 기록(IP 주소 등)에는 해당 제공자의 정책이 적용됩니다. 글꼴과 스크립트는 SafePlum이 직접 제공하며 외부 CDN에서 불러오지 않습니다. </p>
   <h2 id="report">10. 오류 신고 방법</h2>
   <p>법령 내용·시행일·판정 결과·계산식의 오류를 발견하면 알려 주세요. 해당 화면 주소와 근거 조문을 함께 적어 주시면 확인이 빠릅니다.</p>
   <p>{op_html}</p>
@@ -3857,7 +3995,6 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         <input type="search" class="filter-q" placeholder="회사명, 지역, 직무" aria-label="채용 검색">
       </div>
       <div class="listbar-right">
-        <label class="switch"><input type="checkbox" class="hide-closed" checked><span>마감 숨기기</span></label>
         <label class="sr" for="sort">정렬</label>
         <select id="sort" class="sort">
           <option value="posted">최신 등록순</option>
@@ -3865,9 +4002,11 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         </select>
       </div>
     </div>
-    <p class="count" aria-live="polite">공고 <strong data-count>{len(jobs)}</strong>건</p>
-    <ul class="jlist" data-list>{''.join(job_row(j, '../') for j in jobs)}</ul>
-    {empty_box("조건에 맞는 공고가 없습니다. 필터를 줄여 보세요.").replace('class="empty"', 'class="empty" data-empty hidden')}"""
+    <p class="count" aria-live="polite">공고 <strong data-count>{len(open_jobs)}</strong>건</p>
+    <ul class="jlist" data-list data-page-size="40">{''.join(job_row(j, '../') for j in open_jobs)}</ul>
+    <p class="more-wrap" data-more-wrap hidden><button type="button" class="btn btn-ghost btn-block" data-more>더 보기</button></p>
+    {empty_box("조건에 맞는 공고가 없습니다. 필터를 줄여 보세요.").replace('class="empty"', 'class="empty" data-empty hidden')}
+    <p class="hint" style="margin-top:12px">마감된 공고는 목록에서 빼고, 공고 주소로 들어오면 '마감' 표시와 함께 기록만 보여 줍니다.</p>"""
         side = f"""<details class="fpanel" open data-fpanel><summary>필터</summary><div class="fpanel-body">{filters}
       <button type="button" class="btn btn-sm btn-ghost fpanel-reset" data-reset>필터 초기화</button></div></details>"""
     else:
@@ -4105,6 +4244,30 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         d = LAWS[k]
         write(f"laws/{k}/index.html", page(site, "../../", f"laws/{k}/", f'{d["law"]} 전문', body,
               desc=f'{d["law"]} 현행 전문 {n_art}개 조문 — 목차, 조문 검색, 인용 조문 바로가기, 하위 법령 역참조. {d["version"]}', active="laws/"))
+    # ---- 조문별 페이지(2026-11-30): /laws/<key>/<번호>/ — 질의회시·무료 도구·하위 법령과 서로 잇는다
+    _gqi = {x["id"]: x for x in ((GQ or {}).get("items", []) if GQ else [])}
+    rel_qa = {}
+    for _id, _rs in QA_REFS.items():
+        _x = _gqi.get(_id)
+        if not _x or not (out / f"laws/qa/{_id}/index.html").exists():
+            continue
+        for _r in _rs:
+            rel_qa.setdefault(_r, []).append((f"laws/qa/{_id}/", _x["t"], _x.get("d") or ""))
+    rel_tools = {}
+    for _t in site.get("free_tools", []):
+        for _r in lawpages.free_refs(_t.get("law") or ""):
+            rel_tools.setdefault(_r, []).append((f"tools/{_t['id']}/", _t["name"]))
+    for _f in all_forms(load("data/lawref.json"))[1]:
+        if _f.get("moved"):
+            continue
+        for _r in lawpages.free_refs(_f.get("law") or ""):
+            if all(h != f"tools/forms/{_f['id']}/" for h, _ in rel_tools.get(_r, [])):
+                rel_tools.setdefault(_r, []).append((f"tools/forms/{_f['id']}/", _f["title"]))
+    _n_art = 0
+    for _p, _t, _d, _b in lawpages.article_pages(LAWS, rev, byl_href, law_url, rel_qa, rel_tools):
+        write(_p + "index.html", page(site, "../../../", _p, _t, _b, desc=_d, active="laws/"))
+        _n_art += 1
+    print(f"  조문별 페이지 {_n_art}개 (질의회시 연결 조문 {len(rel_qa)}개, 도구 연결 조문 {len(rel_tools)}개)")
     (out / "assets/data").mkdir(parents=True, exist_ok=True)
     (out / "assets/data/lawidx.js").write_text(lawpages.search_index(LAWS), encoding="utf-8")
     # ---- 통합 검색(2026-11-10): 도구·작성기·서식·양식 파일·법령 조문·판례·질의회시·사고사례·소식·채용·영상을 한 색인으로. search/ 화면과 홈 검색창이 함께 씀
@@ -4133,7 +4296,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
             m = re.match(r"제(\d+)조(?:의(\d+))?", a["jo"])
             anc = ("#j" + m.group(1) + ("-" + m.group(2) if m.group(2) else "")) if m else ""
             body = re.sub(r"<[^>]*>|\[[^\]]*\]", "", a.get("text") or "")
-            sx("법령 조문", f'{LAWS[k]["short"]} {a["jo"]}({a["title"]})' if a.get("title") else f'{LAWS[k]["short"]} {a["jo"]}', f"laws/{k}/{anc}", body[:90])
+            _ap = f"laws/{k}/{lawpages.art_slug(a['jo'])}/"   # 2026-11-30: 조문별 페이지가 있으면 그쪽으로
+            sx("법령 조문", f'{LAWS[k]["short"]} {a["jo"]}({a["title"]})' if a.get("title") else f'{LAWS[k]["short"]} {a["jo"]}', _ap if (out / _ap / "index.html").exists() else f"laws/{k}/{anc}", body[:90])
     # 행정규칙(고시·지침 등)은 원문이 국가법령정보센터에만 있어 바깥 링크로 (2026-11-11)
     for st in laws.get("statutes", []):
         if st.get("type") == "행정규칙":
@@ -4225,7 +4389,10 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     groups, forms = all_forms(lawref)
     form_src = (ROOT / "apps/form.body.html").read_text(encoding="utf-8")
     for f in forms:
-        body = form_src.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
+        _fs = (form_src.replace('<h1 id="fTitle"></h1>', f'<h1 id="fTitle">{e(f["title"])}</h1>', 1)
+               .replace('<p id="fDesc"></p>', f'<p id="fDesc">{e(f.get("desc") or "")}</p>', 1)
+               .replace('<span id="fCrumb"></span>', f'<span id="fCrumb">{e(f.get("short") or f["title"])}</span>', 1))
+        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
         _html = page(site, "../../../", f"tools/forms/{f['id']}/", f["title"], body, desc=f.get("desc"), active="tools/")
         if f.get("moved"):   # 2026-11-27: 전용 작성기가 생긴 예전 서식 — 저장값 때문에 화면은 남기되 검색에는 전용 작성기만(중복 문서 방지)
             _new = (site.get("base_url") or "").rstrip("/") + f"/tools/{f['id']}/"
@@ -4410,6 +4577,18 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     (out / "robots.txt").write_text(_daum_line + "User-agent: *\nAllow: /\nDisallow: /board/admin/\n"   # 로그인·글쓰기 화면은 막지 않고 noindex 로 처리(막으면 noindex 를 못 읽어 주소만 색인될 수 있음)
          + (f"Sitemap: {base}/sitemap.xml\n" if base else ""), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    # 페이지 지문(scripts/indexnow.py 가 이전 배포와 비교해 바뀐 주소만 검색엔진에 알림 — 2026-11-30)
+    #  스타일·스크립트 버전(?v=…)과 게시판 빌드 시각은 빼고 본문이 바뀐 경우만 '변경'으로 본다
+    import hashlib
+    _ph = {}
+    for u in urls:
+        fp = out / (u + "index.html") if (not u or u.endswith("/")) else out / u
+        if fp.is_file():
+            t = fp.read_text(encoding="utf-8")
+            t = re.sub(r"\?v=[0-9A-Za-z]+", "", t)
+            t = re.sub(r'"built": ?"[^"]*"', "", t)
+            _ph[u] = hashlib.sha1(t.encode("utf-8")).hexdigest()[:12]
+    (out / "page-hashes.json").write_text(json.dumps(_ph, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8")
 
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"완료: 페이지 {len(urls)}개(무료 도구 {len(site.get('free_tools', []))}개 포함), 채용 {len(jobs)}건(진행 {len(open_jobs)}), 자료 {len(resources)}건, "

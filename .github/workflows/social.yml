@@ -36,19 +36,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.SOCIAL_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # 2026-11-30: 비밀키(토큰)는 실제로 쓰는 '작업 실행' 단계에만 준다 — 패키지 설치·상태 저장 단계는 보지 못함
     env:
       TZ: Asia/Seoul
-      GH_TOKEN: ${{ github.token }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       BLOGGER_BLOG_ID: ${{ vars.BLOGGER_BLOG_ID }}
-      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
       META_PAGE_ID: ${{ vars.META_PAGE_ID }}
       META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
-      SOCIAL_STATS_KEY: ${{ secrets.SOCIAL_STATS_KEY }}
       SOCIAL_SHEET_ID: ${{ vars.SOCIAL_SHEET_ID }}
       SOCIAL_POSTS_PER_DAY: ${{ vars.SOCIAL_POSTS_PER_DAY }}
       GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
@@ -56,15 +50,23 @@ jobs:
       EVENT_SCHEDULE: ${{ github.event.schedule }}
       INPUT_TASK: ${{ inputs.task }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
-      - name: 필요한 패키지
-        run: pip install --quiet pillow requests
+      - name: 필요한 패키지 (버전 고정)
+        run: pip install --quiet "pillow==12.3.0" "requests==2.34.2"
       - name: 상태 브랜치(social-data) 받기
         run: bash social/state.sh pull
       - name: 작업 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          SOCIAL_STATS_KEY: ${{ secrets.SOCIAL_STATS_KEY }}
         run: |
           case "$EVENT_SCHEDULE" in
             "55 22 * * *") TASK=plan ;;
