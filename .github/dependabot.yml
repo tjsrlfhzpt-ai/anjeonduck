@@ -1,0 +1,8 @@
+# 2026-11-30: 워크플로의 액션을 커밋 번호(SHA)로 고정했으므로, 보안 수정이 나오면 한 달에 한 번 갱신 PR 을 받는다
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3

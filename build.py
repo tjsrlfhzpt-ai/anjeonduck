@@ -1286,6 +1286,25 @@ OG_SECTIONS = [("tools/tbm/", "tbm"), ("tools/risk/", "risk"), ("tools/", "tools
                ("jobs/", "jobs"), ("resources/", "resources"), ("board/", "board"), ("videos/", "videos")]
 
 
+
+def csp_meta(site):
+    """콘텐츠 보안 정책(2026-11-30). GitHub Pages 는 응답 머리글을 못 바꾸므로 <meta> 로 넣는다.
+    인라인 스크립트가 많고(작성기) Vue·html2pdf 가 Function() 을 써서 'unsafe-inline'·'unsafe-eval' 은 남긴다.
+    대신 외부 스크립트 출처, 데이터 전송(connect)·이미지·프레임 출처, 플러그인(object), <base> 바꿔치기, 외부 폼 전송을 막아
+    XSS 가 나더라도 키·세션을 다른 서버로 보내는 대부분의 경로를 차단한다. (frame-ancestors 는 meta 로 적용되지 않음)"""
+    sb = str(((site.get("community") or {}).get("supabase_url")) or "").rstrip("/")
+    sb = sb if re.match(r"^https://[a-z0-9-]+\.supabase\.co$", sb) else ""
+    wss = sb.replace("https://", "wss://") if sb else ""
+    pol = ("default-src 'self'; "
+           "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+           "style-src 'self' 'unsafe-inline'; "
+           "font-src 'self' data:; "
+           f"img-src 'self' data: blob:{(' ' + sb) if sb else ''} https://i.ytimg.com; "
+           f"connect-src 'self'{(' ' + sb + ' ' + wss) if sb else ''} https://generativelanguage.googleapis.com; "
+           "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com blob:; "
+           "media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'")
+    return f'<meta http-equiv="Content-Security-Policy" content="{pol}">'
+
 def og_image_tags(site, path=""):
     """공유 미리보기 이미지(카카오톡·메신저·SNS). 절대 주소여야 하므로 base_url 이 있을 때만 넣는다.
     2026-11-30: 3천여 쪽이 모두 같은 이미지라 무엇을 공유했는지 구분되지 않던 것 — 섹션별 이미지(scripts/make_og.py)"""
@@ -1373,6 +1392,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+{csp_meta(site)}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(full_title)}</title>
 <meta name="description" content="{d}">
@@ -1387,8 +1407,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <meta name="theme-color" content="#0F172A">
 <link rel="icon" href="{rel_root}assets/favicon.png?v={ASSET_VER}" type="image/png">
 <link rel="apple-touch-icon" href="{rel_root}assets/apple-touch-icon.png?v={ASSET_VER}">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="{rel_root}assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="{rel_root}assets/style.css?v={ASSET_VER}">
 <script src="{rel_root}assets/docs.js?v={ASSET_VER}"{'' if (not path or path.startswith('tools/')) else ' defer'}></script>
 </head>
@@ -2148,7 +2167,11 @@ def spw_unify(src, tid, site):
     assert n == 1, f"{tid}: '← SafePlum' 링크를 찾지 못함"
     # 넓은 화면에서 한 줄로 줄이는 근거 조문 줄에 전체 문구를 title 로
     src = re.sub(r'(</h1>\s*<p)((?:\s[^>]*)?>)([^<{]+)(</p>)', lambda m: m.group(1) + f' title="{e(m.group(3).strip())}"' + m.group(2) + m.group(3) + m.group(4), src, count=1)
-    src = src.replace("</head>", f'<link rel="stylesheet" href="../../assets/writer-bar.css?v={ASSET_VER}">\n</head>', 1)
+    # 2026-11-30: 글꼴 통일·외부 의존 제거 — Google Fonts(Noto Sans KR) 대신 사이트와 같은 Pretendard(자체 호스팅)
+    src = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>', "", src)
+    src = re.sub(r'\s*<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">', "", src)
+    src = src.replace("</head>", f'<link rel="stylesheet" href="../../assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">\n'
+                                 f'<link rel="stylesheet" href="../../assets/writer-bar.css?v={ASSET_VER}">\n</head>', 1)
     return src
 
 
@@ -2191,6 +2214,10 @@ def render_free_tool(t, hazards, site=None, penalties=None):
     if _tb and 'rel="canonical"' not in src and "</head>" in src:   # 단독 화면(작성기)에도 canonical — 없으면 ?쿼리 주소가 따로 잡힐 수 있음
         _cu = f"{_tb}/tools/{t['id']}/"
         src = src.replace("</head>", f'<link rel="canonical" href="{e(_cu)}">\n<meta property="og:url" content="{e(_cu)}">\n</head>', 1)
+    if "Content-Security-Policy" not in src:   # 2026-11-30: 단독 작성기에도 같은 보안 정책
+        src, _nc = re.subn(r'(<meta\s+charset="?utf-8"?\s*/?>)', lambda m: m.group(1) + "\n" + csp_meta(site), src, count=1, flags=re.I)
+        if not _nc:
+            src = src.replace("<head>", "<head>\n" + csp_meta(site), 1)
     if "og:title" not in src and "</head>" in src:   # 2026-11-27: 단독 작성기 8종에 og:title·description·type 없어 카카오톡 공유 미리보기가 약하던 것
         _ot = re.search(r"<title>(.*?)</title>", src, re.S)
         _od = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', src)

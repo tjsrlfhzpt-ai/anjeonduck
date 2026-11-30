@@ -90,3 +90,5 @@
 
 /* 2026-11-27: 인쇄물에 입력칸 회색 안내문(예: 2026-11-05)이 실제 값처럼 찍히던 것 */
 @media print{::placeholder{color:transparent !important;opacity:0 !important}::-webkit-input-placeholder{color:transparent !important}}
+/* 2026-11-30: 사이트와 같은 글꼴(Pretendard, 자체 호스팅)로 통일 — 단독 작성기마다 Noto Sans KR·맑은 고딕으로 달랐던 것 */
+body { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
