@@ -81,7 +81,7 @@ def safe_url(u):
 
 
 # 자동 수집 파일: 깨져도 배포 전체가 멈추지 않게 경고 후 빈 값으로 진행(2026-11-27). 사람이 관리하는 데이터는 그대로 엄격하게 멈춘다
-AUTO_DATA = {"data/cojobs.json", "data/ggjobs.json", "data/w24jobs.json", "data/scrap.json", "data/videos.json"}
+AUTO_DATA = {"data/cojobs.json", "data/rcjobs.json", "data/ggjobs.json", "data/w24jobs.json", "data/scrap.json", "data/videos.json"}
 
 
 def load(name):
@@ -2906,6 +2906,10 @@ def build(out, today):
     removed_jobs = [j for j in curated if j.get("source_name") in _excl]
     curated = [j for j in curated if j.get("source_name") not in _excl]
     cojobs = (load("data/cojobs.json") if (ROOT / "data/cojobs.json").exists() else load_auto("cojobs.json")).get("items", [])   # 회사 자체 채용 홈페이지(scripts/fetch_company.py)
+    # 리크루터(recruiter.co.kr) 회사 채용 홈페이지(scripts/fetch_recruiter.py) — 그리팅 등 다른 회사 채용 홈페이지 공고와 겹치면 뺀다
+    rcjobs = load("data/rcjobs.json").get("items", []) if (ROOT / "data/rcjobs.json").exists() else []
+    rcjobs = dedupe_w24(rcjobs, cojobs, "리크루터 채용 홈페이지") if (rcjobs and cojobs) else rcjobs
+    cojobs = cojobs + rcjobs
     # 회사 채용 홈페이지 공고 중 이미 실은 잡코리아 선별 공고와 같은 것은 뺀다(예전에 공유한 공고 주소가 깨지지 않게)
     cojobs = dedupe_w24(cojobs, curated + user_jobs, "회사 채용 홈페이지") if cojobs else cojobs
     w24 = dedupe_w24(load_auto("w24jobs.json")["items"], curated + user_jobs + cojobs)

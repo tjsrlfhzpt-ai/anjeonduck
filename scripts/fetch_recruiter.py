@@ -117,11 +117,11 @@ def region_from(title, text):
         for c in fc.KR_CITIES:
             if c in cand:
                 return c
-    m = re.search(r"\(([가-힣]{2,4})\)\s*$|[,(]\s*([가-힣]{2,4})\)?\s*$", title)
+    m = re.search(r"\(([^()]{2,30})\)\s*$", title)   # 제목 끝 괄호 '(PJT 계약직,옥정포천)' 안의 지명
     if m:
-        c = m.group(1) or m.group(2)
-        if c in fc.KR_CITIES:
-            return c
+        for c in sorted(fc.KR_CITIES, key=len, reverse=True):
+            if c in m.group(1):
+                return c
     return "근무지 원문 확인"
 
 
@@ -152,7 +152,7 @@ def main():
             continue
         ok += 0 if site.get("candidate") else 1
         n_safe, titles = 0, []
-        for sn, url in jobs[:PER_SITE]:
+        for sn, url in jobs[:(10 if site.get("candidate") else PER_SITE)]:
             try:
                 st, t = get(url)
             except urllib.error.HTTPError:
