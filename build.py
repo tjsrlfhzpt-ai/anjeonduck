@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import html as html_lib
 import os
 import re
 import urllib.parse
@@ -1280,13 +1281,22 @@ def operator_html(site, rel_root):
     return f'운영: {e(op.get("name") or site["name"])} · 문의·오류 신고·삭제 요청: {link}{blog} · <a href="{rel_root}about/">서비스 소개·문의 창구</a>'
 
 
-def og_image_tags(site):
-    """공유 미리보기 이미지(카카오톡·메신저·SNS). 절대 주소여야 하므로 base_url 이 있을 때만 넣는다."""
+OG_SECTIONS = [("tools/tbm/", "tbm"), ("tools/risk/", "risk"), ("tools/", "tools"), ("laws/qa/", "qa"), ("laws/", "laws"), ("brief/", "brief"),
+               ("jobs/", "jobs"), ("resources/", "resources"), ("board/", "board"), ("videos/", "videos")]
+
+
+def og_image_tags(site, path=""):
+    """공유 미리보기 이미지(카카오톡·메신저·SNS). 절대 주소여야 하므로 base_url 이 있을 때만 넣는다.
+    2026-11-30: 3천여 쪽이 모두 같은 이미지라 무엇을 공유했는지 구분되지 않던 것 — 섹션별 이미지(scripts/make_og.py)"""
     base = (site.get("base_url") or "").rstrip("/")
-    if not base or not (ROOT / "assets/og.png").exists():
+    name = next((n for pre, n in OG_SECTIONS if path.startswith(pre)), "default")
+    rel = f"assets/og/{name}.png" if (ROOT / f"assets/og/{name}.png").exists() else "assets/og.png"
+    if not base or not (ROOT / rel).exists():
         return ""
-    u = f"{base}/assets/og.png?v={ASSET_VER}"
+    u = f"{base}/{rel}?v={ASSET_VER}"
+    alt = {"default": "SafePlum 세이프플럼 — 안전관리자·보건관리자를 위한 무료 안전보건 서류 작성 도구"}.get(name, "SafePlum 세이프플럼")
     return (f'<meta property="og:image" content="{u}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+            f'<meta property="og:image:alt" content="{e(alt)}">\n'
             f'<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="{u}">')
 
 
@@ -1329,6 +1339,28 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
         if BLOG:
             _ld["sameAs"] = [BLOG["url"]]
         canon_tags += '\n<script type="application/ld+json">' + json.dumps(_ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        # 2026-11-30: 운영 주체(Organization)와 로고 — 검색 결과의 사이트 이름·로고 표시용
+        _org = {"@context": "https://schema.org", "@type": "Organization", "name": site["name"], "alternateName": site.get("name_ko") or "세이프플럼",
+                "url": base + "/", "logo": base + "/assets/apple-touch-icon.png"}
+        _same = [x for x in ([BLOG["url"]] if BLOG else []) + [str(x) for x in (site.get("same_as") or [])] if str(x).startswith("https://")]
+        if _same:
+            _org["sameAs"] = _same
+        canon_tags += '\n<script type="application/ld+json">' + json.dumps(_org, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+    # 2026-11-30: 화면 경로(.crumbs)를 BreadcrumbList 로도 알린다(검색 결과의 경로 표시)
+    if base and path and path != "404.html":
+        _cm = re.search(r'<p class="crumbs">(.*?)</p>', body, re.S)
+        if _cm:
+            from urllib.parse import urljoin
+            _here = base + "/" + path
+            _items = [(urljoin(_here, h), re.sub(r"<[^>]+>", "", t).strip()) for h, t in re.findall(r'<a href="([^"]+)"[^>]*>(.*?)</a>', _cm.group(1), re.S)]
+            _last = re.sub(r"<[^>]+>", "", re.split(r"</a>|<span>/</span>", _cm.group(1))[-1]).strip()
+            if _last:
+                _items.append((_here, _last))
+            _items = [(u, t) for u, t in _items if t and u.startswith(base)]
+            if len(_items) >= 2:
+                _bl = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+                    {"@type": "ListItem", "position": i + 1, "name": html_lib.unescape(t)[:110], "item": u} for i, (u, t) in enumerate(_items)]}
+                canon_tags += '\n<script type="application/ld+json">' + json.dumps(_bl, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     cur = ' aria-current="page"'
     on_news = (site.get("features") or {}).get("public_api", False)
     nav = gnb_html(site, rel_root, active)
@@ -1345,7 +1377,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <meta name="description" content="{d}">
 {canon_tags}
 <meta property="og:type" content="website">
-{og_image_tags(site)}
+{og_image_tags(site, path)}
 {f'<link rel="alternate" type="application/rss+xml" title="{e(site["name"])} 브리핑·소식" href="{e(base)}/rss.xml">' if base else ''}
 <meta property="og:site_name" content="{e(site['name'])}">
 <meta property="og:title" content="{e(full_title)}">
@@ -2137,7 +2169,7 @@ def render_free_tool(t, hazards, site=None, penalties=None):
             _og += f'<meta property="og:description" content="{_od.group(1)}">\n'
         src = src.replace("</head>", _og + "</head>", 1)
     if "og:image" not in src and "</head>" in src:
-        src = src.replace("</head>", og_image_tags(site) + "\n" + tool_ld(t, site) + "\n</head>", 1)
+        src = src.replace("</head>", og_image_tags(site, f"tools/{t['id']}/") + "\n" + tool_ld(t, site) + "\n</head>", 1)
     if "</body>" in src and "assets/ping.js" not in src:   # 단독 화면(헤더 없는 작성기)도 방문자 수에 포함
         src = src.replace("</body>", ping_tag(site, "../../") + "</body>", 1)
     if t["id"] in SPW_BAR and ">← SafePlum</a>" in src:   # 2026-11-23 단독 작성기 머리줄 통일: 흰 머리줄 + 사이트 로고(assets/writer-bar.css)
@@ -3286,13 +3318,32 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
                  f'<div class="wrap vgrid">{"".join(video_card(v, "../", True, lead=(i == 0)) for i, v in enumerate(VIDEOS))}</div>'
                  + ext_video_section("../") +
                  '<aside class="wrap"><p class="hint vnote">영상은 유튜브·틱톡에 올린 것을 각 서비스가 제공하는 플레이어로 보여 줍니다. 재생 버튼을 누르기 전에는 유튜브·틱톡에 접속하지 않으며, 재생하면 해당 서비스의 개인정보 처리방침이 적용됩니다.</p></aside>' + VIDEO_JS)
+        _vb = (site.get("base_url") or "").rstrip("/")
+        _vl = [v for v in VIDEOS if v.get("platform") == "youtube" and re.match(r"^[\w-]{6,20}$", str(v.get("youtube") or "")) and re.match(r"^\d{4}-\d{2}-\d{2}$", str(v.get("date") or ""))]
+        if _vb and _vl:   # 2026-11-30: 영상 구조화 데이터(제목·썸네일·게시일) — 검색 결과의 영상 표시용
+            _vo = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "item": {"@type": "VideoObject", "name": v["title"][:100], "description": (v.get("summary") or v["title"])[:300],
+                 "thumbnailUrl": f"https://i.ytimg.com/vi/{v['youtube']}/hqdefault.jpg", "uploadDate": v["date"] + "T08:00:00+09:00",
+                 "embedUrl": f"https://www.youtube-nocookie.com/embed/{v['youtube']}", "contentUrl": f"https://www.youtube.com/watch?v={v['youtube']}"}}
+                for i, v in enumerate(_vl)]}
+            vbody += '<script type="application/ld+json">' + json.dumps(_vo, ensure_ascii=False).replace("</", "<\\/") + "</script>"
         write("videos/index.html", page(site, "../", "videos/", "안전보건 영상", vbody, desc="밀폐공간·끼임 등 현장 안전보건 수칙을 1분 영상으로 정리하고 근거 조문을 함께 적었습니다.", active="videos/"))
     write("brief/index.html", page(site, "../", "brief/", "안전 브리핑",
           brief_head.format(up="../", crumb="안전 브리핑") + f'<div class="wrap layout-detail"><section class="col-main">{brief_main}</section>{brief_side}</div>',
           desc="산업안전 법령·정책·감독·사고 소식을 매일 요약하고 실무 포인트를 정리한 SafePlum 브리핑.", active="brief/"))
     side2 = brief_side.replace('href="../laws/', 'href="../../../laws/').replace('href="../accidents/', 'href="../../../accidents/').replace('<a href="20', '<a href="../../20')
     for i, x in enumerate(BOARD):
-        write(f"brief/n/{x['id']}/index.html", page(site, "../../../", f"brief/n/{x['id']}/", f'{x["title"]} — {x["cat"]}', board_detail(x, i, side2),
+        _base = (site.get("base_url") or "").rstrip("/")
+        _art = ""
+        if _base and re.match(r"^\d{4}-\d{2}-\d{2}$", x.get("date", "")):   # 2026-11-30: 소식 글 구조화 데이터(날짜·출처)
+            _ad = {"@context": "https://schema.org", "@type": "Article", "headline": x["title"][:110], "description": (x.get("summary") or "")[:300],
+                   "datePublished": x["date"], "inLanguage": "ko", "mainEntityOfPage": f"{_base}/brief/n/{x['id']}/",
+                   "image": [f"{_base}/assets/og/brief.png"], "author": {"@type": "Organization", "name": site["name"], "url": _base + "/"},
+                   "publisher": {"@type": "Organization", "name": site["name"], "logo": {"@type": "ImageObject", "url": _base + "/assets/apple-touch-icon.png"}}}
+            if safe_url(x.get("url")):
+                _ad["isBasedOn"] = safe_url(x.get("url"))
+            _art = '<script type="application/ld+json">' + json.dumps(_ad, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        write(f"brief/n/{x['id']}/index.html", page(site, "../../../", f"brief/n/{x['id']}/", f'{x["title"]} — {x["cat"]}', board_detail(x, i, side2) + _art,
               desc=f'{x["cat"]} · {x.get("agency", "")} · {bdate(x, True)} — {x["summary"]}'[:150], active="brief/"))
     for b in briefs:
         body = (brief_head.format(up="../../", crumb='<a href="../">안전 브리핑</a><span>/</span>' + fmt_date(b["date"]))
