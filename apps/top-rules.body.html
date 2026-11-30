@@ -245,6 +245,8 @@
     st = Object.assign(presetState(D.presets[0]), { auto: true, co: profileCo(), ceoT: "대표이사", ceo: "", date: "", pledge: "", logo: "", lay: "g2", theme: "green", desc: "1", paper: "A4", ori: "p" });
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, st, { logo: "" }))); } catch (e2) {} } }
+  // AI 입력 칸도 새로 고침 후 남도록 저장(2026-11-27)
+  (function () { var el = $("trAiIn"); if (!el) return; if (typeof st.aiIn === "string") el.value = st.aiIn; el.addEventListener("input", function () { st.aiIn = el.value; save(); }); })();
   var dirty = false;   // 예시를 불러온 뒤 직접 고쳤는지 — 다른 예시로 덮어쓸 때만 묻는다
 
   // ---------- ① 예시
@@ -498,7 +500,7 @@
       }).then(function (r) { btn.disabled = false; return r; }, function (e) { btn.disabled = false; throw e; }); }
     }).then(function (out) {
       if (!out) { stEl.textContent = "AI 초안을 만들지 않았습니다."; return; }
-      var r = out.result; $("trAiIn").value = out.values.biz || "";
+      var r = out.result; $("trAiIn").value = st.aiIn = out.values.biz || "";
       var rules = (r.rules || []).map(function (x) {
         var ic = String(x.icon || "").toLowerCase().replace(/\(.*$/, "").trim();
         return { t: String(x.t || "").replace(/^\s*\d{1,2}[.)]\s*/, "").trim().slice(0, 24), d: String(x.d || "").trim().slice(0, 60), icon: ICONS[ic] ? ic : "helmet", kind: x.kind === "dont" ? "dont" : "do" };

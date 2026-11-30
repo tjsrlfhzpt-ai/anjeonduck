@@ -115,7 +115,7 @@ def check_data_dates():
         except Exception as ex:
             ERR.append(f"{p.name}: JSON 오류 {ex}")
             continue
-        if isinstance(d, dict) and not (d.get("checked") or d.get("checked_at") or d.get("verified_at")):
+        if isinstance(d, dict) and not (d.get("checked") or d.get("checked_at") or d.get("verified_at") or d.get("statutes_checked") or d.get("fetched")):
             WARN.append(f"{p.name}: 확인일(checked) 없음")
 
 
