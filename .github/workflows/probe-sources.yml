@@ -17,12 +17,3 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 scripts/probe_sources.py
-      - name: 공공기관 채용 API 시험(저장 안 함 — 작업 환경에서만)
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 scripts/fetch_public.py --jobs-only && python3 -c "import json;d=json.load(open('data/pubjobs.json'));print(len(d['items']));[print(' ',j['company'],'|',j['title'],'|',j['deadline']) for j in d['items'][:40]]" || true
-      - name: 리크루터 수집 시험(저장 안 함)
-        if: false
-        run: |
-          npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@23.11.1 > /dev/null
-          CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 scripts/fetch_recruiter.py --dry
