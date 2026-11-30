@@ -226,7 +226,7 @@ def law_page(k, laws, rev, byl_href, law_url, manifest=None, today=""):
             f'<article class="lart{" lart-pend" if pd else ""}" id="{aid}" data-jo="{e(a["jo"])}"{pend_attr}>'
             f'<h3><a class="lart-no" href="#{aid}">{e(a["jo"])}</a> <span class="lart-t">{e(a["title"])}</span> {st_badge}</h3>'
             f'<div class="lart-b" data-cur>{paras}</div>{pend_html}{down_html}'
-            f'<p class="lart-f"><button type="button" class="lnk" data-copy="#{aid}">링크 복사</button>'
+            f'<p class="lart-f"><button type="button" class="lnk" data-copy="#{aid}">링크 복사</button><a class="lnk" href="{art_slug(a["jo"])}/">조문 페이지</a>'
             f'<a class="lnk" href="{e(src)}" target="_blank" rel="noopener">국가법령정보센터 ↗</a></p></article>')
     live = [a for a in d["articles"] if not a.get("deleted")]
     cur_attr = ' aria-current="page"'
@@ -609,3 +609,125 @@ HUB_JS = r"""
   inp.addEventListener('focus',function(){load(function(){});},{once:true});
 })();
 """
+
+
+# ------------------------------------------------------------------ 조문별 페이지(2026-11-30)
+#  /laws/<key>/<번호>/ — 조문 하나만 담은 정적 페이지. 검색에서 "산안법 제36조"로 찾아 들어올 착지 페이지이자
+#  질의회시·무료 도구·하위 법령과 조문을 서로 잇는 곳. 조문 원문은 저작권 보호 대상이 아니다(저작권법 제7조).
+FREE_LAW = [  # (글자 패턴, 법령 key) — 길고 구체적인 것부터
+    (r"산업안전보건기준에\s*관한\s*규칙|안전보건규칙|산업안전기준에\s*관한\s*규칙|산업보건기준에\s*관한\s*규칙", "krule"),
+    (r"산업안전보건법\s*시행령|산안법\s*시행령", "yeong"), (r"산업안전보건법\s*시행규칙|산안법\s*시행규칙", "rule"),
+    (r"중대재해\s*처벌\s*등에\s*관한\s*법률\s*시행령|중대재해처벌법\s*시행령|중처법\s*시행령", "sapa_dec"),
+    (r"중대재해\s*처벌\s*등에\s*관한\s*법률|중대재해처벌법|중처법", "sapa"), (r"산업안전보건법|산안법", "act"),
+]
+_FREE_RE = re.compile(r"(?P<law>" + "|".join(p for p, _ in FREE_LAW) + r")|(?P<rel>(?:같은|동)\s*법\s*(?:시행령|시행규칙)?|(?<![가-힣])(?:시행령|시행규칙|법|영|규칙)(?=\s*제\d))"
+                      r"|(?P<other>[가-힣·]*(?:법률|법|시행령|시행규칙|규칙|고시|훈령|지침|규정|조례))(?=\s*(?:」\s*)?제\d)|제(?P<n>\d+)조(?:의(?P<b>\d+))?")
+_OLD_KRULE = re.compile(r"산업안전기준에\s*관한\s*규칙|산업보건기준에\s*관한\s*규칙")
+
+
+def free_refs(text, default=None):
+    """자유 문장(질의회시·도구 근거 표기)에서 조문 인용을 찾는다 → [(key, jo)].
+    법령 이름이 앞에 나온 뒤의 '제N조'는 그 법령, '같은 법 시행령'·'영'·'시행규칙'은 같은 법 체계로 읽는다.
+    이름 없이 나온 첫 '제N조'는 default(없으면 버림). 2012년 이전 '산업안전기준에 관한 규칙' 등 옛 이름은 버린다."""
+    t = re.sub(r"[「」『』]", "", str(text or ""))
+    out, cur, fam = [], default, ("sapa" if default in ("sapa", "sapa_dec") else "sanan")
+    for m in _FREE_RE.finditer(t):
+        if m.group("law"):
+            if _OLD_KRULE.fullmatch(m.group("law").strip()):
+                cur = None
+                continue
+            cur = next(k for p, k in FREE_LAW if re.fullmatch(p, m.group("law").strip()))
+            fam = "sapa" if cur in ("sapa", "sapa_dec") else "sanan"
+        elif m.group("rel"):
+            r = re.sub(r"\s+", "", m.group("rel"))
+            if fam == "other":
+                if not (r.startswith("같은") or r.startswith("동")):   # '법 제N조'처럼 짧게 쓴 것은 산안법 체계로 본다
+                    fam = "sanan"
+                else:
+                    cur = None
+                    continue
+            if r.endswith("시행령") or r == "영":
+                cur = "sapa_dec" if fam == "sapa" else "yeong"
+            elif r.endswith("시행규칙") or r == "규칙":
+                cur = None if fam == "sapa" else "rule"
+            else:
+                cur = "sapa" if fam == "sapa" else "act"
+        elif m.group("other"):   # 다른 법령(건설기술 진흥법 등) 조문은 잇지 않는다. 뒤따르는 '같은 법 시행령'도 그 법령
+            cur, fam = None, "other"
+        elif m.group("n") and cur:
+            jo = f"제{m.group('n')}조" + (f"의{m.group('b')}" if m.group("b") else "")
+            if (cur, jo) not in out:
+                out.append((cur, jo))
+    return out
+
+
+def art_slug(jo):
+    return anchor(jo)[1:]   # 제36조의2 → 36-2
+
+
+def article_pages(laws, rev, byl_href, law_url, related_qa, related_tools):
+    """[(path, title, desc, body)] — 조문마다 한 페이지. related_qa[(key, jo)] = [(href, 제목, 회신일)], related_tools[(key, jo)] = [(href, 이름)]"""
+    pages = []
+    idx = {kk: {a["jo"]: a for a in dd["articles"]} for kk, dd in laws.items()}
+    for k, d in laws.items():
+        live = [a for a in d["articles"] if not a.get("deleted")]
+
+        def href_of(key, jo, k=k):
+            if key not in laws or jo not in idx[key] or idx[key][jo].get("deleted"):
+                return None
+            return (f"../{art_slug(jo)}/" if key == k else f"../../{key}/{art_slug(jo)}/")
+
+        def byl(cur, cls, no, br):
+            return byl_href(laws[cur]["law"], cls, no, br, "../../../")
+
+        for i, a in enumerate(live):
+            slug = art_slug(a["jo"])
+            paras = "".join(para_html(ln, k, href_of, byl) for ln in a["text"].split("\n") if ln.strip())
+            pd = a.get("pending")
+            pend = ""
+            if pd:
+                pp = "".join(para_html(ln, k, href_of, byl) for ln in pd["text"].split("\n") if ln.strip())
+                pend = (f'<section class="lpend"><p class="lpend-h"><span class="lst lst-next">시행 예정</span> {e(kdate(pd["effective"]))} 부터 적용되는 조문</p>'
+                        f'<div class="lart-b">{pp}</div></section>')
+                if a.get("not_in_force"):
+                    paras = f'<p class="lnotyet">이 조문은 {e(kdate(pd["effective"]))} 부터 시행합니다. 그 전에는 적용되지 않습니다.</p>'
+            down = sorted(rev.get((k, a["jo"]), []), key=lambda x: (ORDER.index(x[0]), jo_key(x[1])))
+            down_html = ""
+            if down:
+                down_html = ('<section class="lrel"><h2 class="h-sm">이 조문을 인용한 하위 법령</h2><ul class="bul">' +
+                             "".join(f'<li><a href="../../{kk}/{art_slug(jj)}/">{e(laws[kk]["short"])} {e(jj)}</a> {e(idx[kk][jj]["title"])}</li>' for kk, jj in down if jj in idx[kk]) + "</ul></section>")
+            qa = related_qa.get((k, a["jo"]), [])
+            qa_html = ""
+            if qa:
+                qa = sorted(qa, key=lambda x: x[2], reverse=True)
+                qa_html = (f'<section class="lrel"><h2 class="h-sm">이 조문을 다룬 고용노동부 질의회시 {len(qa)}건</h2><ul class="bul">' +
+                           "".join(f'<li><a href="../../../{e(h)}">{e(t)}</a> <span class="muted">{e(dd)}</span></li>' for h, t, dd in qa[:20]) +
+                           ("</ul>" + (f'<p class="hint">최근 회신 20건만 보여 줍니다.</p>' if len(qa) > 20 else "")) + "</section>")
+            tl = related_tools.get((k, a["jo"]), [])
+            tl_html = ""
+            if tl:
+                tl_html = ('<section class="lrel"><h2 class="h-sm">이 조문과 관련된 무료 작성기·도구</h2><p class="btns">' +
+                           "".join(f'<a class="btn btn-sm btn-ghost" href="../../../{e(h)}">{e(n)}</a>' for h, n in tl[:8]) + "</p></section>")
+            prev_a, next_a = (live[i - 1] if i else None), (live[i + 1] if i + 1 < len(live) else None)
+            nav = "".join(f'<a class="bdn-{c}" href="../{art_slug(x["jo"])}/"><span>{lab}</span>{e(x["jo"])} {e(x["title"])}</a>'
+                          for c, lab, x in (("prev", "← 앞 조문", prev_a), ("next", "다음 조문 →", next_a)) if x)
+            src = law_url(d["law"]) + "/" + quote(a["jo"])
+            amd = ", ".join(kdate(x) for x in (a.get("amended") or [])[-3:])
+            title = f'{d["law"]} {a["jo"]}({a["title"]})' if a.get("title") else f'{d["law"]} {a["jo"]}'
+            plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", (pd or {}).get("text") if a.get("not_in_force") else a["text"]))
+            desc = f'{d["short"]} {a["jo"]} {a.get("title") or ""} — {plain}'[:155]
+            body = f"""
+<section class="phead lphead"><div class="wrap">
+  <p class="crumbs"><a href="../../../">홈</a><span>/</span><a href="../../">법령</a><span>/</span><a href="../">{e(d["short"])}</a><span>/</span>{e(a["jo"])}</p>
+  <h1>{e(d["law"])} {e(a["jo"])}{f' <span class="lart-t">({e(a["title"])})</span>' if a.get("title") else ""}</h1>
+  <p class="lmeta"><span class="badge badge-line">{e(LEVEL_LABEL[k])}</span> {e(d["version"])} · 시행 {e(d["effective"])}.{f" · 최근 개정 {e(amd)}" if amd else ""}{' · <span class="lst lst-next">시행 예정 내용 있음</span>' if pd else ""}</p>
+</div></section>
+<div class="wrap lart-wrap"><section><article class="lart lart-one">
+  <div class="lart-b">{paras}</div>{pend}
+  <p class="btns" style="margin-top:14px"><a class="btn btn-ghost" href="../#{anchor(a["jo"])}">전문에서 앞뒤 조문 보기</a><a class="btn btn-ghost" href="{e(src)}" target="_blank" rel="noopener">국가법령정보센터 원문 ↗</a></p>
+  {tl_html}{qa_html}{down_html}
+  <nav class="bdn" aria-label="앞뒤 조문">{nav}</nav>
+  <p class="src-line">원문: 국가법령정보센터 {e(d["law"])} ({e(d["version"])}) · 확인일 {e(d["checked"])}. SafePlum의 내용과 원문이 다르면 원문이 우선합니다. 질의회시는 2020.1.16 전부개정 이후 회신 중 본문에서 이 조문을 인용한 것만 자동으로 모았습니다.</p>
+</article></section></div>"""
+            pages.append((f"laws/{k}/{slug}/", title, desc, body))
+    return pages

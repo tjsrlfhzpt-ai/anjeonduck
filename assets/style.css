@@ -2288,3 +2288,5 @@ html.mnav-on,html.mnav-on body{overflow:hidden}
 @media print{::placeholder{color:transparent !important;opacity:0 !important}::-webkit-input-placeholder{color:transparent !important}}
 /* 2026-11-27: 빈 양식으로 인쇄할 때(확인 항목을 하나도 안 고름) 점검표 집계 줄을 찍지 않는다 */
 @media print{.ctally-blank{display:none !important}}
+/* 2026-11-30 조문별 페이지 */
+.lart-wrap{max-width:900px;padding-bottom:48px}.lart-one{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:20px 22px}.lart-one .lrel{margin-top:22px}.lart-one .lrel .h-sm{margin-bottom:8px}.lart-one .bdn{margin-top:24px}.lart-one .src-line{margin-top:18px}@media (max-width:640px){.lart-one{padding:14px}}

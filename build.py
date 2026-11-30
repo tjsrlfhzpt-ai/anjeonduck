@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
+QA_REFS = {}    # 질의회시 id → [(법령 key, 조)] (2020.1.16 이후 회신만, 2026-11-30)
 LM_EXTRA = {}   # 사이트맵 lastmod: 실제 날짜가 있는 페이지만(질의회시 회신일, 채용 등록일) — 2026-11-27
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
@@ -3356,6 +3357,21 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
 
     # ---- 고용노동부 질의회시(중앙부처 1차 해석) 모음: data/gov_qa.json (scripts/import_gov_qa.py 로 만든다)
     GQ = load("data/gov_qa.json") if (ROOT / "data/gov_qa.json").exists() else None
+    import lawpages
+    _LAWS = lawpages.load_laws()
+    _LIDX = {k_: {a_["jo"]: a_ for a_ in d_["articles"] if not a_.get("deleted")} for k_, d_ in _LAWS.items()}
+    QA_REFS.clear()
+
+    def _amd(k_, j_):
+        """현행 조문 본문에 적힌 개정·신설 날짜(<개정 2026. 2. 19.> 등). 시행 전 개정(pending)은 '시행 예정'으로 따로 보여 주므로 여기 넣지 않는다."""
+        t_ = _LIDX[k_][j_].get("text") or ""
+        return ["%s-%02d-%02d" % (y, int(m), int(d)) for blk in re.findall(r"[<\[](?:개정|신설|전문개정|본조신설|제목개정)\s*([^>\]]*)[>\]]", t_)
+                for y, m, d in re.findall(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.", blk)]
+    for _x in (GQ or {}).get("items", []):
+        if str(_x.get("d") or "") >= "2020-01-16":   # 전부개정 전 회신은 조문 번호 체계가 달라 잇지 않는다
+            _r = [(k_, j_) for k_, j_ in lawpages.free_refs(" ".join(str(_x.get(f_) or "") for f_ in ("l", "t", "q", "a"))) if j_ in _LIDX.get(k_, {})]
+            if _r:
+                QA_REFS[_x["id"]] = _r
     if GQ:
         gm, gitems = GQ["meta"], GQ["items"]
         OLD = "2020-01-16"  # 산업안전보건법 전부개정 시행일. 그 전 해석은 조문 번호가 현행과 다를 수 있다
@@ -3489,6 +3505,19 @@ fetch("list.json").then(function(r){{return r.json();}}).then(function(d){{D=d;r
             old = (f'<div class="gq-alert" role="note"><b>구법 기준 해석</b><p>{fmt_date(x["d"])} 회신으로, 2020년 1월 16일 산업안전보건법 전부개정 <u>전</u> 법령을 기준으로 답했습니다. 조문 번호와 내용이 현행과 다를 수 있으니 현행 법령으로 다시 확인하세요.</p></div>'
                    if x["d"] and x["d"] < OLD else "")
             dd = fmt_date(x["d"]) if x["d"] else "회신일 미상"
+            # 2026-11-30: 2020.1.16 전부개정 이후 회신은 본문이 인용한 조문을 조문별 페이지로 잇고, 회신 뒤 그 조문이 개정됐으면 알린다
+            _refs = QA_REFS.get(x["id"], [])
+            _cite = ""
+            if _refs:
+                _cite = ('<div class="gq-law gq-cite"><b>인용 조문(현행)</b> ' + " · ".join(
+                    f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>' for k_, j_ in _refs[:12]) + "</div>")
+            _chg = [(k_, j_, max(dd_ for dd_ in _amd(k_, j_) if dd_ > x["d"])) for k_, j_ in _refs
+                    if any(dd_ > x["d"] for dd_ in _amd(k_, j_))] if x["d"] else []
+            _chgp = [(k_, j_, (_LIDX[k_][j_].get("pending") or {}).get("effective")) for k_, j_ in _refs if (_LIDX[k_][j_].get("pending") or {}).get("effective")]
+            if _chg or _chgp:
+                old += ('<div class="gq-alert gq-chg" role="note"><b>회신 이후 근거 조문 개정</b><p>이 회신 뒤에 인용 조문이 바뀌었거나 바뀔 예정입니다. 회답 내용이 지금도 그대로 적용되는지 현행 조문으로 확인하세요: '
+                        + " · ".join([f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>({e(fmt_date(d_))} 개정)' for k_, j_, d_ in _chg[:6]]
+                                     + [f'<a href="../../{k_}/{lawpages.art_slug(j_)}/">{e(_LAWS[k_]["short"])} {e(j_)}</a>({e(fmt_date(d_))} 시행 예정)' for k_, j_, d_ in _chgp[:4]]) + "</p></div>")
             body = f"""
 <section class="phead gq-vhead"><div class="wrap">
   <p class="crumbs"><a href="../../../">홈</a><span>/</span><a href="../../">법령</a><span>/</span><a href="../">질의회시</a><span>/</span><a href="../../../{tpath(x["c"])}">{e(x["c"])}</a></p>
@@ -3499,7 +3528,7 @@ fetch("list.json").then(function(r){{return r.json();}}).then(function(d){{D=d;r
 <div class="wrap layout-detail gq-layout"><section class="col-main"><article class="gq-v">
   {old}
   <section class="gq-blk gq-q" aria-labelledby="gqQh"><h2 id="gqQh"><span class="gq-qa">Q</span>질의 요지</h2><div class="gq-tx">{gq_paras(x["q"])}</div></section>
-  <section class="gq-blk gq-a" aria-labelledby="gqAh"><h2 id="gqAh"><span class="gq-qa">A</span>고용노동부 회답</h2><div class="gq-tx">{gq_paras(x["a"])}</div>{law}</section>
+  <section class="gq-blk gq-a" aria-labelledby="gqAh"><h2 id="gqAh"><span class="gq-qa">A</span>고용노동부 회답</h2><div class="gq-tx">{gq_paras(x["a"])}</div>{law}{_cite}</section>
   <section class="gq-ai" id="gqAI"><div class="gq-ai-h"><b>✦ AI로 쉽게 풀이 · 현행 법령과 대조</b><button type="button" class="btn btn-sm gq-ai-go" id="gqAIGo">풀이 보기</button></div>
     <p class="gq-ai-st" id="gqAISt">회답을 쉬운 말로 요약하고, 지금 시행 중인 조문과 비교해 달라진 점이 있는지 알려 줍니다(내 Gemini 키 · 참고용).</p><div id="gqAIOut"></div></section>
   <p class="btns gq-btns"><a class="btn" href="{e(gm["item_url"].format(id=x["id"]))}" target="_blank" rel="noopener">국가법령정보센터 원문 ↗</a><a class="btn btn-ghost" href="../../../tools/law-ai/">현행 법령으로 물어보기</a><a class="btn btn-ghost" href="../../../{tpath(x["c"], _k // GQ_PER + 1)}">같은 주제 목록</a></p>
@@ -4157,6 +4186,30 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         d = LAWS[k]
         write(f"laws/{k}/index.html", page(site, "../../", f"laws/{k}/", f'{d["law"]} 전문', body,
               desc=f'{d["law"]} 현행 전문 {n_art}개 조문 — 목차, 조문 검색, 인용 조문 바로가기, 하위 법령 역참조. {d["version"]}', active="laws/"))
+    # ---- 조문별 페이지(2026-11-30): /laws/<key>/<번호>/ — 질의회시·무료 도구·하위 법령과 서로 잇는다
+    _gqi = {x["id"]: x for x in ((GQ or {}).get("items", []) if GQ else [])}
+    rel_qa = {}
+    for _id, _rs in QA_REFS.items():
+        _x = _gqi.get(_id)
+        if not _x or not (out / f"laws/qa/{_id}/index.html").exists():
+            continue
+        for _r in _rs:
+            rel_qa.setdefault(_r, []).append((f"laws/qa/{_id}/", _x["t"], _x.get("d") or ""))
+    rel_tools = {}
+    for _t in site.get("free_tools", []):
+        for _r in lawpages.free_refs(_t.get("law") or ""):
+            rel_tools.setdefault(_r, []).append((f"tools/{_t['id']}/", _t["name"]))
+    for _f in all_forms(load("data/lawref.json"))[1]:
+        if _f.get("moved"):
+            continue
+        for _r in lawpages.free_refs(_f.get("law") or ""):
+            if all(h != f"tools/forms/{_f['id']}/" for h, _ in rel_tools.get(_r, [])):
+                rel_tools.setdefault(_r, []).append((f"tools/forms/{_f['id']}/", _f["title"]))
+    _n_art = 0
+    for _p, _t, _d, _b in lawpages.article_pages(LAWS, rev, byl_href, law_url, rel_qa, rel_tools):
+        write(_p + "index.html", page(site, "../../../", _p, _t, _b, desc=_d, active="laws/"))
+        _n_art += 1
+    print(f"  조문별 페이지 {_n_art}개 (질의회시 연결 조문 {len(rel_qa)}개, 도구 연결 조문 {len(rel_tools)}개)")
     (out / "assets/data").mkdir(parents=True, exist_ok=True)
     (out / "assets/data/lawidx.js").write_text(lawpages.search_index(LAWS), encoding="utf-8")
     # ---- 통합 검색(2026-11-10): 도구·작성기·서식·양식 파일·법령 조문·판례·질의회시·사고사례·소식·채용·영상을 한 색인으로. search/ 화면과 홈 검색창이 함께 씀
@@ -4185,7 +4238,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
             m = re.match(r"제(\d+)조(?:의(\d+))?", a["jo"])
             anc = ("#j" + m.group(1) + ("-" + m.group(2) if m.group(2) else "")) if m else ""
             body = re.sub(r"<[^>]*>|\[[^\]]*\]", "", a.get("text") or "")
-            sx("법령 조문", f'{LAWS[k]["short"]} {a["jo"]}({a["title"]})' if a.get("title") else f'{LAWS[k]["short"]} {a["jo"]}', f"laws/{k}/{anc}", body[:90])
+            _ap = f"laws/{k}/{lawpages.art_slug(a['jo'])}/"   # 2026-11-30: 조문별 페이지가 있으면 그쪽으로
+            sx("법령 조문", f'{LAWS[k]["short"]} {a["jo"]}({a["title"]})' if a.get("title") else f'{LAWS[k]["short"]} {a["jo"]}', _ap if (out / _ap / "index.html").exists() else f"laws/{k}/{anc}", body[:90])
     # 행정규칙(고시·지침 등)은 원문이 국가법령정보센터에만 있어 바깥 링크로 (2026-11-11)
     for st in laws.get("statutes", []):
         if st.get("type") == "행정규칙":
