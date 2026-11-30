@@ -57,6 +57,52 @@ def main():
             print("    TEXT:", body[:3000])
         except Exception as e:
             print(f"[DUMP] {u}: {str(e)[:80]}")
+
+    # 리크루터(recruiter.co.kr, 마이다스) 회사 채용 홈페이지 구조·robots 확인
+    rc = cfg.get("recruiter", [])
+    if rc:
+        robots(f"{rc[0]}.recruiter.co.kr")
+        robots("www.recruiter.co.kr")
+    for slug in rc:
+        base = f"https://{slug}.recruiter.co.kr"
+        for path in ("/career/home", "/career/recruitment", "/app/jobnotice/list", "/"):
+            try:
+                st, t = req(base + path)
+            except urllib.error.HTTPError as e:
+                print(f"[RC] {slug}{path}: HTTP {e.code}")
+                continue
+            except Exception as e:
+                print(f"[RC] {slug}{path}: {str(e)[:70]}")
+                break
+            paths = sorted(set(re.findall(r"[\"'](/(?:api|app|career)/[A-Za-z0-9_/.-]{3,80})[\"'?]", t)))[:30]
+            js = sorted(set(re.findall(r"[\"']((?:https?://[^\"']+)?/[^\"']+\.js)[\"']", t)))[:12]
+            body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
+            body = re.sub(r"<[^>]+>", " ", body)
+            body = re.sub(r"\s+", " ", body)
+            print(f"[RC] {slug}{path}: {st} len={len(t)}\n      paths={paths}\n      js={js}\n      TEXT: {body[:700]}")
+            # 스크립트 번들에서 API 경로 찾기(첫 페이지만)
+            if path == "/career/home":
+                for j in js[:6]:
+                    u = j if j.startswith("http") else base + j
+                    try:
+                        _, jt = req(u, timeout=30)
+                    except Exception as e:
+                        print(f"      JS {u[-60:]}: {str(e)[:50]}")
+                        continue
+                    eps = sorted(set(re.findall(r"[\"'`](/(?:api|app|career|v[0-9])/[A-Za-z0-9_/{}$.-]{3,90})[\"'`?]", jt)))
+                    eps = [e for e in eps if re.search(r"notice|recruit|job|posting|apply", e, re.I)][:40]
+                    print(f"      JS {u[-60:]} len={len(jt)} eps={eps}")
+            time.sleep(0.4)
+        # 공개 목록 API 후보 직접 확인
+        for ep in cfg.get("recruiter_endpoints", []):
+            try:
+                st, t = req(base + ep, headers={"Accept": "application/json"})
+                print(f"[RC-EP] {slug}{ep}: {st} len={len(t)} :: {re.sub(chr(10), ' ', t[:900])}")
+            except urllib.error.HTTPError as e:
+                print(f"[RC-EP] {slug}{ep}: HTTP {e.code}")
+            except Exception as e:
+                print(f"[RC-EP] {slug}{ep}: {str(e)[:60]}")
+            time.sleep(0.3)
     # 그리팅
     for slug in cfg.get("greeting", []):
         try:
