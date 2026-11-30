@@ -67,13 +67,13 @@ def main():
             try:
                 st, t = req(base + sm)
                 ls = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t)
-                print(f"[RCS] {slug}{sm}: {st} locs={len(ls)}\n      " + "\n      ".join(ls[:25]))
+                print(f"[RCS] {slug}{sm}: {st} locs={len(ls)} RAW: {t[:900]}")
                 locs += ls
             except Exception as e:
                 print(f"[RCS] {slug}{sm}: {str(e)[:60]}")
         jobs = [u for u in dict.fromkeys(locs) if re.search(r"notice|job|recruit|posting", u, re.I) and not u.endswith(".xml")]
         print(f"      공고 후보 주소 {len(jobs)}")
-        for u in jobs[:2]:
+        for u in jobs[1:3]:
             try:
                 st, t = req(u)
             except Exception as e:
@@ -84,12 +84,18 @@ def main():
             ld = re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', t, re.S)
             nd = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', t, re.S)
             print(f"[RCD] {u}: {st} len={len(t)} title={title.group(1)[:120] if title else None}\n      meta={metas[:6]}\n      ld={[x[:1200] for x in ld[:2]]}\n      next={nd.group(1)[:2500] if nd else None}")
-            if not ld and not nd:
+            if True:
                 body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
                 body = re.sub(r"<[^>]+>", " ", body)
                 print("      TEXT:", re.sub(r"\s+", " ", body)[:1500])
                 rsc = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', t, re.S)
-                print("      RSC:", " | ".join(x[:400] for x in rsc[:8]))
+                print("      RSC n=", len(rsc))
+                blob = " ".join(rsc)
+                for kw in ("Date", "date", "마감", "접수", "status", "Status", "period", "Period", "jobnotice", "Notice", "api/"):
+                    for m in list(re.finditer(kw, blob))[:3]:
+                        print(f"      [{kw}] …{blob[max(0, m.start()-150):m.start()+200]}…")
+                for m in sorted(set(re.findall(r"20[0-9]{2}[-.][0-9]{2}[-.][0-9]{2}[T 0-9:.]*", t)))[:20]:
+                    print("      DATE:", m)
             time.sleep(0.4)
     # 리크루터(recruiter.co.kr, 마이다스) 회사 채용 홈페이지 구조·robots 확인
     rc = cfg.get("recruiter", [])
