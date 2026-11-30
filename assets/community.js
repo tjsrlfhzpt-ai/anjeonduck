@@ -801,6 +801,22 @@
           return to ? h("button", { type: "button", class: "cm-tile", onclick: to }, kids) : h("div", { class: "cm-tile" }, kids);
         }
         var days = s.days || [];
+        // 2026-11-30: 화면별 이용(최근 7일) — supabase/pagestats.sql 을 실행해야 보인다
+        var pbox = h("div", { class: "cm-pstats" }, h("p", { class: "hint" }, "화면별 이용 집계를 불러오는 중…"));
+        sb.rpc("admin_page_stats", { p_days: 7 }).then(function (r) {
+          pbox.textContent = "";
+          if (r.error || !r.data) { add(pbox, [h("p", { class: "hint" }, "화면별 이용 집계가 아직 없습니다. Supabase SQL Editor 에서 supabase/pagestats.sql 을 한 번 실행하면 이 자리에 보입니다.")]); return; }
+          var p = r.data, lnk = function (path) { return h("a", { href: CFG.root + path, target: "_blank", rel: "noopener" }, "/" + path); };
+          var sum = (p.days || []).reduce(function (a, d) { return [a[0] + (+d.views || 0), a[1] + (+d.prints || 0)]; }, [0, 0]);
+          add(pbox, [
+            h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "화면별 이용 (최근 7일 · 화면 열림 " + sum[0] + " · 인쇄 " + sum[1] + ")"),
+            table(["많이 본 화면", "열림"], (p.pages || []).map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), "기록이 없습니다."),
+            h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "유입 사이트"),
+            table(["사이트", "열림"], (p.refs || []).map(function (x) { return h("tr", null, h("td", null, x.ref), h("td", null, String(x.n))); }), "기록이 없습니다(직접 방문·즐겨찾기는 빠짐)."),
+            h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "많이 인쇄한 화면"),
+            table(["화면", "인쇄"], (p.prints || []).map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), "기록이 없습니다."),
+            h("p", { class: "src-note" }, "같은 탭에서 같은 화면은 한 번만 셉니다. 방문자를 구분하는 값은 저장하지 않으며, 추적 거부(Do Not Track·GPC)를 켠 브라우저는 세지 않습니다.")]);
+        }, function () { pbox.textContent = "화면별 이용 집계를 불러오지 못했습니다."; });
         return [h("div", { class: "cm-tiles" },
             tile("오늘 방문자", s.visitors_today, "어제 " + s.visitors_yesterday + "명"),
             tile("오늘 가입", s.joins_today, "전체 회원 " + s.members + "명", function () { go("members"); }),
@@ -810,7 +826,7 @@
           table(["날짜", "방문자", "가입", "글", "댓글"], days.map(function (d) {
             return h("tr", null, h("td", { class: "cm-meta" }, d.day + (d.day === s.today ? " (오늘)" : "")), h("td", null, String(d.visitors)), h("td", null, String(d.joins)), h("td", null, String(d.posts)), h("td", null, String(d.comments)));
           }), "기록이 없습니다."),
-          h("p", { class: "src-note" }, "방문자는 하루에 한 번, 그날만 쓰는 임의 번호로 셉니다(같은 사람이 PC와 휴대폰으로 오면 2명). 누가 방문했는지는 기록하지 않습니다. 날짜는 한국 시간 기준이며, 이 기능을 켠 날부터 집계됩니다.")];
+          h("p", { class: "src-note" }, "방문자는 하루에 한 번, 그날만 쓰는 임의 번호로 셉니다(같은 사람이 PC와 휴대폰으로 오면 2명). 누가 방문했는지는 기록하지 않습니다. 날짜는 한국 시간 기준이며, 이 기능을 켠 날부터 집계됩니다."), pbox];
       });
     }
     function kick(m) {
