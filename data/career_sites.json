@@ -1232,6 +1232,79 @@
    "company_type": "대기업",
    "industry": "제조·화학",
    "group": "현대자동차그룹"
+  },
+  {
+   "slug": "murata",
+   "company": "한국무라타전자",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "amkor",
+   "company": "앰코테크놀로지코리아",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "hanamicron",
+   "company": "하나마이크론",
+   "company_type": "중견기업",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "psk",
+   "company": "피에스케이",
+   "company_type": "중견기업",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "wonik",
+   "company": "원익그룹",
+   "company_type": "중견기업",
+   "industry": "반도체·전자",
+   "group": "원익그룹"
+  },
+  {
+   "slug": "eugene",
+   "company": "유진그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "유진그룹"
+  },
+  {
+   "slug": "koreazinc",
+   "company": "고려아연",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "영풍그룹"
+  },
+  {
+   "slug": "unid",
+   "company": "유니드",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "OCI그룹"
+  },
+  {
+   "slug": "taekwang",
+   "company": "태광그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "태광그룹"
+  },
+  {
+   "slug": "sebang",
+   "company": "세방그룹",
+   "company_type": "중견기업",
+   "industry": "물류·운수",
+   "group": "세방그룹"
+  },
+  {
+   "slug": "daedong",
+   "company": "대동",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "대동그룹"
   }
  ],
  "recruiter_candidates": []
