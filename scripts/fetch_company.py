@@ -13,11 +13,13 @@
 """
 import datetime as dt
 import importlib.util
+import html
 import json
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -352,6 +354,51 @@ def wd_jobs(site):
     return total, out
 
 
+def sm_jobs(site):
+    """공고 주소를 사이트맵으로 공개하는 외국계 채용 사이트(SAP SuccessFactors 채용 사이트 등, 예: basf.jobs).
+    robots.txt 가 /job/ 을 허용하고 /services/(RSS) 는 막아 두므로, 사이트맵의 공고 주소('/job/근무도시-제목/번호/')에서
+    근무 도시와 제목을 읽고, 한국 근무 + 안전·보건 제목인 것만 상세 주소가 열리는지(200) 확인해 싣는다. 본문은 저장하지 않는다."""
+    _, t = get(site["sitemap"], timeout=40)
+    locs = [html.unescape(x) for x in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t)]
+    seen, out = set(), []
+    for loc in locs:
+        m = re.search(r"/job/([^/]+)/(\d+)/?$", loc)
+        if not m:
+            continue
+        slug = urllib.parse.unquote(m.group(1)).replace("-", " ")
+        city = next((v for k, v in WD_PLACES if re.match(k + r"\b", slug, re.I)), "")
+        if not city:
+            continue
+        title = re.sub(r"^\S+\s+", "", slug, count=1).strip()
+        title = re.sub(r"\(\d{5,}\)\s*\d*$", "", title).strip()
+        if not WD_SAFE_RE.search(title) or WD_EXCLUDE_RE.search(title) or TITLE_EXCLUDE_RE.search(title) or w24.EXCLUDE_RE.search(title):
+            continue
+        key = (title.lower(), city)
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            get(loc, timeout=25)      # 내려간 공고(404)는 뺀다
+        except Exception:
+            continue
+        finally:
+            time.sleep(0.5)
+        contract = bool(re.search(r"contract|Fixed[\s-]*Term|Temporary|계약", title, re.I))
+        j = {
+            "id": f"co-sm-{site['key']}-{m.group(2)}", "title": title, "company": site["company"],
+            "region": city, "address": "",
+            "job": "보건관리자" if re.search(r"Nurse|Health\s*Manager|보건", title, re.I) else w24.job_of(title) or "EHS",
+            "career": "경력무관", "employment": "계약직" if contract else "정규직",
+            "company_type": site.get("company_type", "외국계"), "industry": site.get("industry", "제조·화학"),
+            "deadline": "채용 시", "posted": TODAY.isoformat(),
+            "source_url": loc, "source_name": f"{site['company']} 채용 홈페이지", "origin": "company",
+            "career_detail": "원문 확인", "education": "원문 확인",
+            "term": "기간은 원문 확인" if contract else "고용형태는 원문 확인",
+        }
+        out.append(j)
+    return len(locs), out
+
+
 def main():
     cfg = json.loads((ROOT / "data" / "career_sites.json").read_text(encoding="utf-8"))
     out, ok, fail = [], 0, 0
@@ -437,6 +484,17 @@ def main():
         ok += 1
         out.extend(items)
         print(f"  {site['company']}: 검색 공고 {total}건 중 한국 안전·보건 {len(items)}건")
+    # 사이트맵으로 공고 주소를 공개하는 외국계 채용 사이트(SuccessFactors 등)
+    for site in cfg.get("sitemap_jobs", []):
+        try:
+            total, items = sm_jobs(site)
+        except Exception as e:
+            fail += 1
+            warn(f"{site.get('company')}(사이트맵) 읽기 실패: {str(e)[:100]}")
+            continue
+        ok += 1
+        out.extend(items)
+        print(f"  {site['company']}: 사이트맵 공고 {total}건 중 한국 안전·보건 {len(items)}건")
     # 그린하우스 게시판을 쓰는 회사
     for site in cfg.get("greenhouse", []):
         try:
@@ -476,7 +534,7 @@ def main():
             continue
         hits = [o for o in ops if is_safety(o)]
         print(f"  [후보] {slug}: 있음 — 이름 '{name}', 공고 {len(ops)}건, 안전·보건 {len(hits)}건" + ("".join(f"\n      · {h.get('title')} | 근무지 {'있음' if place_of(positions(h)) else '없음'} | 마감 {kst_date(h.get('dueDate')) or '상시'}" for h in hits[:6])))
-    if (cfg.get("sites") or cfg.get("greenhouse") or cfg.get("custom") or cfg.get("workday")) and ok == 0:
+    if (cfg.get("sites") or cfg.get("greenhouse") or cfg.get("custom") or cfg.get("workday") or cfg.get("sitemap_jobs")) and ok == 0:
         warn("회사 채용 홈페이지를 하나도 읽지 못해 기존 파일을 유지합니다.")
         return
     OUT.mkdir(parents=True, exist_ok=True)

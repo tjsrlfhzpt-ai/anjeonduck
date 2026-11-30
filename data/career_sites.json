@@ -1307,5 +1307,14 @@
    "group": "대동그룹"
   }
  ],
- "recruiter_candidates": []
+ "recruiter_candidates": [],
+ "sitemap_jobs": [
+  {
+   "key": "basf",
+   "company": "한국바스프",
+   "sitemap": "https://basf.jobs/sitemap.xml",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  }
+ ]
 }

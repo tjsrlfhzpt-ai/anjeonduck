@@ -17,4 +17,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 scripts/probe_sources.py
-      - run: python3 scripts/probe_mnc_tmp.py
+      - name: 사이트맵 외국계 수집 시험(임시)
+        run: python3 -c "import sys,json;sys.path.insert(0,'scripts');import fetch_company as f;cfg=json.load(open('data/career_sites.json'));[print(s['company'],f.sm_jobs(s)) for s in cfg['sitemap_jobs']]"
