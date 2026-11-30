@@ -9,19 +9,15 @@
  "smartrecruiters": [],
  "greenhouse": [],
  "lever": [],
- "recruiter": [
-  "dlconstruction",
-  "dlenc",
-  "kolonglobal",
-  "gsenc",
-  "hdec",
-  "daewooenc",
-  "hoban",
-  "kyeryong"
- ],
+ "recruiter": [],
  "recruiter_endpoints": [
   "/app/jobnotice/list.json?pageSize=50&currentPage=1",
   "/api/v1/jobnotice?page=1",
   "/career/jobs.json"
+ ],
+ "recruiter_sitemap": [
+  "dlconstruction",
+  "dlenc",
+  "gsenc"
  ]
 }

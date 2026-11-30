@@ -58,6 +58,39 @@ def main():
         except Exception as e:
             print(f"[DUMP] {u}: {str(e)[:80]}")
 
+
+    # 리크루터 사이트맵 → 공고 상세 페이지 구조
+    for slug in cfg.get("recruiter_sitemap", []):
+        base = f"https://{slug}.recruiter.co.kr"
+        locs = []
+        for sm in ("/app/seo/sitemap.xml", "/sitemap.xml"):
+            try:
+                st, t = req(base + sm)
+                ls = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t)
+                print(f"[RCS] {slug}{sm}: {st} locs={len(ls)}\n      " + "\n      ".join(ls[:25]))
+                locs += ls
+            except Exception as e:
+                print(f"[RCS] {slug}{sm}: {str(e)[:60]}")
+        jobs = [u for u in dict.fromkeys(locs) if re.search(r"notice|job|recruit|posting", u, re.I) and not u.endswith(".xml")]
+        print(f"      공고 후보 주소 {len(jobs)}")
+        for u in jobs[:2]:
+            try:
+                st, t = req(u)
+            except Exception as e:
+                print(f"[RCD] {u}: {str(e)[:60]}")
+                continue
+            title = re.search(r"<title>(.*?)</title>", t, re.S)
+            metas = re.findall(r'<meta[^>]+(?:property|name)="(og:[a-z:]+|description)"[^>]+content="([^"]*)"', t)
+            ld = re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', t, re.S)
+            nd = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', t, re.S)
+            print(f"[RCD] {u}: {st} len={len(t)} title={title.group(1)[:120] if title else None}\n      meta={metas[:6]}\n      ld={[x[:1200] for x in ld[:2]]}\n      next={nd.group(1)[:2500] if nd else None}")
+            if not ld and not nd:
+                body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
+                body = re.sub(r"<[^>]+>", " ", body)
+                print("      TEXT:", re.sub(r"\s+", " ", body)[:1500])
+                rsc = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', t, re.S)
+                print("      RSC:", " | ".join(x[:400] for x in rsc[:8]))
+            time.sleep(0.4)
     # 리크루터(recruiter.co.kr, 마이다스) 회사 채용 홈페이지 구조·robots 확인
     rc = cfg.get("recruiter", [])
     if rc:
