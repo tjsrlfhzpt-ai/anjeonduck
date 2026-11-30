@@ -78,6 +78,9 @@
 @media screen and (min-width: 1024px) and (max-width: 1279.98px) {
   .spw-bar h1 + p { max-width: 250px; }
   .spw-bar .sp-alltools { margin-left: 8px !important; }
+  /* 2026-11-27: 순회·합동·교육일지 머리줄 버튼이 둘째 줄로 꺾이던 것 — 화면 아래 '양식 받기' 바로가기는 숨기고 버튼 여백을 줄임 */
+  .spw-bar .sp-alltools[href="#spdl"] { display: none !important; }
+  .spw-bar button, .spw-bar summary.btn { padding-left: 10px !important; padding-right: 10px !important; }
 }
 @media screen and (max-width: 760px) {
   a.spw-home { font-size: 14px !important; }

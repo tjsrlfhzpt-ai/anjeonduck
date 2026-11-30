@@ -2041,6 +2041,15 @@ def render_free_tool(t, hazards, site=None, penalties=None):
     if _tb and 'rel="canonical"' not in src and "</head>" in src:   # 단독 화면(작성기)에도 canonical — 없으면 ?쿼리 주소가 따로 잡힐 수 있음
         _cu = f"{_tb}/tools/{t['id']}/"
         src = src.replace("</head>", f'<link rel="canonical" href="{e(_cu)}">\n<meta property="og:url" content="{e(_cu)}">\n</head>', 1)
+    if "og:title" not in src and "</head>" in src:   # 2026-11-27: 단독 작성기 8종에 og:title·description·type 없어 카카오톡 공유 미리보기가 약하던 것
+        _ot = re.search(r"<title>(.*?)</title>", src, re.S)
+        _od = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', src)
+        _og = f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="{e(site["name"])}">\n'
+        if _ot:
+            _og += f'<meta property="og:title" content="{_ot.group(1).strip()}">\n'
+        if _od:
+            _og += f'<meta property="og:description" content="{_od.group(1)}">\n'
+        src = src.replace("</head>", _og + "</head>", 1)
     if "og:image" not in src and "</head>" in src:
         src = src.replace("</head>", og_image_tags(site) + "\n" + tool_ld(t, site) + "\n</head>", 1)
     if "</body>" in src and "assets/ping.js" not in src:   # 단독 화면(헤더 없는 작성기)도 방문자 수에 포함
@@ -2396,7 +2405,7 @@ def build_filelib(site, write):
 </div></section>
 <script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),a=false,k="",tot=cnt.textContent;
 var ch=[].slice.call(document.querySelectorAll("[data-fk]"));
-function run(){{var s=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok)n++}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot}}
+function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok)n++}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot}}
 ch.forEach(function(x){{x.addEventListener("click",function(){{k=x.dataset.fk;ch.forEach(function(y){{y.setAttribute("aria-pressed",y===x?"true":"false")}});run()}})}});
 q.addEventListener("input",run);c.addEventListener("change",run);
 au.addEventListener("click",function(){{a=!a;au.setAttribute("aria-pressed",a?"true":"false");run()}});
@@ -2627,6 +2636,24 @@ def empty_box(msg, extra=""):
     return f'<div class="empty"><p>{e(msg)}</p>{extra}</div>'
 
 
+
+def _dk_webp(p):
+    """화면에는 가벼운 webp(같은 이름), 인쇄에는 원본 PNG — 2026-11-27 (PNG 1MB를 화면에서 그대로 쓰던 것)"""
+    w = re.sub(r"\.png$", ".webp", p)
+    return f'<source media="screen" srcset="../../../{e(w)}" type="image/webp">' if w != p and (ROOT / w).exists() else ""
+
+
+def _dk_wh(p):
+    try:   # PNG 머리(IHDR)에서 가로·세로를 읽음(CI에 Pillow 없음)
+        import struct
+        h = (ROOT / p).read_bytes()[:24]
+        if h[:8] == b"\x89PNG\r\n\x1a\n":
+            w, ht = struct.unpack(">II", h[16:24])
+            return f' width="{w}" height="{ht}"'
+    except Exception:
+        pass
+    return ""
+
 def duck_signs_html(site, write):
     """SafePlum 자체 제작 현장 안내 게시물 — 목록(표지 페이지 상단) + 한 장씩 A4 인쇄 페이지."""
     d = load("data/duck_signs.json")
@@ -2645,7 +2672,7 @@ def duck_signs_html(site, write):
   {f'<a class="btn btn-ghost" href="../../../{e(it["law_href"])}">근거 조문 보기</a>' if it.get("law_href") else ""}</p>
   <p class="hint" style="margin-top:10px">근거: {e(it.get("basis", ""))} · 법정 안전보건표지(시행규칙 별표 6)와 함께 게시하는 현장 안내물입니다.</p>
 </div></section>
-<div class="dk-sheet"><img src="../../../{e(it["print"])}" alt="{e(it["title"])} 안내 게시물"></div>"""
+<div class="dk-sheet"><picture>{_dk_webp(it["print"])}<img src="../../../{e(it["print"])}" alt="{e(it["title"])} 안내 게시물"{_dk_wh(it["print"])}></picture></div>"""
         write(f"{pid}index.html", page(site, "../../../", pid, f'{it["title"]} 안내 게시물', body, desc=it.get("desc"), active="resources/"))
     return (f'<section class="dk-sec" id="duck"><div class="dk-head"><div><h2>SafePlum 현장 안내 게시물</h2>'
             f'<p>SafePlum이 자체 제작·SafePlum이 번역한 다국어 안내 게시물입니다. 누르면 A4 한 장으로 인쇄할 수 있습니다. 법정 안전보건표지(아래 40종)를 대신하지는 않습니다.</p></div></div>'
@@ -4128,7 +4155,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
                                                   desc="지게차·중량물·고소작업대·굴착기 등 안전보건규칙 제38조 작업계획서 14종을 작업 종류별로 골라 무료로 작성·인쇄. 별표 4 포함 사항 반영.", active="tools/"))
     # ---- 예전 '무료 양식 내려받기'(resources/templates/) — 2026-11-10 양식·파일 자료실로 합침. 예전 링크·검색 결과를 위해 이동 화면만 남김
     write("resources/templates/index.html", '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-          '<title>양식·파일 자료실로 옮겼습니다</title><link rel="canonical" href="../files/"><meta http-equiv="refresh" content="0;url=../files/#safeplum">'
+          '<title>양식·파일 자료실로 옮겼습니다</title><link rel="canonical" href="' + e((site.get("base_url") or "").rstrip("/") + "/resources/files/") + '"><meta http-equiv="refresh" content="0;url=../files/#safeplum">'
           '</head><body><p>무료 양식 내려받기는 <a href="../files/#safeplum">양식·파일 자료실</a>로 합쳤습니다.</p></body></html>', noindex=True)
     build_filelib(site, write)
     def wcard(kind, x):
@@ -4214,6 +4241,10 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     base_js = ("<script>document.write('<base href=\"'+(/\\.github\\.io$/.test(location.hostname)?'/'+location.pathname.split('/')[1]+'/':'/')+'\">')</script>")
     nf = page(site, "", "404.html", "페이지를 찾을 수 없습니다",
         '<section class="phead"><div class="wrap"><img src="assets/img/ico/fix.webp" width="120" height="120" alt=""><h1>페이지를 찾을 수 없습니다</h1><p>주소가 바뀌었거나 없는 페이지입니다.</p><p class="btns" style="margin-top:14px"><a class="btn" href="./">홈으로</a><a class="btn btn-ghost" href="tools/">무료 도구</a><a class="btn btn-ghost" href="resources/">서식·자료</a><a class="btn btn-ghost" href="laws/">법령</a><a class="btn btn-ghost" href="board/">게시판</a></p></div></section>')
+    nf = re.sub(r'<link rel="canonical"[^>]*>\s*', "", nf)   # 2026-11-27: 404가 자기 주소를 canonical 로 가리키던 것 제거
+    nf = re.sub(r'<meta property="og:url"[^>]*>\s*', "", nf)
+    if 'name="robots"' not in nf:
+        nf = nf.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
     (out / "404.html").write_text(nf.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + base_js, 1), encoding="utf-8")
 
     if base:
@@ -4252,9 +4283,9 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
             except Exception:
                 return ""
         _items = "".join(
-            f"<item><title>{e(x['title'])}</title><link>{e(base)}/brief/</link><guid isPermaLink=\"false\">{e(base)}/brief/#{e(x['date'])}-{i}</guid>"
+            f"<item><title>{e(x['title'])}</title><link>{e(base)}/brief/n/{e(x['id'])}/</link><guid isPermaLink=\"true\">{e(base)}/brief/n/{e(x['id'])}/</guid>"
             f"<pubDate>{_rfc(x['date'])}</pubDate><category>{e(x.get('cat', ''))}</category><description>{e(x.get('summary', ''))}</description></item>"
-            for i, x in enumerate(BOARD[:50]))
+            for x in BOARD[:50] if x.get('id'))   # 2026-11-27: 글마다 개별 주소(이전엔 모두 /brief/ 한 주소, guid 순번이 매일 바뀜)
         (out / "rss.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{e(site["name"])} 브리핑·소식</title><link>{e(base)}/brief/</link>'
             f'<description>산업안전보건 정책·점검·법령·지원사업 소식 요약</description><language>ko</language>{_items}</channel></rss>', encoding="utf-8")
