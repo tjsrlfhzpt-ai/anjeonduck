@@ -1507,6 +1507,37 @@ def sido_of(region):
     return out
 
 
+
+def form_static(f):
+    """서식 구성을 HTML로(2026-11-30). 화면은 자바스크립트가 그리지만, 검색엔진·느린 기기에서도 이 서식에
+    어떤 칸이 있는지 읽히도록 구역·항목·근거를 접힌 목록으로 넣는다(사용자에게는 '미리 보기'로 쓰임)."""
+    out = []
+    for sec in f.get("sections", []):
+        t = sec.get("type")
+        if sec.get("off") or t in ("note", "signs"):
+            continue
+        title = sec.get("title") or ""
+        if t == "fields":
+            labs = [x.get("label") for x in sec.get("fields", []) if x.get("label")]
+            body = "<p>" + " · ".join(e(x) for x in labs) + "</p>" if labs else ""
+        elif t == "check":
+            items = [x for x in sec.get("items", []) if isinstance(x, str)]
+            body = ("<ul>" + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>" if items else "") + (f'<p class="muted">판정: {e(" / ".join(sec.get("opts") or []))}</p>' if sec.get("opts") else "")
+        elif t == "table":
+            cols = [c.get("label") for c in sec.get("cols", []) if isinstance(c, dict) and c.get("label")]
+            body = "<p>표 — " + " · ".join(e(x) for x in cols) + "</p>" if cols else ""
+        elif t == "text":
+            body = f'<p class="muted">{e(sec.get("ph") or "자유 기재")}</p>' if sec.get("ph") else ""
+        else:
+            body = ""
+        if title or body:
+            out.append(f"<li>{f'<b>{e(title)}</b>' if title else ''}{body}</li>")
+    if not out:
+        return ""
+    law = f'<p class="fstatic-law">근거: {e(f["law"])}</p>' if f.get("law") else ""
+    return (f'<details class="wrap fstatic no-print"><summary>이 서식에 들어가는 항목 미리 보기 ({len(out)}개 구역)</summary>'
+            f'<ol class="fstatic-l">{"".join(out)}</ol>{law}</details>')
+
 def career_txt(j):
     """경력 표시: 공고 요약의 년수(career_detail)가 있으면 우선, 없으면 신입/경력 구분."""
     return j.get("career_detail") or j.get("career") or ""
@@ -4331,7 +4362,10 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     groups, forms = all_forms(lawref)
     form_src = (ROOT / "apps/form.body.html").read_text(encoding="utf-8")
     for f in forms:
-        body = form_src.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
+        _fs = (form_src.replace('<h1 id="fTitle"></h1>', f'<h1 id="fTitle">{e(f["title"])}</h1>', 1)
+               .replace('<p id="fDesc"></p>', f'<p id="fDesc">{e(f.get("desc") or "")}</p>', 1)
+               .replace('<span id="fCrumb"></span>', f'<span id="fCrumb">{e(f.get("short") or f["title"])}</span>', 1))
+        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
         _html = page(site, "../../../", f"tools/forms/{f['id']}/", f["title"], body, desc=f.get("desc"), active="tools/")
         if f.get("moved"):   # 2026-11-27: 전용 작성기가 생긴 예전 서식 — 저장값 때문에 화면은 남기되 검색에는 전용 작성기만(중복 문서 방지)
             _new = (site.get("base_url") or "").rstrip("/") + f"/tools/{f['id']}/"
