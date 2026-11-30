@@ -184,8 +184,8 @@ def main():
     for w in cfg.get("workday", []):
         t, wd, site = w
         url = f"https://{t}.{wd}.myworkdayjobs.com/wday/cxs/{t}/{site}/jobs"
-        found = []
-        for q in ("Korea EHS", "Korea Safety", "Korea 안전"):
+        found, kr = [], 0
+        for q in ("Korea", "Korea EHS", "Korea Safety", "Korea 안전"):
             try:
                 st, body = req(url, data=json.dumps({"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q}).encode(),
                                headers={"Content-Type": "application/json", "Accept": "application/json"})
@@ -193,12 +193,14 @@ def main():
             except Exception as e:
                 print(f"[WD] {t}/{site}: {str(e)[:70]}")
                 break
+            if q == "Korea":
+                kr = sum(1 for p in d.get("jobPostings", []) if KR.search(p.get("locationsText", "") + " " + p.get("externalPath", "")))
             for p in d.get("jobPostings", []):
                 if SAFE.search(p.get("title", "")) and KR.search(p.get("locationsText", "") + " " + p.get("externalPath", "")):
                     found.append(f"{p.get('title')} | {p.get('locationsText')} | {p.get('postedOn')} | {p.get('externalPath')}")
             time.sleep(0.3)
         else:
-            print(f"[WD] {t}/{site}: 한국 안전·보건 {len(set(found))}" + "".join(f"\n      · {x}" for x in sorted(set(found))[:8]))
+            print(f"[WD] {t}/{site}: 'Korea' 검색 20건 중 한국 근무 {kr} / 한국 안전·보건 {len(set(found))}" + "".join(f"\n      · {x}" for x in sorted(set(found))[:8]))
     # 스마트리크루터스
     for cid in cfg.get("smartrecruiters", []):
         try:
