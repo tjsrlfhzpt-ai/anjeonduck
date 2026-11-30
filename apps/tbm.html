@@ -203,6 +203,8 @@
   .tool-btn small { display: block; color: #5b6b80; font-size: 11.5px; margin-top: 2px; }
   .tool-btn:hover small { color: #d6e2f3; }
   .hist-empty { font-size: 13px; color: #5b6b80; line-height: 1.6; margin: 0; }
+  .hist-bak { border: 1px dashed #c9d3e0; border-radius: 8px; padding: 10px; font-size: 13px; color: #4a5568; line-height: 1.6; }
+  .hist-bak p { margin: 0; } .hist-bak .hist-acts { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; } .hist-warn { color: #b42318; }
   .hist-item { border: 1px solid #d8dee8; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .hist-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; color: #2c3e50; }
   .hist-meta span { color: #5b6b80; font-size: 12px; }
@@ -376,10 +378,13 @@
     return { group: S(r.group), risk: S(r.risk), type: S(r.type), level: LV.indexOf(r.level) >= 0 ? r.level : "", measure: S(r.measure) };
   }
   // 공종 기본 목록: 매번 같은 줄만 나오지 않게 공종 항목에서 무작위로 고르고 공통 항목을 1줄 섞는다. avoid 에 든 위험요인은 되도록 피한다
+  // 2026-11-27: 계절에 맞지 않는 예시(11월 TBM에 폭염 등)가 무작위로 들어가던 것 — 이번 달에 맞지 않는 위험요인은 예시에서 뺀다(직접 고르기 목록에는 그대로 남음)
+  function inSeason(i) { var m = new Date().getMonth() + 1, t = (i.risk || "") + " " + (i.measure || ""), hot = /폭염|온열|열사병|열탈진|무더위|체감온도|장마|집중호우|태풍/, cold = /한파|한랭|동절기|결빙|빙판|동상|저체온|난방|강설|적설|폭설/;
+    if (m >= 6 && m <= 9) return !cold.test(t); if (m >= 11 || m <= 3) return !hot.test(t); return !hot.test(t) && !cold.test(t); }
   function pick(group, n, avoid) {
     avoid = avoid || [];
     function fresh(a) { var f = a.filter(function (i) { return avoid.indexOf(i.risk) < 0; }); return f.length >= Math.min(n, a.length) ? f : f.concat(a.filter(function (i) { return avoid.indexOf(i.risk) >= 0; })); }
-    var own = shuffled(ITEMS.filter(function (i) { return i.group === group; })), common = group === "공통" ? [] : shuffled(ITEMS.filter(function (i) { return i.group === "공통"; }));
+    var own = shuffled(ITEMS.filter(function (i) { return i.group === group && inSeason(i); })), common = group === "공통" ? [] : shuffled(ITEMS.filter(function (i) { return i.group === "공통" && inSeason(i); }));
     own = fresh(own); common = fresh(common);
     var nOwn = Math.min(own.length, common.length ? n - 1 : n);
     var list = own.slice(0, nOwn).concat(common.slice(0, n - nOwn)).map(normRow);
@@ -420,6 +425,7 @@
     days = days.slice(0, MAX_DAYS);
     try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (e) { return false; }
     drop.forEach(function (d) { dropPhotos(d.id); });
+    if (drop.length) setTimeout(function () { setStatus("보관함(" + MAX_DAYS + "건)이 가득 차 가장 오래된 일지 " + drop.length + "건을 이 기기에서 지웠습니다. 오래 남길 일지는 PDF로 저장하거나 '지난 일지 → 백업 파일 받기'를 쓰세요.", true); }, 0);
     return true;
   }
   function dropPhotos(id) { if (window.ADoc && ADoc.clearPhotos && id) ADoc.clearPhotos("tool.tbm." + id); }
@@ -1046,9 +1052,44 @@
             '<button type="button" class="btn btn-red" data-hist="del" data-id="' + esc(d.id) + '">삭제</button>') + "</div></div>";
       }).join("");
     }
+    // 2026-11-27: 31건이 넘으면 가장 오래된 일지가 말없이 지워지던 것 — 남은 칸 안내와 백업 파일(JSON) 받기·불러오기
+    var left = MAX_DAYS - days.length;
+    box.insertAdjacentHTML("afterbegin", '<div class="hist-bak"><p>' + (left <= 5 ? '<b class="hist-warn">보관 가능 ' + Math.max(left, 0) + '건 남음</b> — 더 쓰면 가장 오래된 일지부터 지워집니다. ' : '이 기기에 최근 ' + MAX_DAYS + '건까지 보관하고, 넘으면 가장 오래된 일지부터 지워집니다. ') +
+      '오래 남길 일지는 PDF로 저장하거나 백업 파일을 받아 두세요(사진은 백업 파일에 들어가지 않습니다).</p><p class="hist-acts">' +
+      (days.length ? '<button type="button" class="btn btn-grey" data-hist="export">백업 파일 받기</button>' : '') +
+      '<label class="btn btn-grey">백업 파일 불러오기<input type="file" accept=".json,application/json" id="histImport" hidden></label></p></div>');
+    var imp = $("histImport"); if (imp) imp.addEventListener("change", function () { histImport(imp.files && imp.files[0]); imp.value = ""; });
     openModal("hist", "지난 일지 (이 기기에 최근 " + MAX_DAYS + "건 보관)");
   }
+  function histExport() {
+    var days = loadDays(); if (!days.length) return;
+    var blob = new Blob([JSON.stringify({ kind: "safeplum.tbm.days", v: 1, exported: new Date().toISOString(), days: days })], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "TBM일지_백업_" + todayYmd() + ".json";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setStatus("지난 일지 " + days.length + "건을 백업 파일로 받았습니다.");
+  }
+  function histImport(file) {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { setStatus("백업 파일이 너무 큽니다(20MB 초과).", true); return; }
+    var r = new FileReader();
+    r.onload = function () {
+      var j = null; try { j = JSON.parse(String(r.result || "")); } catch (e) { j = null; }
+      // 보안: 스크립트를 심은 값이 든 일지는 건너뛴다(다른 사람이 보낸 백업 파일 대비)
+      var BAD = /<\s*\/?\s*(script|iframe|object|embed|svg|math|link|meta|style|base|form|frame)\b|\bon[a-z]{3,}\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i;
+      var inc = j && j.kind === "safeplum.tbm.days" && Array.isArray(j.days) ? j.days.filter(function (x) { return x && typeof x === "object" && typeof x.id === "string" && /^[\w.-]{1,60}$/.test(x.id) && Array.isArray(x.pages) && !BAD.test(JSON.stringify(x)); }) : null;
+      if (!inc) { setStatus("SafePlum TBM 백업 파일이 아닙니다.", true); return; }
+      var cur = loadDays(), have = {}, add = 0;
+      cur.forEach(function (x) { have[x.id] = 1; });
+      inc.forEach(function (x) { if (!have[x.id]) { cur.push(x); have[x.id] = 1; add++; } });
+      if (cur.length > MAX_DAYS && !confirm("불러오면 보관함이 " + cur.length + "건이 되어, 오래된 일지 " + (cur.length - MAX_DAYS) + "건은 이 기기에서 지워집니다. 계속할까요?")) return;
+      if (!writeDays(cur)) { setStatus("저장 공간이 부족해 불러오지 못했습니다.", true); return; }
+      updateHistBtn(); openHistory(); setStatus("백업 파일에서 일지 " + add + "건을 불러왔습니다(같은 일지는 건너뜀).");
+    };
+    r.onerror = function () { setStatus("백업 파일을 읽지 못했습니다.", true); };
+    r.readAsText(file);
+  }
   function histAct(b) {
+    if (b.dataset.hist === "export") { histExport(); return; }
     var days = loadDays(), d = days.filter(function (x) { return x.id === b.dataset.id; })[0]; if (!d) return;
     var act = b.dataset.hist, dst = d.state && typeof d.state === "object" ? d.state : {};
     if (act === "del") {

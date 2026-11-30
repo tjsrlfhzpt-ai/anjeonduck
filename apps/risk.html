@@ -76,6 +76,16 @@
   .cfg-kind-n { font-size:11.5px; color:#555; flex-basis:100%; }
   #ra.lv3 th[data-lb="k8"], #ra.lv3 #ra-tbody td.sp + td.sp { display:none; }
   .ra-re-t.lv3 th:nth-child(6), .ra-re-t.lv3 td:nth-child(6) { display:none; }
+  /* 2026-11-27: 390px 화면에서 9열 재평가 표가 한 글자씩 꺾이고 선택칸이 30px이던 것 — 휴대폰에서는 줄마다 카드로 */
+  @media screen and (max-width:640px) {
+    .ra-re-t, .ra-re-t tbody, .ra-re-t tr, .ra-re-t td { display:block; width:auto; }
+    .ra-re-t { table-layout:auto; border:0; }
+    .ra-re-t thead { display:none; }
+    .ra-re-t tr { border:1px solid #9aa6b5; border-radius:10px; margin:0 0 10px; padding:8px 10px; background:#fff; }
+    .ra-re-t td { border:0; text-align:left !important; padding:3px 0; display:flex; align-items:center; gap:8px; font-size:14px; }
+    .ra-re-t td::before { content:attr(data-l); flex:0 0 84px; font-weight:700; color:#4a5568; font-size:13px; }
+    .ra-re-t select, .ra-re-t input { min-height:44px; font-size:16px; flex:1; padding:4px 8px; }
+  }
   .matrix-table td.desc { text-align:left; font-weight:normal; background:#fff; color:#222; }
   .sec-note { font-size:11px; color:#555; margin:0 0 6px; }
   .criteria-box { border:2px solid var(--line); padding:8px; border-radius:4px; background:#fafbfc; margin-bottom:10px; display:flex; gap:10px; align-items:flex-start; }
@@ -762,11 +772,14 @@
   // ---------- 3번 표 ----------
   function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   // 공종 기본 항목: 매번 같은 줄만 나오지 않게 공종 항목에서 무작위로 고르고 공통 항목을 1줄 섞는다. avoid 에 든 위험요인은 되도록 피한다
+  // 2026-11-27: 계절에 맞지 않는 예시(11월 TBM에 폭염 등)가 무작위로 들어가던 것 — 이번 달에 맞지 않는 위험요인은 예시에서 뺀다(직접 고르기 목록에는 그대로 남음)
+  function inSeason(i) { var m = new Date().getMonth() + 1, t = (i.risk || "") + " " + (i.measure || ""), hot = /폭염|온열|열사병|열탈진|무더위|체감온도|장마|집중호우|태풍/, cold = /한파|한랭|동절기|결빙|빙판|동상|저체온|난방|강설|적설|폭설/;
+    if (m >= 6 && m <= 9) return !cold.test(t); if (m >= 11 || m <= 3) return !hot.test(t); return !hot.test(t) && !cold.test(t); }
   function itemsFor(dept, n, avoid) {
     avoid = avoid || [];
     function fresh(a) { var f = a.filter(function (i) { return avoid.indexOf(i.risk) < 0; }); return f.length >= Math.min(n, a.length) ? f : f.concat(a.filter(function (i) { return avoid.indexOf(i.risk) >= 0; })); }
-    var own = fresh(shuffled(HAZARD_DB.items.filter(function (i) { return i.group === dept; })));
-    var common = dept === "공통" ? [] : fresh(shuffled(HAZARD_DB.items.filter(function (i) { return i.group === "공통"; })));
+    var own = fresh(shuffled(HAZARD_DB.items.filter(function (i) { return i.group === dept && inSeason(i); })));
+    var common = dept === "공통" ? [] : fresh(shuffled(HAZARD_DB.items.filter(function (i) { return i.group === "공통" && inSeason(i); })));
     var nOwn = Math.min(own.length, common.length ? n - 1 : n);
     var list = own.slice(0, nOwn).concat(common.slice(0, n - nOwn));
     while (list.length < n) list.push({ risk: "", level: "", measure: "" });
@@ -979,8 +992,11 @@
         var judge = !x.r.doneDate ? "개선 전" : !s2 ? "재평가 필요" : s2 > +CFG.accept ? "여전히 초과" : "허용";
         return '<tr data-ri="' + x.i + '"><td>' + (x.i + 1) + "</td><td>" + esc(x.r.hazard.slice(0, 60)) + '</td><td class="' + i1.cls + '">' + (x.s1 ? lt(x.s1, i1) : "- " + esc(i1.text)) + "</td><td>" + esc((x.r.measure || "").slice(0, 60)) +
           '</td><td><select data-re="p2" aria-label="개선 후 ' + esc(CFG.pn) + '">' + opt(k.p2, CFG.p) + '</select></td><td><select data-re="c2" aria-label="개선 후 ' + esc(CFG.cn) + '">' + opt(k.c2, CFG.c) + "</select></td>" +
-          '<td class="' + (s2 ? i2.cls : "") + '">' + (s2 ? lt(s2, i2) : "-") + '</td><td class="re-' + (judge === "허용" ? "ok" : judge === "개선 전" ? "pre" : "bad") + '">' + judge + '</td><td><input type="text" data-re="rdate" value="' + esc(k.rdate || "") + '" placeholder="예: 2026-11-05" aria-label="재평가일"></td></tr>';
+          '<td class="' + (s2 ? i2.cls : "") + '">' + (s2 ? lt(s2, i2) : "-") + '</td><td class="re-' + (judge === "허용" ? "ok" : judge === "개선 전" ? "pre" : "bad") + '">' + judge + '</td><td><input type="text" data-re="rdate" value="' + esc(k.rdate || "") + '" placeholder="YYYY-MM-DD" aria-label="재평가일"></td></tr>';
       }).join("") + "</tbody></table>";
+    // 휴대폰 카드 보기용 칸 이름(머리줄 글자를 칸마다 붙임)
+    var hs = [].map.call(box.querySelectorAll(".ra-re-t thead th"), function (th) { return th.textContent; });
+    box.querySelectorAll(".ra-re-t tbody tr").forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { td.setAttribute("data-l", hs[i] || ""); }); });
   }
   document.addEventListener("change", function (ev) {
     var t = ev.target; if (!t.dataset || !t.dataset.re) return;

@@ -88,7 +88,7 @@
     return getPhoto(id, side).then(function (p) {
       z.querySelector("[data-rm]").hidden = !p;
       pic.classList.toggle("has", !!p);
-      pic.innerHTML = p ? '<img src="' + p.data + '" alt="' + lab + ' 사진">' : '<span class="im-ph">' + lab + " 사진을 넣으세요<br><small>눌러서 선택 · 끌어다 놓기</small></span>";
+      pic.innerHTML = p ? '<img src="' + (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+=*$/.test(p.data || "") ? p.data : "") + '" alt="' + lab + ' 사진">' : '<span class="im-ph">' + lab + " 사진을 넣으세요<br><small>눌러서 선택 · 끌어다 놓기</small></span>";
     });
   }
   function sum() {
@@ -165,7 +165,7 @@
         '<table class="ftab im-info"><tbody><tr><th>점검일</th><td>' + esc(st.h.date || "") + "</td><th>점검 구분</th><td>" + esc(st.h.kind || "") + "</td><th>점검자</th><td>" + esc(st.h.insp || "") + "</td></tr>" +
         "<tr><th>대상</th><td>" + esc(st.h.site || "") + "</td><th>조치 부서</th><td>" + esc(st.h.dept || "") + "</td><th>조치 현황</th><td>" + n + "건 중 완료 " + c[STATUS[0]] + (c[STATUS[1]] ? " · 조치 중 " + c[STATUS[1]] : "") + (c[STATUS[2]] ? " · 계획 " + c[STATUS[2]] : "") + "</td></tr></tbody></table>";
       var body = st.items.map(function (it, i) {
-        function img(p, lab) { return p ? '<img src="' + p.data + '" alt="' + lab + ' 사진">' : '<span class="im-nop">' + lab + " 사진 없음</span>"; }
+        function img(p, lab) { return p ? '<img src="' + (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+=*$/.test(p.data || "") ? p.data : "") + '" alt="' + lab + ' 사진">' : '<span class="im-nop">' + lab + " 사진 없음</span>"; }
         return '<table class="gtab im-pt im-per' + per + '"><colgroup><col style="width:13%"><col style="width:37%"><col style="width:13%"><col style="width:37%"></colgroup><tbody>' +
           '<tr class="grp"><th>No. ' + (i + 1) + "</th><td>" + esc(it.place) + "</td><th>상태</th><td>" + esc(it.status) + "</td></tr>" +
           '<tr><th colspan="2" class="im-pb">개선 전</th><th colspan="2" class="im-pa">개선 후</th></tr>' +

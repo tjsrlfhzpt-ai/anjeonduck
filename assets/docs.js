@@ -17,6 +17,9 @@
       localStorage.setItem(P + "migrated", "1");
     }
   } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  // 2026-11-27 보안: 사진 data URL 은 끝까지 base64 인지 검사한다(백업 파일에 '" onerror=…' 를 끼워 넣는 XSS 차단)
+  var BAD_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|math|link|meta|style|base|form|frame)\b|\bon[a-z]{3,}\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i;
+  var IMG_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+=*$/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lget(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("이 브라우저에 저장하지 못했습니다(저장 공간 부족 또는 사생활 보호 모드)."); return false; } }
@@ -361,7 +364,7 @@
         else {
           h += '<div class="ad-grid" style="--ad-cols:' + cols + ";--ad-h:" + (cols === 1 ? "360px" : cols === 3 ? "150px" : "230px") + '">';
           ps.forEach(function (p, i) {
-            h += '<figure class="ad-fig" data-id="' + esc(p.id) + '"><div class="ad-img"><img src="' + p.data + '" alt="' + esc(p.caption || "현장 사진 " + (i + 1)) + '" loading="lazy"></div>' +
+            h += '<figure class="ad-fig" data-id="' + esc(p.id) + '"><div class="ad-img"><img src="' + (IMG_RE.test(p.data || "") ? esc(p.data) : "") + '" alt="' + esc(p.caption || "현장 사진 " + (i + 1)) + '" loading="lazy"></div>' +
               '<div class="ad-cap"><b>사진 ' + (i + 1) + "</b><div contenteditable=\"true\" role=\"textbox\" data-cap data-ph=\"사진 설명 (예: 개구부 덮개 미설치)\">" + esc(p.caption) + "</div>" +
               (items.length || p.rel ? '<b>관련</b><select data-rel aria-label="관련 항목"' + (p.rel ? "" : " data-empty") + '><option value="">— 관련 항목 없음 —</option>' +
                 (items.indexOf(p.rel) < 0 && p.rel ? "<option selected>" + esc(p.rel) + "</option>" : "") +
@@ -457,9 +460,10 @@
         Object.keys(d.localStorage).forEach(function (k) {
           var ok0 = ["anjeon", "duck."].join(""), nk = k.indexOf(ok0) === 0 ? P + k.slice(ok0.length) : k;
           if (nk.indexOf(P) !== 0 || typeof d.localStorage[k] !== "string") { bad++; return; }
+          if (BAD_RE.test(d.localStorage[k])) { bad++; return; }   // 2026-11-27 보안: 스크립트를 심은 값은 불러오지 않는다
           try { localStorage.setItem(nk, d.localStorage[k]); n++; } catch (e) { bad++; }
         });
-        var ps = Array.isArray(d.photos) ? d.photos.filter(function (p) { return p && typeof p.id === "string" && typeof p.doc === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(p.data || ""); }) : [];
+        var ps = Array.isArray(d.photos) ? d.photos.filter(function (p) { return p && typeof p.id === "string" && typeof p.doc === "string" && IMG_RE.test(p.data || ""); }) : [];
         (ps.length ? tx("readwrite", function (st) { ps.forEach(function (p) { st.put({ id: p.id, doc: p.doc, data: p.data, caption: String(p.caption || ""), rel: String(p.rel || ""), taken: String(p.taken || ""), ord: +p.ord || 0, added: String(p.added || "") }); }); }) : Promise.resolve())
           .then(function () { res({ keys: n, photos: ps.length, skipped: bad }); }, function (e) { res({ keys: n, photos: 0, skipped: bad, photoError: e && e.message }); });
       };

@@ -128,8 +128,8 @@
   var countEl = document.querySelector("[data-count]");
   var emptyEl = document.querySelector("[data-empty]");
   var sortEl = document.querySelector(".sort");
-  var ATTR = { job: "data-job", ctype: "data-ctype", industry: "data-industry", emp: "data-emp", career: "data-career", edu: "data-edu", cat: "data-cat", topic: "data-topic" };
-  var MULTI = { job: 1, career: 1 }; // 한 항목에 값이 여러 개(| 구분)
+  var ATTR = { job: "data-job", region: "data-region", ctype: "data-ctype", industry: "data-industry", emp: "data-emp", career: "data-career", edu: "data-edu", cat: "data-cat", topic: "data-topic" };
+  var MULTI = { job: 1, career: 1, region: 1 }; // 한 항목에 값이 여러 개(| 구분)
   var pageSize = list ? +(list.getAttribute("data-page-size") || 0) : 0, limit = pageSize;
   var moreWrap = document.querySelector("[data-more-wrap]"), moreBtn = document.querySelector("[data-more]");
 
@@ -152,7 +152,7 @@
       Object.keys(sel).forEach(function (k) {
         if (!ok || !sel[k]) return;
         var v = it.getAttribute(ATTR[k]) || "";
-        ok = MULTI[k] ? v.split("|").indexOf(sel[k]) >= 0 : v === sel[k];
+        ok = MULTI[k] ? v.split("|").indexOf(sel[k]) >= 0 || (k === "region" && sel[k] !== "해외" && v.split("|").indexOf("전국") >= 0) : v === sel[k];   // '전국' 현장 공고는 어느 지역을 골라도 함께 보인다
       });
       if (ok && hideClosed && hideClosed.checked && it.classList.contains("closed")) ok = false;
       if (ok && onlyFav && onlyFav.checked && favs.indexOf(it.getAttribute("data-id")) < 0) ok = false;
@@ -220,7 +220,7 @@
       if (base && onlyFav && onlyFav.checked && favs.indexOf(it.getAttribute("data-id")) < 0) base = false;
       return base ? it : null;
     }).filter(Boolean);
-    function has(it, k, v) { var x = it.getAttribute(ATTR[k]) || ""; return MULTI[k] ? x.split("|").indexOf(v) >= 0 : x === v; }
+    function has(it, k, v) { var x = it.getAttribute(ATTR[k]) || ""; return MULTI[k] ? x.split("|").indexOf(v) >= 0 || (k === "region" && v !== "해외" && x.split("|").indexOf("전국") >= 0) : x === v; }
     document.querySelectorAll("[data-filter]").forEach(function (g) {
       var k = g.getAttribute("data-filter"); if (!ATTR[k]) return;
       var rest = items.filter(function (it) { return Object.keys(sel).every(function (o) { return o === k || !sel[o] || has(it, o, sel[o]); }); });
