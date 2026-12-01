@@ -41,6 +41,7 @@
     <h2 class="h-sm">지난 문서 <span class="muted">— 이 브라우저에 최근 60건까지 보관합니다. 결재 서명과 사진은 보관되지 않습니다</span></h2>
     <div id="fHistList"></div>
   </section>
+  <section class="fauto no-print" id="fLink" hidden></section>
   <section class="fauto no-print" id="fAuto" hidden></section>
   <section class="fai no-print" id="fAI" hidden>
     <h2 class="h-sm">✦ AI 작성 도우미 <span class="muted">— 내 Gemini 키로 동작합니다. AI가 채운 칸은 파란 점선으로 표시되고, 고쳐 쓰면 표시가 사라집니다</span></h2>
@@ -80,6 +81,18 @@
 </div>
 <script src="../../../assets/ai.js"></script>
 <style>
+/* 업무일지 연결(assets/worklog.js) */
+#fLink{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--surface)}
+#fLink .wl-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}#fLink .wl-h b{font-size:15px}#fLink .wl-h span{font-size:13px;color:var(--text-2)}
+#fLink .wl-btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#fLink .wl-btns b{margin-left:4px}
+#fLink .wl-ct{font-size:13.5px;margin:6px 0 4px}#fLink .wl-note{font-size:13px;margin:4px 0 0}
+#fLink .wl-g{display:flex;flex-wrap:wrap;gap:3px}
+#fLink .wl-d{width:30px;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text-2);font-size:12px;padding:0;cursor:default}
+#fLink .wl-d.sun{color:#B42318}#fLink .wl-d.sat{color:#1D4ED8}
+#fLink .wl-d.on{background:var(--blue-50,#EFF6FF);border-color:var(--blue,#2563EB);color:var(--text);font-weight:700;cursor:pointer}
+#fLink .wl-d.cur{background:var(--blue,#2563EB);color:#fff}
+#fLink .wl-d.today{outline:2px solid var(--text);outline-offset:1px}
+#fLink .wl-d:disabled{cursor:default}
 /* 제목·항목 이름: 눌러서 고치는 칸 */
 .paper .lbl{outline:0;border-radius:3px;cursor:text}
 .paper span.lbl{display:inline-block;min-width:1.5em;max-width:100%}
@@ -747,6 +760,38 @@ tr.q-hide{display:none}
     }
   });
   drawHist();
+  // ---------- 다른 화면(assets/worklog.js 등)이 이 서식을 다루는 통로 — 저장·보관·다시 그리기는 이 화면의 규칙을 그대로 쓴다
+  function openHist(id) {
+    var x = hist().filter(function (y) { return y.id === id; })[0]; if (!x) return false;
+    if (hasContent() && !window.confirm("지금 작성 중인 문서를 먼저 보관함에 넣고 열까요?\n(취소하면 아무것도 바뀌지 않습니다)")) return false;
+    if (!archive()) return false;
+    histSave(hist().filter(function (y) { return y.id !== x.id; }));
+    loadState(JSON.parse(JSON.stringify(x.state)), (x.date || "") + " 문서를 열었습니다");
+    return true;
+  }
+  window.SPForm = {
+    F: F, today: function () { return ymd(new Date()); },
+    get: function () { var st = JSON.parse(JSON.stringify(state)); (A.today || []).forEach(function (tk) { if (st[tk] === undefined && hasContent()) st[tk] = ymd(new Date()); }); return st; },
+    val: function (k) { return val(k, ""); },
+    hasContent: hasContent, hist: hist, openHist: openHist, say: say,
+    // 보관함에 넣고 새 상태로 시작(이어 쓰기)
+    archiveAndLoad: function (st, msg) { if (!archive()) return false; loadState(st, msg); return true; },
+    // 표 하나를 통째로 바꾼다: rows = [[칸, 칸, …], …] — 자동 번호·서명 칸은 건너뛰고 차례로 넣는다
+    setTable: function (k, rows) {
+      var s = F.sections.filter(function (x) { return x.k === k && x.type === "table"; })[0]; if (!s) return false;
+      Object.keys(state).forEach(function (key) { if (key.indexOf("t." + k + ".") === 0 || key.indexOf("_a.t." + k + ".") === 0 || key.indexOf("_ai.t." + k + ".") === 0) delete state[key]; });
+      var real = []; s.cols.forEach(function (c, ci) { if (!c.auto && !c.sign) real.push(ci); });
+      rows.forEach(function (row, r) { row.forEach(function (v, j) { if (j < real.length && v != null && String(v) !== "") state["t." + k + "." + r + "." + real[j]] = String(v); }); });
+      state["n." + k] = Math.max(rows.length, 1); state["nx." + k] = 1;
+      if (rows.length && !secOn(s.k, s)) { LY.on = LY.on || {}; LY.on[s.k] = true; laySave(); }   // 꺼 둔 구역에 채웠으면 켜서 보이게
+      return true;
+    },
+    isOn: function (k) { var s = F.sections.filter(function (x) { return x.k === k; })[0]; return !!s && secOn(s.k, s); },
+    show: function (keys) { var ch = false; (keys || []).forEach(function (k) { var s = F.sections.filter(function (x) { return x.k === k; })[0]; if (s && !secOn(s.k, s)) { LY.on = LY.on || {}; LY.on[s.k] = true; ch = true; } }); if (ch) { laySave(); layDraw(); render(); } return ch; },
+    setField: function (k, v) { state["f." + k] = v == null ? "" : String(v); },
+    commit: function (msg) { try { runCalc(); } catch (e) {} clearTimeout(tm); tm = null; flush(); layDraw(); render(); if (msg) say(msg); }
+  };
+  try { document.dispatchEvent(new CustomEvent("spform:ready")); } catch (e) {}
   document.getElementById("fLabReset").addEventListener("click", function () {
     if (!window.confirm("고친 문서 제목·항목 이름·안내 문구를 처음 상태로 되돌릴까요? 입력한 내용은 그대로 둡니다.")) return;
     L = {}; labSave(); render(); say("제목·항목 이름을 처음 상태로 되돌렸습니다");
