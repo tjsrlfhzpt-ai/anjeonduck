@@ -18,7 +18,8 @@
    "tools": [
     "risk"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   },
   {
    "id": "tbm",
@@ -36,7 +37,8 @@
    "tools": [
     "tbm"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   },
   {
    "id": "work_plan",
@@ -61,7 +63,8 @@
     "wp-excavator",
     "wp-truck",
     "workplan"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "patrol",
@@ -80,7 +83,8 @@
     "patrol",
     "joint"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   },
   {
    "id": "confined",
@@ -103,7 +107,8 @@
    "forms": [
     "confined-program",
     "drill-confined"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "hot_work",
@@ -123,7 +128,8 @@
    ],
    "forms": [
     "permit"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "council_min",
@@ -143,7 +149,8 @@
    ],
    "forms": [
     "council"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "sop",
@@ -165,7 +172,8 @@
    ],
    "forms": [
     "sop"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "sop_training",
@@ -194,7 +202,8 @@
    ],
    "forms": [
     "sop"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "edu",
@@ -213,7 +222,8 @@
    "tools": [
     "edu-log"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   },
   {
    "id": "edu_plan",
@@ -234,7 +244,8 @@
    ],
    "forms": [
     "edu-plan"
-   ]
+   ],
+   "added": "2026-11-09"
   },
   {
    "id": "near_miss",
@@ -252,7 +263,8 @@
    "tools": [],
    "forms": [
     "accident"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "ppe",
@@ -273,7 +285,8 @@
    ],
    "forms": [
     "ppe-ledger"
-   ]
+   ],
+   "added": "2026-10-27"
   },
   {
    "id": "committee_min",
@@ -292,7 +305,8 @@
    "tools": [
     "committee"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-11-03"
   },
   {
    "id": "committee",
@@ -316,7 +330,8 @@
     "committee",
     "council"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   },
   {
    "id": "improve",
@@ -339,7 +354,8 @@
     "patrol",
     "joint"
    ],
-   "forms": []
+   "forms": [],
+   "added": "2026-10-27"
   }
  ]
 }
