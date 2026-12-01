@@ -1456,7 +1456,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
     <p class="ft-op">{operator_html(site, rel_root)}</p>
     {job_info_html(site)}
     <p class="ft-disc">Disclaimer: SafePlum에서 제공하는 안전보건 정보 및 문서 양식은 현장 참고용이며, SafePlum의 고의 또는 중대한 과실이 없는 한 실제 적용 결과에 대한 법적 책임은 지지 않습니다.</p>
-    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''}{' · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button>' if path.startswith("tools/") and path != "tools/" else ""} · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
+    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''} · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button> · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
   </div>
 </footer>
 {dock_html(rel_root, active)}
@@ -2265,8 +2265,17 @@ def render_free_tool(t, hazards, site=None, penalties=None):
         assert "</body>" in src
         src = src.replace("</body>", note + "</body>", 1)
     _dl = dl_section("../../", tool=t["id"]) + more_tools("../../", t["id"])
+    _has_docs = re.search(r'<script[^>]+src="[^"]*assets/docs\.js', src)
+    if not _has_docs and "safetake." in src and "</body>" in src:   # 2026-12-02 작업허가서처럼 이 기기에 저장하면서 공통 모듈을 안 불러 백업 창을 못 열던 단독 작성기
+        src = src.replace("</body>", f'<script src="../../assets/docs.js?v={ASSET_VER}"></script>\n</body>', 1)
+        _has_docs = True
+    if _has_docs:   # 2026-12-02 단독 작성기에도 '작성 내용 백업' 창 입구(사이트 공통 푸터가 없어 백업 창을 열 곳이 없던 것)
+        _dl += ('<style>@media print{.spbk{display:none!important}}</style><p class="spbk no-print" style="max-width:960px;margin:16px auto 8px;padding:0 12px;font-size:12.5px;color:#6B788C;line-height:1.6">'
+                '이 작성기에 쓴 내용은 이 기기 브라우저에만 저장됩니다. 기기를 바꾸거나 기록을 지우기 전에 '
+                '<button type="button" data-mydata style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:#1F6FD1;text-decoration:underline;cursor:pointer">작성 내용 백업</button>'
+                '으로 파일을 받아 두세요.</p>')
     if _dl:   # 화면 높이에 맞춘 작성기(본문 스크롤 없음)는 입력 칸 영역 맨 아래로 옮겨 작성 화면을 줄이지 않는다
-        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
+        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt,.spbk"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
                 'var p=[].slice.call(document.querySelectorAll(".no-print")).filter(function(x){return /(auto|scroll)/.test(getComputedStyle(x).overflowY);})[0];'
                 'if(p)ss.forEach(function(s){s.style.margin="20px 0 8px";s.style.padding=s.classList.contains("spmt")?"16px 4px 4px":"0 4px";p.appendChild(s);});})();</script>')
         assert "</body>" in src
@@ -3038,12 +3047,13 @@ def build(out, today):
     </section>"""
     # ---- 홈 '이어서 쓰기'(2026-11-23): 이 브라우저에서 최근 쓴 작성기(assets/docs.js 의 ADoc.recent). 기록이 없으면 칸이 안 보인다
     RECENT_BOX = """<section class="side-box rc-box" id="rcBox" hidden>
-      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>내 데이터 백업</a></div>
+      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>작성 내용 백업</a></div>
       <ul class="rc-list" id="rcList"></ul>
-      <p class="hint" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
+      <p class="hint" id="rcBk" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
       <script>(function(){var b=document.getElementById("rcBox"),l=document.getElementById("rcList");if(!b||!window.ADoc||!ADoc.recent)return;var a=ADoc.recent().slice(0,6);if(!a.length)return;
       function ago(t){var m=Math.round((Date.now()-t)/6e4);return m<1?"방금":m<60?m+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전";}
-      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;})();</script>
+      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;
+      var k=document.getElementById("rcBk"),bi=ADoc.backupInfo&&ADoc.backupInfo();if(k&&bi)k.textContent=!bi.at?"이 기기 브라우저에만 저장된 문서입니다. 아직 백업한 적이 없습니다 — 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.":"이 기기 브라우저에만 저장된 문서입니다. 마지막 백업: "+ADoc.backupWhen(bi.at)+(bi.changed?" · 그 뒤 고친 작성기 "+bi.changed+"개":"");})();</script>
     </section>"""
     # ---- 홈
     quick = "".join(f'<a class="qk" href="resources/?q={quote(k)}">{e(k)}</a>' for k in QUICK_KEYWORDS)
