@@ -977,7 +977,7 @@ TOOL_DUCKS = {"first-job": "helmet", "precedents": "book", "msd-check": "fix", "
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
 WRITE_TOOLS = ["tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
-HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건을 고르고 일일·주간·월간 일지를 업종별 예시로 채워 작성합니다"),
+HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
                     ("accident", "alarm"), ("ppe-ledger", "goggles")]
 CALC_TOOLS = ["selection", "hpp", "machines", "penalty", "safety-cost", "edu-hours", "headcount", "cvd", "msd-check", "sling"]
@@ -1081,7 +1081,7 @@ def dock_html(rel, active):
 def _asset_ver():
     import hashlib
     h = hashlib.sha1()
-    for f in ("assets/style.css", "assets/docs.js", "assets/app.js", "assets/community.js", "assets/home-cal.js", "assets/ping.js", "assets/writer-bar.css", "assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"):
+    for f in ("assets/style.css", "assets/docs.js", "assets/ai.js", "assets/worklog.js", "assets/app.js", "assets/community.js", "assets/home-cal.js", "assets/ping.js", "assets/writer-bar.css", "assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"):
         h.update((ROOT / f).read_bytes())
     return h.hexdigest()[:8]
 
@@ -4420,7 +4420,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         _fs = (form_src.replace('<h1 id="fTitle"></h1>', f'<h1 id="fTitle">{e(f["title"])}</h1>', 1)
                .replace('<p id="fDesc"></p>', f'<p id="fDesc">{e(f.get("desc") or "")}</p>', 1)
                .replace('<span id="fCrumb"></span>', f'<span id="fCrumb">{e(f.get("short") or f["title"])}</span>', 1))
-        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
+        _wl = f'<script src="../../../assets/worklog.js?v={ASSET_VER}" defer></script>' if (f.get("family") or {}).get("name") == "worklog" else ""   # 업무일지: 이어 쓰기·주간/월간 집계·TBM 가져오기
+        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + _wl + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
         _html = page(site, "../../../", f"tools/forms/{f['id']}/", f["title"], body, desc=f.get("desc"), active="tools/")
         if f.get("moved"):   # 2026-11-27: 전용 작성기가 생긴 예전 서식 — 저장값 때문에 화면은 남기되 검색에는 전용 작성기만(중복 문서 방지)
             _new = (site.get("base_url") or "").rstrip("/") + f"/tools/{f['id']}/"
