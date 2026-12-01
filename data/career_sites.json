@@ -1,5 +1,5 @@
 {
- "_comment": "회사 자체 채용 홈페이지(그리팅) 목록. sites=이름·구분을 확인하고 게시하는 회사, candidates=채용 홈페이지가 있는지 알아보는 후보(로그에만 남김, 게시 안 함). slug=<slug>.career.greetinghr.com. 기업 구분·계열·업종은 운영 참고 표시. 2026-11-12 후보 274개를 확인해 응답한 회사만 sites로 옮김. 2026-11-12 오후: 후보 354개를 더 확인해 10곳 추가(누적 628개 확인), 그린하우스 공개 API를 쓰는 쿠팡 추가. 2026-11-18: 그리팅 공식 고객 사례 주소 + 중견·중소 후보 1,131개 확인(응답 81곳) → 제조·제약·소재·유통·물류 29곳 추가 등록(누적 54곳), 두산 자체 채용 시스템 추가. 2026-11-23: 검색으로 찾은 그리팅 후보 851개 확인 → 14곳 추가(누적 68곳). 워크데이 채용 사이트(외국계 15곳)·그린하우스 ASM 추가. 스마트리크루터스는 robots.txt가 API 접근을 막아 제외, 나인하이어는 공고 목록 구조 확인 전이라 보류. 2026-11-27: 검색으로 찾은 그리팅 후보 14개·워크데이 20개 확인 → 그리팅 5곳(크레이버·에어퍼스트·발렉스서비스·프라다코리아·화성엔지니어링), 워크데이 3곳(애보트·삼성전자 글로벌·J&J) 추가. 리크루터(recruiter.co.kr)는 공고 상세가 내부 API로만 제공돼 보류.",
+ "_comment": "회사 자체 채용 홈페이지(그리팅) 목록. sites=이름·구분을 확인하고 게시하는 회사, candidates=채용 홈페이지가 있는지 알아보는 후보(로그에만 남김, 게시 안 함). slug=<slug>.career.greetinghr.com. 기업 구분·계열·업종은 운영 참고 표시. 2026-11-12 후보 274개를 확인해 응답한 회사만 sites로 옮김. 2026-11-12 오후: 후보 354개를 더 확인해 10곳 추가(누적 628개 확인), 그린하우스 공개 API를 쓰는 쿠팡 추가. 2026-11-18: 그리팅 공식 고객 사례 주소 + 중견·중소 후보 1,131개 확인(응답 81곳) → 제조·제약·소재·유통·물류 29곳 추가 등록(누적 54곳), 두산 자체 채용 시스템 추가. 2026-11-23: 검색으로 찾은 그리팅 후보 851개 확인 → 14곳 추가(누적 68곳). 워크데이 채용 사이트(외국계 15곳)·그린하우스 ASM 추가. 스마트리크루터스는 robots.txt가 API 접근을 막아 제외, 나인하이어는 공고 목록 구조 확인 전이라 보류. 2026-11-27: 검색으로 찾은 그리팅 후보 14개·워크데이 20개 확인 → 그리팅 5곳(크레이버·에어퍼스트·발렉스서비스·프라다코리아·화성엔지니어링), 워크데이 3곳(애보트·삼성전자 글로벌·J&J) 추가. 리크루터(recruiter.co.kr)는 공고 상세가 내부 API로만 제공돼 보류. 2026-11-30: 리크루터(recruiter.co.kr) 회사 채용 홈페이지 추가(scripts/fetch_recruiter.py) — recruiter=게시하는 회사 51곳(건설 DL건설·DL이앤씨·GS건설·쌍용·반도·금호·서희·우미·대방·두산건설·한미글로벌, 제조 현대제철·현대모비스·현대로템·현대위아·현대트랜시스·효성·KCC·세아 등), recruiter_candidates=후보(로그만). 후보 140여 개를 확인해 응답한 곳만 옮김. 사이트맵에 공개된 공고 주소만 읽고, 안전·보건 제목인 공고만 브라우저로 열어 마감일 확인.",
  "sites": [
   {
    "slug": "oci",
@@ -650,6 +650,669 @@
    "wd": "wd5",
    "site": "JJ",
    "company": "한국존슨앤드존슨",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "zeissgroup",
+   "wd": "wd3",
+   "site": "External",
+   "company": "칼자이스(ZEISS)",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "kbr",
+   "wd": "wd5",
+   "site": "KBR_Careers",
+   "company": "KBR",
+   "company_type": "외국계",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "tenant": "panduit",
+   "wd": "wd1",
+   "site": "International",
+   "company": "팬듀이트",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "westlake",
+   "wd": "wd1",
+   "site": "westlake",
+   "company": "웨스트레이크(울산)",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "bdx",
+   "wd": "wd1",
+   "site": "EXTERNAL_CAREER_SITE_KOREA_REPUBLIC_OF",
+   "company": "BD코리아",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "hitachi",
+   "wd": "wd1",
+   "site": "hitachi",
+   "company": "히타치에너지코리아",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "diageo",
+   "wd": "wd3",
+   "site": "Diageo_Careers",
+   "company": "디아지오코리아",
+   "company_type": "외국계",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "tenant": "jll",
+   "wd": "wd1",
+   "site": "jllcareers",
+   "company": "JLL코리아",
+   "company_type": "외국계",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "tenant": "hp",
+   "wd": "wd5",
+   "site": "ExternalCareerSite",
+   "company": "HP",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "nvidia",
+   "wd": "wd5",
+   "site": "NVIDIAExternalCareerSite",
+   "company": "엔비디아",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "micron",
+   "wd": "wd1",
+   "site": "External",
+   "company": "마이크론",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "intel",
+   "wd": "wd1",
+   "site": "External",
+   "company": "인텔",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "analogdevices",
+   "wd": "wd1",
+   "site": "External",
+   "company": "아나로그디바이스(ADI)",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "medtronic",
+   "wd": "wd1",
+   "site": "MedtronicCareers",
+   "company": "메드트로닉코리아",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "novartis",
+   "wd": "wd3",
+   "site": "Novartis_Careers",
+   "company": "한국노바티스",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "astrazeneca",
+   "wd": "wd3",
+   "site": "Careers",
+   "company": "한국아스트라제네카",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "gsk",
+   "wd": "wd5",
+   "site": "GSKCareers",
+   "company": "GSK",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "msd",
+   "wd": "wd5",
+   "site": "SearchJobs",
+   "company": "한국MSD",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "pfizer",
+   "wd": "wd1",
+   "site": "PfizerCareers",
+   "company": "한국화이자",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "kimberlyclark",
+   "wd": "wd1",
+   "site": "GLOBAL",
+   "company": "킴벌리클라크",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "coke",
+   "wd": "wd1",
+   "site": "coca-cola-careers",
+   "company": "코카콜라",
+   "company_type": "외국계",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "tenant": "aptiv",
+   "wd": "wd5",
+   "site": "APTIV_CAREERS",
+   "company": "앱티브",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "pg",
+   "wd": "wd5",
+   "site": "1000",
+   "company": "한국P&G",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "bakerhughes",
+   "wd": "wd5",
+   "site": "BakerHughes",
+   "company": "베이커휴즈",
+   "company_type": "외국계",
+   "industry": "에너지·공공"
+  },
+  {
+   "tenant": "ppg",
+   "wd": "wd5",
+   "site": "PPG_Careers",
+   "company": "PPG코리아",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "rockwellautomation",
+   "wd": "wd1",
+   "site": "External_Rockwell_Automation",
+   "company": "로크웰오토메이션",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "tenant": "goodyear",
+   "wd": "wd1",
+   "site": "GoodyearCareers",
+   "company": "굿이어",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "borgwarner",
+   "wd": "wd5",
+   "site": "BorgWarner_Careers",
+   "company": "보그워너",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "magna",
+   "wd": "wd3",
+   "site": "Magna",
+   "company": "마그나",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "tenant": "ecolab",
+   "wd": "wd1",
+   "site": "Ecolab_External",
+   "company": "에코랩",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  }
+ ],
+ "recruiter": [
+  {
+   "slug": "dlconstruction",
+   "company": "DL건설",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "DL그룹"
+  },
+  {
+   "slug": "dlenc",
+   "company": "DL이앤씨",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "DL그룹"
+  },
+  {
+   "slug": "gsenc",
+   "company": "GS건설",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "group": "GS그룹"
+  },
+  {
+   "slug": "ssyenc",
+   "company": "쌍용건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "bando",
+   "company": "반도건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "kumhoenc",
+   "company": "금호건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "hmglobal",
+   "company": "한미글로벌",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "hyosung",
+   "company": "효성그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "효성그룹"
+  },
+  {
+   "slug": "hyundai-rotem",
+   "company": "현대로템",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "hyundai-wia",
+   "company": "현대위아",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "hankooktire",
+   "company": "한국타이어앤테크놀로지",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "한국앤컴퍼니그룹"
+  },
+  {
+   "slug": "lselectric",
+   "company": "LS ELECTRIC",
+   "company_type": "대기업",
+   "industry": "반도체·전자",
+   "group": "LS그룹"
+  },
+  {
+   "slug": "lignex1",
+   "company": "LIG디펜스앤에어로스페이스",
+   "company_type": "대기업",
+   "industry": "반도체·전자",
+   "group": "LIG그룹"
+  },
+  {
+   "slug": "hlcompany",
+   "company": "HL그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "HL그룹"
+  },
+  {
+   "slug": "smpeople",
+   "company": "SM그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "SM그룹"
+  },
+  {
+   "slug": "toray",
+   "company": "도레이첨단소재",
+   "company_type": "외국계",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "tel",
+   "company": "도쿄일렉트론코리아",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "cosmecca-k",
+   "company": "코스메카코리아",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "slworld",
+   "company": "에스엘",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "hanil",
+   "company": "한일시멘트",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "한일그룹"
+  },
+  {
+   "slug": "kc-group",
+   "company": "케이씨텍",
+   "company_type": "중견기업",
+   "industry": "반도체·전자",
+   "group": "KC그룹"
+  },
+  {
+   "slug": "hanmi",
+   "company": "한미약품",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "한미그룹"
+  },
+  {
+   "slug": "hct",
+   "company": "에이치시티",
+   "company_type": "중견기업",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "slug": "coex",
+   "company": "코엑스",
+   "company_type": "중견기업",
+   "industry": "식품·유통·서비스"
+  },
+  {
+   "slug": "lhcs",
+   "company": "엘에이치주거복지정보",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  },
+  {
+   "slug": "gcmc",
+   "company": "김천의료원",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  },
+  {
+   "slug": "keco2026",
+   "company": "한국환경공단",
+   "company_type": "공공기관",
+   "industry": "에너지·공공"
+  },
+  {
+   "slug": "seohee",
+   "company": "서희건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "woomi",
+   "company": "우미건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선",
+   "group": "우미그룹"
+  },
+  {
+   "slug": "daebang",
+   "company": "대방건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선",
+   "group": "대방그룹"
+  },
+  {
+   "slug": "doosanenc",
+   "company": "두산건설",
+   "company_type": "중견기업",
+   "industry": "건설·플랜트·조선"
+  },
+  {
+   "slug": "hyundai-steel",
+   "company": "현대제철",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "mobis",
+   "company": "현대모비스",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "glovis",
+   "company": "현대글로비스",
+   "company_type": "대기업",
+   "industry": "물류·운수",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "gscaltex",
+   "company": "GS칼텍스",
+   "company_type": "대기업",
+   "industry": "에너지·공공",
+   "group": "GS그룹"
+  },
+  {
+   "slug": "gsenergy",
+   "company": "GS에너지",
+   "company_type": "대기업",
+   "industry": "에너지·공공",
+   "group": "GS그룹"
+  },
+  {
+   "slug": "gsretail",
+   "company": "GS리테일",
+   "company_type": "대기업",
+   "industry": "식품·유통·서비스",
+   "group": "GS그룹"
+  },
+  {
+   "slug": "kcc",
+   "company": "KCC",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "KCC그룹"
+  },
+  {
+   "slug": "kumhotire",
+   "company": "금호타이어",
+   "company_type": "대기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "celltrion",
+   "company": "셀트리온",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "셀트리온그룹"
+  },
+  {
+   "slug": "orion",
+   "company": "오리온",
+   "company_type": "대기업",
+   "industry": "식품·유통·서비스",
+   "group": "오리온그룹"
+  },
+  {
+   "slug": "seah",
+   "company": "세아베스틸·세아창원특수강",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "세아그룹"
+  },
+  {
+   "slug": "seahsteel",
+   "company": "세아제강",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "세아그룹"
+  },
+  {
+   "slug": "cosmax",
+   "company": "코스맥스",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "kolmar",
+   "company": "한국콜마",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "콜마그룹"
+  },
+  {
+   "slug": "daewoong",
+   "company": "대웅",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "대웅그룹"
+  },
+  {
+   "slug": "jeil",
+   "company": "제일약품",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "yuhan",
+   "company": "유한양행",
+   "company_type": "중견기업",
+   "industry": "제조·화학"
+  },
+  {
+   "slug": "maeil",
+   "company": "매일유업",
+   "company_type": "중견기업",
+   "industry": "식품·유통·서비스",
+   "group": "매일홀딩스"
+  },
+  {
+   "slug": "nexentire",
+   "company": "넥센타이어",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "넥센그룹"
+  },
+  {
+   "slug": "hyundai-transys",
+   "company": "현대트랜시스",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "현대자동차그룹"
+  },
+  {
+   "slug": "murata",
+   "company": "한국무라타전자",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "amkor",
+   "company": "앰코테크놀로지코리아",
+   "company_type": "외국계",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "hanamicron",
+   "company": "하나마이크론",
+   "company_type": "중견기업",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "psk",
+   "company": "피에스케이",
+   "company_type": "중견기업",
+   "industry": "반도체·전자"
+  },
+  {
+   "slug": "wonik",
+   "company": "원익그룹",
+   "company_type": "중견기업",
+   "industry": "반도체·전자",
+   "group": "원익그룹"
+  },
+  {
+   "slug": "eugene",
+   "company": "유진그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "유진그룹"
+  },
+  {
+   "slug": "koreazinc",
+   "company": "고려아연",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "영풍그룹"
+  },
+  {
+   "slug": "unid",
+   "company": "유니드",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "OCI그룹"
+  },
+  {
+   "slug": "taekwang",
+   "company": "태광그룹",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "group": "태광그룹"
+  },
+  {
+   "slug": "sebang",
+   "company": "세방그룹",
+   "company_type": "중견기업",
+   "industry": "물류·운수",
+   "group": "세방그룹"
+  },
+  {
+   "slug": "daedong",
+   "company": "대동",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "group": "대동그룹"
+  }
+ ],
+ "recruiter_candidates": [],
+ "sitemap_jobs": [
+  {
+   "key": "basf",
+   "company": "한국바스프",
+   "sitemap": "https://basf.jobs/sitemap.xml",
    "company_type": "외국계",
    "industry": "제조·화학"
   }
