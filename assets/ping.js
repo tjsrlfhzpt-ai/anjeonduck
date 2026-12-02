@@ -56,5 +56,17 @@
       if (!seen) send("view");
       var printed = false;
       window.addEventListener("afterprint", function () { if (!printed) { printed = true; send("print"); } });
+      // 양식·파일 내려받기(2026-11-30): 사이트 안 파일(assets/files/) 링크를 누르면 파일 경로로 한 번 센다(같은 탭·같은 파일은 한 번). 자료실 '인기순'용
+      document.addEventListener("click", function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null; if (!a) return;
+        try {
+          var u = new URL(a.getAttribute("href"), location.href); if (u.origin !== location.origin) return;
+          var fp = u.pathname.replace(/^\/+/, ""); if (!/^assets\/files\/[0-9A-Za-z_.\/-]{1,150}\.(xlsx|xlsm|xls|hwp|hwpx|pptx|ppt|pdf|docx|doc|zip)$/i.test(fp) || fp.indexOf("..") >= 0) return;
+          var DK = "safeplum.dl." + fp, done = false; try { done = !!sessionStorage.getItem(DK); sessionStorage.setItem(DK, "1"); } catch (e) {}
+          if (!done) fetch(cfg.getAttribute("data-url") + "/rest/v1/rpc/page_ping", { method: "POST", keepalive: true,
+            headers: { "Content-Type": "application/json", apikey: cfg.getAttribute("data-key"), Authorization: "Bearer " + cfg.getAttribute("data-key") },
+            body: JSON.stringify({ p_kind: "dl", p_path: fp, p_ref: "" }) }).catch(function () {});
+        } catch (e) {}
+      }, true);
     } catch (e) {}
   })();

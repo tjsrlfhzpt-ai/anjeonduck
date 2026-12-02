@@ -4,16 +4,21 @@
 -- 세지 않는 것: 방문자를 구분하는 값(IP·계정·기기 번호·쿠키). 같은 사람이 여러 번 열면 여러 번으로 센다.
 -- 브라우저(assets/ping.js)가 page_ping 을 부른다. 이 SQL 을 실행하기 전에는 요청이 조용히 실패하고 화면에는 영향이 없다.
 -- 운영 화면: 게시판 → 운영 관리 → 현황 아래 '화면별 이용(최근 7일)'. 운영자(is_admin)만 읽을 수 있다.
+-- 2026-11-30 추가: 양식·파일 내려받기 횟수(kind 'dl', 경로는 파일 주소). 파일별 합계만 public_file_downloads 로 누구나 읽는다
+--   (자료실 '인기순' 정렬용 — 날짜·유입·방문자 정보는 내보내지 않는다).
 
 create table if not exists public.page_hits (
   day date not null,
-  kind text not null check (kind in ('view', 'print')),
+  kind text not null check (kind in ('view', 'print', 'dl')),
   path text not null,
   ref text not null default '',
   hits integer not null default 0,
   primary key (day, kind, path, ref)
 );
 alter table public.page_hits enable row level security;
+-- 이미 만든 표의 종류 제한을 'dl' 포함으로 바꾼다(여러 번 실행해도 됨)
+alter table public.page_hits drop constraint if exists page_hits_kind_check;
+alter table public.page_hits add constraint page_hits_kind_check check (kind in ('view', 'print', 'dl'));
 revoke all on public.page_hits from anon, authenticated;
 
 -- 하루에 새로 생길 수 있는 (경로·유입) 조합 수 상한 — 주소를 바꿔 가며 표를 부풀리는 장난 방지.
@@ -30,8 +35,12 @@ language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date;
         n integer;
 begin
-  if p_kind is null or p_kind not in ('view', 'print') then return; end if;
+  if p_kind is null or p_kind not in ('view', 'print', 'dl') then return; end if;
   p_path := coalesce(p_path, ''); p_ref := lower(coalesce(p_ref, ''));
+  if p_kind = 'dl' then
+    p_ref := '';
+    if p_path !~ '^assets/files/' then return; end if;   -- 내려받기는 사이트 안 파일만
+  end if;
   if p_path !~ '^[0-9A-Za-z_./-]{0,160}$' or p_path like '%..%' then return; end if;
   if p_ref <> '' and p_ref !~ '^[0-9a-z.-]{3,80}$' then return; end if;
   update public.page_hits set hits = hits + 1 where day = d and kind = p_kind and path = p_path and ref = p_ref;
@@ -67,5 +76,16 @@ begin
                                                               from public.page_hits where day >= f group by day) x), '[]'::jsonb)
   );
 end $$;
-revoke execute on function public.admin_page_stats(integer) from public;
+revoke execute on function public.admin_page_stats(integer) from public, anon;   -- Supabase 는 새 함수에 anon 실행 권한을 따로 주므로 함께 회수(2026-11-30 실행 때 확인)
 grant execute on function public.admin_page_stats(integer) to authenticated;
+
+-- 파일별 내려받기 합계(최근 p_days 일, 최대 365) — 자료실 '인기순'. 파일 경로와 횟수만 돌려준다.
+create or replace function public.public_file_downloads(p_days integer default 90) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x.n desc), '[]'::jsonb) from (
+    select path, sum(hits)::integer as n from public.page_hits
+    where kind = 'dl' and day >= (now() at time zone 'Asia/Seoul')::date - greatest(1, least(coalesce(p_days, 90), 365)) + 1
+    group by path order by n desc limit 500) x;
+$$;
+revoke execute on function public.public_file_downloads(integer) from public;
+grant execute on function public.public_file_downloads(integer) to anon, authenticated;

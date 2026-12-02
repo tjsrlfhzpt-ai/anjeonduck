@@ -977,7 +977,7 @@ TOOL_DUCKS = {"first-job": "helmet", "precedents": "book", "msd-check": "fix", "
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
 WRITE_TOOLS = ["tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
-HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건을 고르고 일일·주간·월간 일지를 업종별 예시로 채워 작성합니다"),
+HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
                     ("accident", "alarm"), ("ppe-ledger", "goggles")]
 CALC_TOOLS = ["selection", "hpp", "machines", "penalty", "safety-cost", "edu-hours", "headcount", "cvd", "msd-check", "sling"]
@@ -1081,7 +1081,7 @@ def dock_html(rel, active):
 def _asset_ver():
     import hashlib
     h = hashlib.sha1()
-    for f in ("assets/style.css", "assets/docs.js", "assets/app.js", "assets/community.js", "assets/home-cal.js", "assets/ping.js", "assets/writer-bar.css", "assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"):
+    for f in ("assets/style.css", "assets/docs.js", "assets/ai.js", "assets/worklog.js", "assets/app.js", "assets/community.js", "assets/home-cal.js", "assets/ping.js", "assets/writer-bar.css", "assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"):
         h.update((ROOT / f).read_bytes())
     return h.hexdigest()[:8]
 
@@ -1312,7 +1312,7 @@ def csp_meta(site):
            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
            "style-src 'self' 'unsafe-inline'; "
            "font-src 'self' data:; "
-           f"img-src 'self' data: blob:{(' ' + sb) if sb else ''} https://i.ytimg.com; "
+           f"img-src 'self' data: blob:{(' ' + sb) if sb else ''} https://i.ytimg.com https://portal.kosha.or.kr; "  # 공단 자료실 썸네일(2026-11-30 CSP 도입 때 빠져 썸네일이 막혔던 것)
            f"connect-src 'self'{(' ' + sb + ' ' + wss) if sb else ''} https://generativelanguage.googleapis.com; "
            "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com blob:; "
            "media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'")
@@ -1456,7 +1456,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
     <p class="ft-op">{operator_html(site, rel_root)}</p>
     {job_info_html(site)}
     <p class="ft-disc">Disclaimer: SafePlum에서 제공하는 안전보건 정보 및 문서 양식은 현장 참고용이며, SafePlum의 고의 또는 중대한 과실이 없는 한 실제 적용 결과에 대한 법적 책임은 지지 않습니다.</p>
-    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''}{' · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button>' if path.startswith("tools/") and path != "tools/" else ""} · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
+    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''} · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button> · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
   </div>
 </footer>
 {dock_html(rel_root, active)}
@@ -2265,8 +2265,17 @@ def render_free_tool(t, hazards, site=None, penalties=None):
         assert "</body>" in src
         src = src.replace("</body>", note + "</body>", 1)
     _dl = dl_section("../../", tool=t["id"]) + more_tools("../../", t["id"])
+    _has_docs = re.search(r'<script[^>]+src="[^"]*assets/docs\.js', src)
+    if not _has_docs and "safetake." in src and "</body>" in src:   # 2026-12-02 작업허가서처럼 이 기기에 저장하면서 공통 모듈을 안 불러 백업 창을 못 열던 단독 작성기
+        src = src.replace("</body>", f'<script src="../../assets/docs.js?v={ASSET_VER}"></script>\n</body>', 1)
+        _has_docs = True
+    if _has_docs:   # 2026-12-02 단독 작성기에도 '작성 내용 백업' 창 입구(사이트 공통 푸터가 없어 백업 창을 열 곳이 없던 것)
+        _dl += ('<style>@media print{.spbk{display:none!important}}</style><p class="spbk no-print" style="max-width:960px;margin:16px auto 8px;padding:0 12px;font-size:12.5px;color:#6B788C;line-height:1.6">'
+                '이 작성기에 쓴 내용은 이 기기 브라우저에만 저장됩니다. 기기를 바꾸거나 기록을 지우기 전에 '
+                '<button type="button" data-mydata style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:#1F6FD1;text-decoration:underline;cursor:pointer">작성 내용 백업</button>'
+                '으로 파일을 받아 두세요.</p>')
     if _dl:   # 화면 높이에 맞춘 작성기(본문 스크롤 없음)는 입력 칸 영역 맨 아래로 옮겨 작성 화면을 줄이지 않는다
-        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
+        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt,.spbk"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
                 'var p=[].slice.call(document.querySelectorAll(".no-print")).filter(function(x){return /(auto|scroll)/.test(getComputedStyle(x).overflowY);})[0];'
                 'if(p)ss.forEach(function(s){s.style.margin="20px 0 8px";s.style.padding=s.classList.contains("spmt")?"16px 4px 4px":"0 4px";p.appendChild(s);});})();</script>')
         assert "</body>" in src
@@ -2369,6 +2378,7 @@ def fl_size(n):
 
 
 SP_CAT = "SafePlum 제작 양식"
+POP_MIN = 30   # 자료실 '인기순'을 보여 줄 최소 내려받기 합계(최근 90일) — 몇 건으로 순서가 뒤집히지 않게
 
 SEARCH_BODY = """
 <section class="phead"><div class="wrap">
@@ -2536,7 +2546,7 @@ def build_filelib(site, write):
     items = [x for x in lib.get("items", []) if (ROOT / x["file"]).exists()]
     # SafePlum이 만든 엑셀·PPT 양식(data/downloads.json)도 같은 목록에(맨 뒤) — 2026-11-10 '무료 양식 내려받기'와 합침
     sp = [{"id": "sp-" + d["id"], "title": d["title"], "cat": SP_CAT, "ext": d["ext"], "file": d["file"], "dl": d["dl"], "size": d["size"],
-           "source": "SafePlum 제작 — 자동 계산·예시 포함", "desc": d.get("desc", "") + (" 들어 있는 것: " + " · ".join(d["parts"]) if d.get("parts") else ""),
+           "source": "SafePlum 제작 — 자동 계산·예시 포함", "added": d.get("added", ""), "desc": d.get("desc", "") + (" 들어 있는 것: " + " · ".join(d["parts"]) if d.get("parts") else ""),
            "preview": d.get("preview")} for d in downloads()]
     # 순서(2026-11-10 운영자 요청): 자동 계산이 들어 있는 엑셀(pick) → 그 밖의 실무 파일 → SafePlum 제작 양식
     items = sorted([x for x in items if x.get("pick")], key=lambda x: x["pick"]) + [x for x in items if not x.get("pick")] + sp
@@ -2561,9 +2571,13 @@ def build_filelib(site, write):
                 f'<a class="fl-view" href="{e(rel + x["preview"])}" target="_blank" rel="noopener">미리보기</a>' if x.get("preview") else "")
         txt = " ".join([x["title"], x.get("desc", ""), x["cat"], x["_k"], x["source"], x["ext"]]).lower()
         auto = ' <span class="fl-auto">자동 계산</span>' if x.get("pick") else ""
-        rows.append(f'<tr data-k="{e(x["_k"])}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
+        added = x.get("added") if DATE_RE.match(str(x.get("added") or "")) else ""
+        if not added:
+            warn(f"파일 자료실: 올린 날(added) 없음 → 최신순에서 맨 뒤 ({x['id']})")
+        up = f" · 올린 날 {added.replace('-', '.')}" if added else ""
+        rows.append(f'<tr data-k="{e(x["_k"])}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
                     f'<td class="fl-kc"><span class="fl-k {x["_kc"]}">{e(x["_k"])}</span></td>'
-                    f'<td class="fl-t"><b>{e(x["title"])}{auto}</b>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}<p class="fl-src">출처: {e(x["source"])}</p></td>'
+                    f'<td class="fl-t"><b>{e(x["title"])}{auto}</b>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}<p class="fl-src">출처: {e(x["source"])}{up}</p></td>'
                     f'<td class="fl-cat">{e(x["cat"])}</td><td class="fl-sz">{fl_size(x["size"])}{big}</td>'
                     f'<td class="fl-get">{view}<a class="fl-dl" href="{e(href)}" download="{e(x["dl"])}">받기</a></td></tr>')
     kchips = '<button type="button" class="chip" data-fk="" aria-pressed="true">전체 <span class="n">' + str(len(items)) + '</span></button>' + "".join(
@@ -2581,7 +2595,7 @@ def build_filelib(site, write):
 <section class="wrap" style="margin-top:8px">{FL_CSS}
 <div class="fl-bar" role="search">
   <div class="chips" aria-label="파일 형식">{kchips}</div>
-  <div class="fl-row"><select id="flCat" aria-label="분류">{copts}</select><input id="flQ" type="search" placeholder="제목·내용으로 찾기 (예: 위험성평가, 시나리오, 건설)" aria-label="파일 찾기"></div>
+  <div class="fl-row"><select id="flCat" aria-label="분류">{copts}</select><select id="flSort" aria-label="정렬"><option value="">추천순</option><option value="new">최신순</option><option value="name">이름순</option></select><input id="flQ" type="search" placeholder="제목·내용으로 찾기 (예: 위험성평가, 시나리오, 건설)" aria-label="파일 찾기"></div>
 </div>
 <p class="fl-quick"><button type="button" class="chip" id="flAuto" aria-pressed="false">자동 계산만 <span class="n">{sum(1 for x in items if x.get("pick"))}</span></button></p>
 <p class="fl-cnt" id="flCnt" role="status">파일 {len(items)}개 · 모두 {fl_size(tot)}</p>
@@ -2593,13 +2607,17 @@ def build_filelib(site, write):
   <p><b>정리한 내용</b> — 올리기 전에 파일 속 개인 이름·연락처·현장명과 문서 작성자 정보를 지웠고, 회사 내부 자료·민간 업체 홍보물은 올리지 않았습니다. 공공기관 자료는 출처를 적었으며, 법령이 바뀌었을 수 있으니 근거 조문은 <a href="{rel}laws/">현행 법령</a>으로 다시 확인하세요.</p>
   <p class="src-line">저작권이나 개인정보 문제로 내려야 할 파일이 있으면 {contact_a}로 알려 주세요. 확인 후 바로 내립니다.</p>
 </div></section>
-<script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),a=false,k="",tot=cnt.textContent;
+<script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),so=document.getElementById("flSort"),a=false,k="",tot=cnt.textContent;
 var ch=[].slice.call(document.querySelectorAll("[data-fk]"));
-function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok)n++}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot}}
+var rs0=rs.slice(),pop=null;
+function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();rs.forEach(function(r){{b.appendChild(r)}})}}
+function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok){{n++;r.cells[0].textContent=n}}}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot;try{{var u=new URL(location.href);if(so.value)u.searchParams.set("s",so.value);else u.searchParams.delete("s");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){{}}}}
 ch.forEach(function(x){{x.addEventListener("click",function(){{k=x.dataset.fk;ch.forEach(function(y){{y.setAttribute("aria-pressed",y===x?"true":"false")}});run()}})}});
-q.addEventListener("input",run);c.addEventListener("change",run);
+q.addEventListener("input",run);c.addEventListener("change",run);so.addEventListener("change",function(){{order();run()}});
 au.addEventListener("click",function(){{a=!a;au.setAttribute("aria-pressed",a?"true":"false");run()}});
-try{{var u=new URLSearchParams(location.search);if(u.get("q"))q.value=u.get("q");if(u.get("c"))c.value=u.get("c");if(u.get("auto")==="1"){{a=true;au.setAttribute("aria-pressed","true")}}if(location.hash==="#safeplum")c.value={json.dumps(SP_CAT,ensure_ascii=False)};run()}}catch(e){{}}}})();</script>"""
+try{{var u=new URLSearchParams(location.search);if(u.get("q"))q.value=u.get("q");if(u.get("c"))c.value=u.get("c");if(u.get("auto")==="1"){{a=true;au.setAttribute("aria-pressed","true")}}if(location.hash==="#safeplum")c.value={json.dumps(SP_CAT,ensure_ascii=False)};if(u.get("s")==="new"||u.get("s")==="name"){{so.value=u.get("s");order()}}run()
+/* 인기순(2026-11-30): 최근 90일 내려받기 합계(supabase/pagestats.sql public_file_downloads). 받기가 충분히 쌓이기 전(합계 {POP_MIN}회 미만)에는 메뉴에 보이지 않는다 */
+var pg=document.querySelector('script[src*="assets/ping.js"]');if(pg&&window.fetch)fetch(pg.getAttribute("data-url")+"/rest/v1/rpc/public_file_downloads",{{method:"POST",headers:{{"Content-Type":"application/json",apikey:pg.getAttribute("data-key"),Authorization:"Bearer "+pg.getAttribute("data-key")}},body:JSON.stringify({{p_days:90}})}}).then(function(r){{return r.ok?r.json():null}}).then(function(d){{if(!Array.isArray(d))return;var m={{}},t=0;d.forEach(function(x){{if(x&&typeof x.path==="string"&&+x.n>0){{m[x.path]=+x.n;t+=+x.n}}}});if(t<{POP_MIN})return;pop=m;var o=document.createElement("option");o.value="pop";o.textContent="인기순(최근 90일 받기)";so.appendChild(o);if(u.get("s")==="pop"){{so.value="pop";order();run()}}}}).catch(function(){{}})}}catch(e){{}}}})();</script>"""
     write("resources/files/index.html", page(site, rel, "resources/files/", "양식·파일 자료실 (엑셀·한글·PPT·PDF)", body,
                                              desc=f"안전보건 양식·서식·매뉴얼·교안 파일 {len(items)}개 무료 내려받기 — 위험성평가표·TBM·작업계획서·교육계획 엑셀(자동 계산), 중대재해처벌법 따라하기 서식, 비상대응 시나리오, 안전보건관리규정·회의록 한글 양식.", active="resources/"))
 
@@ -3029,12 +3047,13 @@ def build(out, today):
     </section>"""
     # ---- 홈 '이어서 쓰기'(2026-11-23): 이 브라우저에서 최근 쓴 작성기(assets/docs.js 의 ADoc.recent). 기록이 없으면 칸이 안 보인다
     RECENT_BOX = """<section class="side-box rc-box" id="rcBox" hidden>
-      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>내 데이터 백업</a></div>
+      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>작성 내용 백업</a></div>
       <ul class="rc-list" id="rcList"></ul>
-      <p class="hint" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
+      <p class="hint" id="rcBk" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
       <script>(function(){var b=document.getElementById("rcBox"),l=document.getElementById("rcList");if(!b||!window.ADoc||!ADoc.recent)return;var a=ADoc.recent().slice(0,6);if(!a.length)return;
       function ago(t){var m=Math.round((Date.now()-t)/6e4);return m<1?"방금":m<60?m+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전";}
-      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;})();</script>
+      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;
+      var k=document.getElementById("rcBk"),bi=ADoc.backupInfo&&ADoc.backupInfo();if(k&&bi)k.textContent=!bi.at?"이 기기 브라우저에만 저장된 문서입니다. 아직 백업한 적이 없습니다 — 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.":"이 기기 브라우저에만 저장된 문서입니다. 마지막 백업: "+ADoc.backupWhen(bi.at)+(bi.changed?" · 그 뒤 고친 작성기 "+bi.changed+"개":"");})();</script>
     </section>"""
     # ---- 홈
     quick = "".join(f'<a class="qk" href="resources/?q={quote(k)}">{e(k)}</a>' for k in QUICK_KEYWORDS)
@@ -4411,7 +4430,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         _fs = (form_src.replace('<h1 id="fTitle"></h1>', f'<h1 id="fTitle">{e(f["title"])}</h1>', 1)
                .replace('<p id="fDesc"></p>', f'<p id="fDesc">{e(f.get("desc") or "")}</p>', 1)
                .replace('<span id="fCrumb"></span>', f'<span id="fCrumb">{e(f.get("short") or f["title"])}</span>', 1))
-        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
+        _wl = f'<script src="../../../assets/worklog.js?v={ASSET_VER}" defer></script>' if (f.get("family") or {}).get("name") == "worklog" else ""   # 업무일지: 이어 쓰기·주간/월간 집계·TBM 가져오기
+        body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + _wl + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
         _html = page(site, "../../../", f"tools/forms/{f['id']}/", f["title"], body, desc=f.get("desc"), active="tools/")
         if f.get("moved"):   # 2026-11-27: 전용 작성기가 생긴 예전 서식 — 저장값 때문에 화면은 남기되 검색에는 전용 작성기만(중복 문서 방지)
             _new = (site.get("base_url") or "").rstrip("/") + f"/tools/{f['id']}/"
