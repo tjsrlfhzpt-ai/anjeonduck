@@ -121,14 +121,14 @@
         // 2026-12-02 위험성평가→TBM 원스톱 작성기: 지금 문서와 저장 목록에서 같은 날짜 TBM
         var seen = {}, docs = [lget(P + "onestop.v1", null)].concat(lget(P + "onestop.list.v1", []) || []);
         docs.forEach(function (s) {
-          if (!s || typeof s !== "object" || seen[s.id] || !s.info || !s.tbm || !Array.isArray(s.rows)) return;
+          if (!s || typeof s !== "object" || s.ex || seen[s.id] || !s.info || !s.tbm || !Array.isArray(s.rows)) return;   // s.ex: 예시로 채운 문서는 가져오지 않음
           seen[s.id] = 1;
           if (S(s.tbm.date || s.info.date) !== date) return;
           var picked = s.rows.filter(function (r) { return r && r.tbm && S(r.hazard).trim(); });
           if (!picked.length) return;
           var n = (s.tbm.workers || []).filter(function (w) { return w && S(w.n).trim(); }).length;
           var label = S(s.info.work).trim() || "작업반";
-          out.push([S(s.tbm.time) || "작업 전", label + (n ? " " + n + "명" : ""), "TBM — " + picked.slice(0, 2).map(function (r) { return S(r.hazard).trim(); }).join(" / "), "TBM", S(s.tbm.leader || s.info.assessor).trim()]);
+          out.push(["작업 전", label + (n ? " " + n + "명" : ""), "TBM — " + picked.slice(0, 2).map(function (r) { return S(r.hazard).trim(); }).join(" / "), "TBM", S(s.tbm.leader || s.info.assessor).trim()]);
         });
         return out;
       }

@@ -362,12 +362,13 @@
   };
   var PPE_KW = [[/용접|용단|불티/, "용접용 보안면·가죽장갑"], [/소음|굉음/, "귀마개 또는 귀덮개"], [/분진|가루|먼지|미스트/, "방진마스크"], [/칼|발골|정형|절단기/, "베임 방지 장갑"], [/연삭|그라인더|예초/, "보안경 또는 보안면"]];
   var PERMIT = [
-    { t: ["질식"], re: /밀폐|맨홀|탱크|집수조|저장조|피트|정화조/, n: "밀폐공간 작업 허가", c: "산소·유해가스 농도 측정(적정공기: 산소 18% 이상 23.5% 미만, 황화수소 10ppm 미만 등) 및 기록", b: "안전보건규칙 제619조의2" },
+    { t: ["질식"], re: /밀폐|맨홀|탱크|집수조|저장조|피트|정화조/, n: "밀폐공간 작업 허가", c: "산소·유해가스 농도 측정(적정공기: 산소 18% 이상 23.5% 미만, 황화수소 10ppm 미만 등) 및 기록, 감시인 배치", b: "안전보건규칙 제619조·제619조의2" },
     { t: ["화재", "폭발"], re: /용접|용단|화기|불티|그라인더|토치/, n: "화기작업 허가", c: "가연물 제거·불티 비산 방지, 소화기 비치, 화재감시자 배치 대상 여부 확인", b: "안전보건규칙 제241조·제241조의2" },
     { t: ["감전"], re: /정전|차단기|분전|배전|활선|충전부|판넬|패널/, n: "정전작업(전원 차단·잠금·표지)", c: "전원 차단 후 잠금장치·꼬리표 부착, 검전기로 무전압 확인", b: "안전보건규칙 제319조" },
     { t: ["추락"], re: /고소|비계|사다리|지붕|작업대|2m|천장/, n: "고소작업 안전조치", c: "작업발판·안전난간·안전대 부착설비 상태 확인", b: "안전보건규칙 제42조" },
-    { t: [], re: /크레인|양중|인양|호이스트/, n: "양중(크레인) 작업계획 확인", c: "작업계획서·신호수 배치, 줄걸이 용구 상태 확인", b: "안전보건규칙 제38조" },
-    { t: [], re: /지게차|굴착기|굴삭기|차량계/, n: "차량계 하역운반기계 작업계획 확인", c: "작업계획서·유도자 배치, 운행 경로·제한속도 확인", b: "안전보건규칙 제38조" }
+    { t: [], re: /크레인|양중|인양|호이스트/, n: "양중(크레인) 작업 확인", c: "신호 방법·신호수 지정, 줄걸이 용구 상태 확인(중량물 취급이면 작업계획서)", b: "안전보건규칙 제40조·제38조" },
+    { t: [], re: /지게차|차량계 하역/, n: "차량계 하역운반기계 작업계획 확인", c: "작업계획서·유도자 배치, 운행 경로·제한속도 확인", b: "안전보건규칙 제38조" },
+    { t: [], re: /굴착기|굴삭기|포크레인|백호|차량계 건설/, n: "차량계 건설기계 작업계획 확인", c: "작업계획서·유도자 배치, 운행 경로·작업 반경 출입 통제 확인", b: "안전보건규칙 제38조" }
   ];
   var QA = {
     "추락": ["높은 곳에서 일할 때 안전대 고리는 어디에 걸어야 할까요?", "작업 위치보다 높은, 튼튼한 안전대 부착설비에 겁니다."],
@@ -393,12 +394,18 @@
   // 질문이 위험요인과 맞을 때만 재해형태별 질문을 쓰고, 아니면 그 요인의 대책으로 질문을 만든다
   var QA_CTX = { "추락": /높은|고소|비계|사다리|지붕|작업대|개구부|안전대|난간|2m/, "끼임": /기계|컨베이어|롤러|회전|설비|기어|체인|벨트|프레스|말림|협착/, "충돌": /지게차|차량|운반|통행|후진/,
     "질식": /밀폐|탱크|맨홀|가스|저장조|집수조|산소|피트/, "감전": /전기|전원|배선|분전|차단기|충전|누전|감전/, "화재": /용접|용단|불티|화기|인화|불꽃/, "폭발": /인화|가스|분진|폭발/,
-    "화학물질": /약품|시약|화학|산|염기|세제|MSDS|소독|농약/, "근골격계": /중량|무거|들기|운반|반복|자세/, "무너짐": /적재|흙막이|굴착|붕괴|무너/ };
+    "화학물질": /약품|시약|화학|산|염기|세제|MSDS|소독|농약/, "근골격계": /중량|무거|들기|운반|반복|자세/, "무너짐": /적재|흙막이|굴착|붕괴|무너/,
+    "낙하": /떨어|낙하|위에서|상부|적재|랙|인양|공구/ };
+  // 재해형태별 보호구·구호·점검 항목도 위험요인 글과 맞을 때만(예: 발골 라인에 '송기마스크'가 나오지 않게)
+  function fits(r) { var ctx = QA_CTX[r.type]; return !ctx || ctx.test(r.hazard + " " + r.measure + " " + r.task); }
   function qaFor(r) {
     var hay = r.hazard + " " + r.measure, ctx = QA_CTX[r.type];
     if (QA[r.type] && (!ctx || ctx.test(hay))) return QA[r.type];
+    return qaGen(r);
+  }
+  function qaGen(r) {
     var m = splitM(r.measure);
-    return m.length ? ["이 위험을 막으려면 오늘 무엇을 지켜야 할까요?", m.slice(0, 2).join(", ") + "."] : QA["기타"];
+    return m.length ? ["이 위험을 막으려면 오늘 무엇을 지켜야 할까요?", m.slice(0, 3).join(", ") + "."] : QA["기타"];
   }
   var CALL = { "추락": "안전대 체결", "끼임": "전원 차단", "절단·베임": "장갑 착용", "충돌": "통로 확인", "낙하": "안전모 착용", "비래": "보안경 착용", "전도": "바닥 정리",
     "무너짐": "대피로 확인", "감전": "검전 확인", "화재": "소화기 확인", "폭발": "점화원 제거", "화학물질": "보호구 착용", "질식": "산소 측정", "화상": "방열 장갑", "근골격계": "바른 자세", "한랭": "방한 착용", "이상온도": "물·그늘·휴식", "부상": "보호구 착용", "기타": "위험하면 멈춤" };
@@ -438,7 +445,7 @@
   function today() { return ymd(new Date()); }
   function blank() {
     return { v: 1, id: uid(), created: Date.now(), updated: 0,
-      info: { site: "", dept: "", work: "", place: "", date: today(), kind: "수시", grp: "", method: "m54", accept: 0, assessor: "", workers: "", rep: "", pre: false },
+      info: { site: "", dept: "", work: "", place: "", date: today(), kind: "수시", grp: "", method: "m54", accept: 0, assessor: "", workers: "", rep: "", pre: false, post: false },
       rows: [],
       tbm: { date: "", time: "08:00", leader: "", workers: [], ppeOff: [], ppeAdd: [], permOff: [], opinion: "", action: "" },
       script: { len: "std", tone: "std", call: "", ov: {} },
@@ -449,7 +456,7 @@
   function cleanRow(r) {
     r = r && typeof r === "object" ? r : {};
     var t = TYPES.indexOf(r.type) >= 0 ? r.type : "기타";
-    return { id: S(r.id, 30) || uid(), task: S(r.task, 200), type: t, cat: S(r.cat, 60), cause: S(r.cause, 120), hazard: S(r.hazard, 600), law: S(r.law, 300), now: S(r.now, 400),
+    return { id: /^[a-z0-9]{1,30}$/.test(r.id) ? r.id : uid(), rv: !!r.rv, tmp: S(r.tmp, 300), task: S(r.task, 200), type: t, cat: S(r.cat, 60), cause: S(r.cause, 120), hazard: S(r.hazard, 600), law: S(r.law, 300), now: S(r.now, 400),
       p: N(r.p, 0, 5, 0), c: N(r.c, 0, 5, 0), measure: S(r.measure, 800), mk: ["", "제거·대체", "공학적", "관리적", "보호구"].indexOf(r.mk) >= 0 ? r.mk : "",
       p2: N(r.p2, 0, 5, 0), c2: N(r.c2, 0, 5, 0), owner: S(r.owner, 60), due: S(r.due, 10), done: S(r.done, 10),
       st: ["", "예정", "진행 중", "완료"].indexOf(r.st) >= 0 ? r.st : "", note: S(r.note, 300), tbm: !!r.tbm };
@@ -461,7 +468,7 @@
     d.id = S(x.id, 30) || d.id; d.created = +x.created || d.created; d.updated = +x.updated || 0; d.mono = !!x.mono; d.ex = !!x.ex;
     ["site", "dept", "work", "place", "assessor", "workers", "rep", "grp"].forEach(function (k) { d.info[k] = S(i[k], 300); });
     d.info.date = S(i.date, 10) || d.info.date; d.info.kind = ["최초", "정기", "수시", "상시"].indexOf(i.kind) >= 0 ? i.kind : "수시";
-    d.info.method = METHODS[i.method] ? i.method : "m54"; d.info.accept = N(i.accept, 0, 25, 0); d.info.pre = !!i.pre;
+    d.info.method = METHODS[i.method] ? i.method : "m54"; d.info.accept = N(i.accept, 0, 25, 0); d.info.pre = !!i.pre; d.info.post = !!i.post;
     d.rows = (Array.isArray(x.rows) ? x.rows : []).slice(0, 60).map(cleanRow);
     d.tbm.date = S(t.date, 10); d.tbm.time = S(t.time, 5) || "08:00"; d.tbm.leader = S(t.leader, 60); d.tbm.opinion = S(t.opinion, 1500); d.tbm.action = S(t.action, 1500);
     d.tbm.workers = (Array.isArray(t.workers) ? t.workers : []).slice(0, 60).map(function (w) { w = w || {}; return { n: S(w.n, 40), o: S(w.o, 40), h: ["", "양호", "이상"].indexOf(w.h) >= 0 ? w.h : "" }; });
@@ -504,13 +511,15 @@
   function scoreTxt(s) { return s ? (ST.info.method === "lv3" ? lvl(s).name : String(s)) : "-"; }
   function bad(r) { var s = score(r); return s > 0 && !lvl(s).ok; }
   function after(r) { var s = score(r, true); return s || score(r); }
-  function badAfter(r) { var s = score(r, true); return s > 0 && !lvl(s).ok; }
+  function badAfter(r) { var s = score(r, true) || score(r); return s > 0 && !lvl(s).ok; }
+  function noAfter(r) { return bad(r) && !score(r, true); }
+  function pend(r) { return bad(r) && r.st !== "완료"; }
   function overdue(r) { return r.due && r.st !== "완료" && r.due < (ST.report.date || today()); }
   function splitM(m) { return String(m || "").split(/\s*[,，;\n]\s*|\s*\/\s*/).map(function (x) { return x.replace(/^(?:[-·•]|\d+[.)])\s*/, "").trim(); }).filter(function (x) { return x.length > 1; }); }
   function mkGuess(m) {
     m = String(m || "");
     if (/대체|폐지|자동화|원격 조작|무인화|설계 변경|공법 변경/.test(m)) return "제거·대체";
-    if (/덮개|방호|가드|인터록|연동|센서|광전자|누전차단기|국소배기|배기장치|환기장치|환기팬|송풍기|강제 환기|집진|흄후드|펜스|안전난간|난간|안전망|방책|비상정지|잠금장치|접지|칸막이|울타리|안전블록|스토퍼|경보장치|후방감지|반사경|체인|커버|작업발판|설치/.test(m)) return "공학적";
+    if (/덮개|방호|가드|인터록|연동|센서|광전자|누전차단기|국소배기|배기장치|환기장치|환기팬|송풍기|강제 환기|집진|흄후드|펜스|안전난간|난간|안전망|방책|비상정지|잠금장치|접지|칸막이|울타리|안전블록|스토퍼|경보장치|후방감지|반사경|체인|커버|작업발판|보호대|설치/.test(m)) return "공학적";
     if (/교육|절차|점검|확인|신호수|유도자|감시인|허가|표지|게시|측정|2인 1조|작업계획|금지|순회|휴식|정리|제거|청소|구분|표시|제한|소독|유지|이용|사용|배치|교대|조절|보관|관리|고정|닫기|세척|배수|라벨|짝|환기|통제|준수|중지|주의|줄이기|2인|신고|희석|서서히|보수|측면|방향/.test(m)) return "관리적";
     if (/착용|보호구|안전모|안전대|안전화|장갑|마스크|보안경|귀마개|호흡기|방열|절연/.test(m)) return "보호구";
     return "관리적";
@@ -520,9 +529,11 @@
   function allText() { return ST.rows.map(function (r) { return r.hazard + " " + r.measure + " " + r.task; }).join(" ") + " " + ST.info.work + " " + ST.info.place; }
   function ppeAuto() {
     var out = [], tx = allText();
-    sorted().forEach(function (r) { (PPE[r.type] || []).forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); }); });
+    sorted().forEach(function (r) { if (fits(r)) (PPE[r.type] || []).forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); }); });
     PPE_KW.forEach(function (k) { if (k[0].test(tx) && out.indexOf(k[1]) < 0) out.push(k[1]); });
     if (ST.rows.length && !out.some(function (p) { return /안전화/.test(p); })) out.push("안전화");
+    // 겹치는 것 정리: 더 구체적인 이름이 있으면 일반 이름을 뺀다
+    [["안전화", /.+안전화|안전화\(|작업복·안전화/], ["보안경", /보안경\(|보안경 또는/]].forEach(function (d) { if (out.some(function (p) { return p !== d[0] && d[1].test(p); })) out = out.filter(function (p) { return p !== d[0]; }); });
     return out;
   }
   function ppeList() { return ppeAuto().filter(function (p) { return ST.tbm.ppeOff.indexOf(p) < 0; }).concat(ST.tbm.ppeAdd.filter(function (p) { return ppeAuto().indexOf(p) < 0; })); }
@@ -551,6 +562,7 @@
     var scored = shuffle(cand).map(function (it) {
       var hay = it.risk + " " + it.measure, s = 0;
       toks.forEach(function (t) { if (hay.indexOf(t) >= 0) s += t.length >= 3 ? 3 : 2; });
+      if (s === 0 && (!grp || it.group === "공통")) return { it: it, s: -99 };
       if (grp && it.group === grp) s += 2.5;
       if (it.group === "공통") s += 0.3;
       if (it.level === "상") s += 0.6;
@@ -559,13 +571,25 @@
     }).sort(function (a, b) { return b.s - a.s; });
     var per = {}, out = [], hasCommon = 0;
     scored.forEach(function (x) {
-      if (out.length >= n) return;
+      if (out.length >= n || x.s < 0) return;
       var t = x.it.type; per[t] = per[t] || 0;
       if (per[t] >= 2) return;
       if (x.it.group === "공통" && hasCommon >= 2) return;
       per[t]++; if (x.it.group === "공통") hasCommon++; out.push(x.it);
     });
     return out;
+  }
+  // 관련 법령(참고): 재해형태 기본 조문이 위험요인과 맞을 때만 넣고, 몇 가지는 낱말로 더 맞는 조문을 고른다. 안 맞으면 비워 두고 사용자가 적는다
+  var LAW_KW = [
+    [/로봇/, KR + "제223조(운전 중 위험 방지)"],
+    [/랙|하적|적재물|쌓아|화물 적재/, KR + "제392조(하적단의 붕괴 등에 의한 위험방지)·제393조(화물의 적재)", ["무너짐", "낙하"]],
+    [/밀폐|맨홀|탱크 내부|집수조|저장조|정화조|피트/, KR + "제619조(밀폐공간 작업 프로그램의 수립·시행)·제619조의2(산소 및 유해가스 농도의 측정 및 기록 등)", ["질식"]]
+  ];
+  var LAW_CTX = { "화재": /용접|용단|불티|화기|인화|가연|토치/, "충돌": /지게차|차량|운반기계|구내운반|트럭|굴착기/, "무너짐": /굴착|흙막이|토사|지반/, "질식": /밀폐|맨홀|탱크|집수조|저장조|정화조|피트|산소/, "화학물질": /흡입|흄|증기|가스|분진|마스크|미스트/ };
+  function lawFor(t, hay) {
+    for (var i = 0; i < LAW_KW.length; i++) { var k = LAW_KW[i]; if (k[0].test(hay) && (!k[2] || k[2].indexOf(t) >= 0)) return k[1]; }
+    if (LAW_CTX[t] && !LAW_CTX[t].test(hay)) return "";
+    return (TYPE_MAP[t] || ["", "", ""])[2];
   }
   // 업종을 안 골랐을 때: 작업명 낱말이 가장 많이 맞는 업종을 고른다(맞는 낱말이 적으면 고르지 않음)
   function guessGroup(work) {
@@ -578,11 +602,11 @@
   function rowFrom(it, task, opt) {
     opt = opt || {};
     var m = M(), t = TYPES.indexOf(it.type) >= 0 ? it.type : "기타", tm = TYPE_MAP[t];
-    var r = cleanRow({ id: uid(), task: task || "", type: t, cat: tm[0], cause: tm[1], hazard: it.risk, law: tm[2], measure: it.measure, now: opt.now ? NOW[t] || "" : "" });
+    var r = cleanRow({ id: uid(), task: task || "", type: t, cat: tm[0], cause: tm[1], hazard: it.risk, law: lawFor(t, it.risk + " " + it.measure), measure: it.measure, now: opt.now ? NOW[t] || "" : "" });
     r.mk = mkGuess(r.measure);
     if (ST.info.method === "lv3") {
       r.p = it.level === "상" ? 3 : it.level === "중" ? 2 : 1; r.c = 1;
-      r.p2 = r.p >= 2 ? 1 : r.p; r.c2 = 1;
+      r.p2 = r.p >= 2 ? 1 : 0; r.c2 = r.p2 ? 1 : 0;
     } else {
       var lvP = it.level === "상" ? 4 : it.level === "중" ? 3 : 2, sv = SEV[t] || 2;
       if (ST.info.method === "m33") { lvP = it.level === "상" ? 3 : it.level === "중" ? 2 : 1; sv = sv >= 4 ? 3 : sv >= 3 ? 2 : 1; }
@@ -590,7 +614,7 @@
       r.c2 = r.mk === "제거·대체" ? Math.max(1, r.c - 1) : r.c;
       var ac = accept();
       r.p2 = Math.max(1, Math.min(r.p - 1, Math.floor(ac / r.c2)));
-      if (r.p2 < 1) r.p2 = 1;
+      if (lvl(sc(r.p, r.c)).ok) { r.p2 = 0; r.c2 = 0; }
     }
     if (bad(r)) { r.st = "예정"; r.due = opt.due || ""; r.owner = opt.owner || ""; }
     return r;
@@ -627,27 +651,30 @@
     // 3 작업 소개
     var tasks = []; ST.rows.forEach(function (r) { if (r.task && tasks.indexOf(r.task) < 0) tasks.push(r.task); });
     var w;
-    if (easy) w = "오늘 하는 일은 " + q(i.work || "오늘 작업") + "입니다." + (i.place ? "\n장소는 " + i.place + "입니다." : "") + (tasks.length > 1 ? "\n순서: " + tasks.slice(0, 5).join(" → ") + "." : "");
-    else w = (i.place ? "오늘 작업은 " + i.place + "에서 하는 " : "오늘 작업은 ") + q(i.work || "오늘 작업") + "입니다." + (tasks.length > 1 ? "\n작업 순서는 " + tasks.slice(0, 6).join(", ") + " 순서입니다." : "") + (short ? "" : "\n이 작업의 위험성평가 결과 중 오늘 꼭 알아야 할 위험을 함께 확인하겠습니다.");
+    if (easy) w = "오늘 하는 일은 " + q(i.work || "오늘 작업") + "입니다." + (i.place ? "\n장소는 " + i.place + "입니다." : "") + (tasks.length > 1 ? "\n하는 일: " + tasks.slice(0, 5).join(", ") + "." : "");
+    else w = (i.place ? "오늘 작업은 " + i.place + "에서 하는 " : "오늘 작업은 ") + q(i.work || "오늘 작업") + "입니다." + (tasks.length > 1 ? "\n세부 작업은 " + listKo(tasks.slice(0, 6)) + "입니다." : "") + (short ? "" : "\n이 작업의 위험성평가 결과 중 오늘 꼭 알아야 할 위험을 함께 확인하겠습니다.");
     add("work", "오늘 작업", w, 0);
     // 4 위험요인
     var tr = tbmRows();
     if (!tr.length) add("risk-none", "위험요인", easy ? "오늘 위험요인을 1단계에서 먼저 고르세요." : "(1단계 위험성평가에서 TBM에 전달할 위험요인을 고르면 여기에 대본이 만들어집니다.)", 0);
+    var usedQ = [];
     tr.slice(0, 8).forEach(function (r, n) {
-      var ms = splitM(r.measure); if (short) ms = ms.slice(0, 2);
-      var l = lvl(score(r)), qa = qaFor(r), t;
+      var ms = splitM(r.measure), more = 0; if (short) ms = ms.slice(0, 2); if (ms.length > 6) { more = ms.length - 6; ms = ms.slice(0, 6); }
+      var l = lvl(score(r)), qa = qaFor(r), t, pnd = pend(r);
+      if (usedQ.indexOf(qa[0]) >= 0) qa = qaGen(r); usedQ.push(qa[0]);
+      var tmpL = pnd && r.tmp ? (easy ? "\n대책이 끝나기 전까지 오늘은: " + r.tmp + "." : "\n개선 대책은 아직 끝나지 않았습니다" + (r.due ? "(완료 예정 " + md(r.due) + ")" : "") + ". 끝날 때까지 오늘은 " + josa(q(r.tmp), "을", "를") + " 반드시 지킵니다.") : "";
       if (easy) {
-        t = (n + 1) + "번 위험: " + r.hazard + "." + (ms.length ? "\n이렇게 하세요: " + ms.map(function (m) { return m + "."; }).join(" ") : "") + (short ? "" : "\n질문: " + qa[0] + "\n(답: " + qa[1] + ")");
+        t = (n + 1) + "번 위험: " + r.hazard + "." + (ms.length ? "\n이렇게 하세요: " + ms.map(function (m) { return m + "."; }).join(" ") : "") + tmpL + (short ? "" : "\n질문: " + qa[0] + "\n〔답: " + qa[1] + "〕");
       } else {
-        t = ORD[n] + " 위험은 " + q(r.hazard) + "입니다." + (score(r) ? " 위험성은 " + ro(q(l.name)) + (l.ok ? ", 관리 가능한 수준이지만 방심하면 안 됩니다." : ", 그대로 두면 허용할 수 없는 수준이라 대책을 반드시 지키고 작업합니다.") : "") +
-          (ms.length ? "\n대책은 " + (ms.length === 1 ? "다음과 같습니다. " + ms[0] + "." : (["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"][ms.length] || ms.length) + " 가지입니다. " + ms.map(function (m, j) { return ["하나", "둘", "셋", "넷", "다섯", "여섯"][j] + ", " + m + "."; }).join(" ")) : "") +
-          (short ? "" : "\n질문하겠습니다. " + qa[0] + "\n(답: " + qa[1] + ")");
+        t = ORD[n] + " 위험은 " + q(r.hazard) + "입니다." + (score(r) ? " 위험성은 " + ro(q(l.name)) + (l.ok ? ", 관리 가능한 수준이지만 방심하면 안 됩니다." : ", 그대로 두면 허용할 수 없는 수준입니다.") : "") +
+          (ms.length ? "\n대책은 " + (ms.length === 1 ? "다음과 같습니다. " + ms[0] + "." : (["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"][ms.length] || ms.length) + " 가지입니다. " + ms.map(function (m, j) { return ["하나", "둘", "셋", "넷", "다섯", "여섯"][j] + ", " + m + "."; }).join(" ") + (more ? " 나머지 " + more + "가지는 일지에서 확인해 주십시오." : "")) : "") + tmpL +
+          (short ? "" : "\n질문하겠습니다. " + qa[0] + "\n〔답: " + qa[1] + "〕");
       }
       add("risk-" + r.id, (n + 1) + ". " + r.hazard.slice(0, 22) + (r.hazard.length > 22 ? "…" : ""), t, short ? 3 : 10);
     });
     // 5 보호구·작업허가
     var pp = ppeList(), pm = permList();
-    var p = pp.length ? (easy ? "보호구를 확인합니다: " + pp.join(", ") + ".\n옆 사람 보호구를 서로 봐 주세요." : "다음은 보호구 확인입니다. 오늘 필요한 보호구는 " + listKo(pp) + "입니다.\n옆 사람과 서로 착용 상태를 확인해 주십시오. 턱끈, 체결 상태, 찢어지거나 망가진 곳이 없는지 봅니다.") : "";
+    var p = pp.length ? (easy ? "보호구를 확인합니다: " + pp.join(", ") + ".\n옆 사람 보호구를 서로 봐 주세요." : "다음은 보호구 확인입니다. 오늘 필요한 보호구는 " + listKo(pp) + "입니다.\n옆 사람과 서로 착용 상태를 확인해 주십시오. " + (pp.some(function (x) { return /안전모/.test(x); }) ? "안전모 턱끈, " : "") + (pp.some(function (x) { return /안전대/.test(x); }) ? "안전대 체결 상태, " : "") + "찢어지거나 망가진 곳이 없는지 봅니다.") : "";
     if (pm.length) p += (p ? "\n" : "") + (easy ? "허가가 필요한 작업: " + pm.map(function (x) { return x.n; }).join(", ") + ". 허가 전에는 시작하지 않습니다." : "오늘 작업에는 " + josa(listKo(pm.map(function (x) { return x.n; })), "이", "가") + " 필요합니다. 확인이 끝나기 전에는 작업을 시작하지 않습니다.");
     if (p) add("ppe", "보호구·작업허가 확인", p, 30);
     // 6 작업중지·질의
@@ -656,7 +683,7 @@
     add("stop", "작업중지 권리·질의", s, short ? 10 : 25);
     // 7 마무리 구호
     var calls = [];
-    tr.forEach(function (r) { var c = CALL[r.type]; if (c && calls.indexOf(c) < 0) calls.push(c); });
+    tr.forEach(function (r) { var c = fits(r) ? CALL[r.type] : ""; if (c && calls.indexOf(c) < 0) calls.push(c); });
     calls = calls.slice(0, 3);
     var cl = ST.script.call || "오늘도 무사고";
     var e = easy ? "다 같이 따라 하세요.\n" + calls.map(function (c) { return q(c + ", 좋아!"); }).join("\n") + (calls.length ? "\n" : "") + q(cl + ", 좋아! 좋아! 좋아!") + "\n오늘도 안전하게 일합시다. 끝." :
@@ -665,11 +692,11 @@
     out.forEach(function (x) {
       var ov = ST.script.ov[x.k];
       x.auto = x.text; x.ov = typeof ov === "string"; if (x.ov) x.text = ov;
-      x.sec = Math.round(x.text.replace(/\(답:[^)]*\)/g, "").replace(/\s/g, "").length / (easy ? 4 : 5)) + x.extra;
+      x.sec = Math.round(x.text.replace(/〔답:[^〕]*〕/g, "").replace(/\s/g, "").length / (easy ? 4 : 5)) + x.extra;
     });
     return out;
   }
-  function normS(t) { return String(t || "").replace(/\(답: ([^)]*)\)/g, "답: $1").replace(/\s/g, ""); }
+  function normS(t) { return String(t || "").replace(/〔답: ([^〕]*)〕/g, "답: $1").replace(/\s/g, ""); }
   function fmtSec(s) { var m = Math.floor(s / 60), r = s % 60; return (m ? m + "분 " : "") + (r ? r + "초" : (m ? "" : "0초")); }
 
   // ---------- 체크리스트
@@ -698,7 +725,7 @@
     permList().forEach(function (p) { add("작업 전", "p-" + hash(p.n), p.n + ": " + p.c, "작업허가"); });
     var types = [];
     sorted().forEach(function (r, n) {
-      if (TYPE_CK[r.type] && types.indexOf(r.type) < 0) { types.push(r.type); add("작업 전", "t-" + hash(r.type), TYPE_CK[r.type], r.type); }
+      if (TYPE_CK[r.type] && types.indexOf(r.type) < 0 && fits(r)) { types.push(r.type); add("작업 전", "t-" + hash(r.type), TYPE_CK[r.type], r.type); }
       splitM(r.measure).forEach(function (m) { add("대책 이행", "m-" + hash(m), m, (r.hazard || "").slice(0, 26) + ((r.hazard || "").length > 26 ? "…" : "")); });
     });
     COMMON.slice(6).forEach(function (c) { add(c[0], c[1], c[2], "공통"); });
@@ -719,7 +746,8 @@
     function add(lv, msg, step, act) { w.push({ lv: lv, msg: msg, step: step, act: act || "" }); }
     if (!i.work.trim()) add("err", "작업명이 비어 있습니다.", 0, "info");
     if (!rows.length) add("err", "위험요인이 없습니다 — '위험요인 자동 찾기'나 '목록에서 추가'로 넣으세요.", 0, "find");
-    var unscored = rows.filter(function (r) { return !score(r); }).length;
+    var unscored = rows.filter(function (r) { return !score(r); }).length, unrv = rows.filter(function (r) { return score(r) && !r.rv; }).length;
+    if (unrv) add("err", "자동으로 넣은 위험성(가능성·중대성) 예시값을 아직 현장에서 확인하지 않은 요인 " + unrv + "건 — 다시 고르거나 요인마다 '현장 확인함'을 체크하세요.", 0);
     if (unscored) add("err", "위험성을 정하지 않은 요인 " + unscored + "건 — 가능성·중대성을 고르세요.", 0);
     var noM = rows.filter(function (r) { return bad(r) && !r.measure.trim(); }).length;
     if (noM) add("err", "허용 불가 위험인데 감소대책이 없는 요인 " + noM + "건 (규칙 제37조제1항제3호).", 0);
@@ -729,6 +757,8 @@
     if (noAfter) add("warn", "허용 불가 요인 중 '개선 후 위험성'을 정하지 않은 요인 " + noAfter + "건.", 0);
     var ppeOnly = rows.filter(function (r) { return bad(r) && r.mk === "보호구"; }).length;
     if (ppeOnly) add("warn", "허용 불가 위험의 대책이 보호구뿐인 요인 " + ppeOnly + "건 — 지침은 제거·대체 → 공학적 → 관리적 → 보호구 순서로 대책을 세우도록 합니다.", 0);
+    var tmpNo = rows.filter(function (r) { return pend(r) && r.tbm && !r.tmp.trim(); }).length;
+    if (tmpNo) add("warn", "대책이 끝나지 않은 허용 불가 요인을 오늘 TBM에 전달하면서 잠정 조치가 없는 요인 " + tmpNo + "건 — 대책 완료 전까지 지킬 임시 조치를 적으세요(지침 제12조제4항).", 0);
     var noOwn = rows.filter(function (r) { return bad(r) && (!r.owner.trim() || !r.due); }).length;
     if (noOwn) add("warn", "허용 불가 요인 중 담당자 또는 개선 예정일이 빈 요인 " + noOwn + "건.", 0);
     var od = rows.filter(overdue).length;
@@ -802,7 +832,8 @@
     }).join("");
   }
   function go(n) {
-    STEP = Math.max(0, Math.min(4, n)); renderSteps(); renderLeft(); renderDocs();
+    STEP = Math.max(0, Math.min(4, n));
+    if (STEP === 4 && !ST.report.date && !isBlank(ST)) { ST.report.date = today(); touch(); } renderSteps(); renderLeft(); renderDocs();
     $("fp").scrollTop = 0; if (window.innerWidth < 1024) window.scrollTo(0, 0);
     var b = document.querySelector('.os-step[aria-current="step"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -826,17 +857,18 @@
   var OPEN = {};
   function rowCard(r, n) {
     var s = score(r), b = bad(r);
-    return '<details class="rcard' + (s ? "" : " bad") + '" data-card="' + r.id + '"' + (OPEN[r.id] ? " open" : "") + '><summary><span class="no">' + (n + 1) + '</span><span class="hz">' + esc(r.hazard || "(위험요인을 적으세요)") + '</span>' + (r.tbm ? '<span class="tb">TBM</span>' : "") + '<span data-res="' + r.id + 's">' + lvBadge(s) + "</span></summary>" +
+    return '<details class="rcard' + (s ? "" : " bad") + '" data-card="' + r.id + '"' + (OPEN[r.id] ? " open" : "") + '><summary><span class="no">' + (n + 1) + '</span><span class="hz">' + esc(r.hazard || "(위험요인을 적으세요)") + '</span>' + (r.tbm ? '<span class="tb">TBM</span>' : "") + (!r.rv && score(r) ? '<span class="tb" style="color:#B42318;border-color:#FCA5A5">미확인</span>' : "") + '<span data-res="' + r.id + 's">' + lvBadge(s) + "</span></summary>" +
       '<div class="rb"><div class="grid2">' +
       '<label class="fld"><span>세부 작업</span><input data-r="' + r.id + '" data-f="task" value="' + esc(r.task) + '" placeholder="예: 원료 투입"></label>' +
       '<label class="fld"><span>재해 형태</span><select data-r="' + r.id + '" data-f="type">' + TYPES.map(function (t) { return '<option' + (t === r.type ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></label>" +
       '<label class="fld w3"><span>유해·위험요인</span><textarea data-r="' + r.id + '" data-f="hazard" rows="2" placeholder="무엇 때문에 어떤 사고가 날 수 있는지">' + esc(r.hazard) + "</textarea></label>" +
       '<label class="fld w3"><span>현재 안전조치</span><input data-r="' + r.id + '" data-f="now" value="' + esc(r.now) + '" placeholder="지금 하고 있는 조치(없으면 비움)"></label></div>' +
-      '<p class="hint" style="margin:8px 0 2px"><b>개선 전 위험성</b></p>' + pcSel(r, false) +
+      '<p class="hint" style="margin:8px 0 2px;display:flex;gap:8px;align-items:center"><b>개선 전 위험성</b><span style="flex:1"></span><label class="chk" style="font-size:12px' + (r.rv ? "" : ";color:#B42318;font-weight:700") + '"><input type="checkbox" data-r="' + r.id + '" data-f="rv"' + (r.rv ? " checked" : "") + '> 현장 확인함</label></p>' + pcSel(r, false) +
       '<div class="grid2" style="margin-top:8px"><label class="fld w3"><span>감소대책 <small style="font-weight:400;color:#64748B">(쉼표로 나누면 체크리스트·대본에 한 줄씩)</small></span><textarea data-r="' + r.id + '" data-f="measure" rows="2">' + esc(r.measure) + "</textarea></label>" +
       '<label class="fld"><span>대책 구분</span><select data-r="' + r.id + '" data-f="mk">' + [["", "-"], ["제거·대체", "제거·대체"], ["공학적", "공학적 대책"], ["관리적", "관리적 대책"], ["보호구", "보호구"]].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === r.mk ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></label>" +
       '<label class="fld"><span>진행 상태</span><select data-r="' + r.id + '" data-f="st">' + ["", "예정", "진행 중", "완료"].map(function (x) { return '<option value="' + x + '"' + (x === r.st ? " selected" : "") + ">" + (x || "-") + "</option>"; }).join("") + "</select></label></div>" +
       '<p class="hint" style="margin:8px 0 2px"><b>개선 후 위험성</b> (대책을 이행했을 때 예상)</p>' + pcSel(r, true) +
+      (bad(r) ? '<label class="fld" style="margin-top:8px"><span>잠정 조치 <small style="font-weight:400;color:#64748B">(대책 완료 전까지 오늘 지킬 것 — TBM 대본에 들어감)</small></span><input data-r="' + r.id + '" data-f="tmp" value="' + esc(r.tmp) + '" placeholder="예: 구역 출입 통제, 관리감독자 입회 하에 작업"></label>' : "") +
       '<div class="grid3" style="margin-top:8px"><label class="fld"><span>담당자</span><input data-r="' + r.id + '" data-f="owner" value="' + esc(r.owner) + '"></label>' +
       '<label class="fld"><span>개선 예정일</span><input type="date" data-r="' + r.id + '" data-f="due" value="' + esc(r.due) + '"></label>' +
       '<label class="fld"><span>완료일</span><input type="date" data-r="' + r.id + '" data-f="done" value="' + esc(r.done) + '"></label></div>' +
@@ -857,7 +889,7 @@
       fld("평가일", "info.date", i.date, { type: "date" }) + fld("평가 구분", "info.kind", i.kind, { sel: [["최초", "최초평가"], ["정기", "정기평가"], ["수시", "수시평가"], ["상시", "상시평가"]] }) +
       fld("평가 담당자(실시자)", "info.assessor", i.assessor, { ph: "예: 관리감독자 김태호" }) + fld("근로자대표(참여 시)", "info.rep", i.rep, { ph: "요구가 있을 때 참여" }) +
       fld("참여 근로자", "info.workers", i.workers, { w: "w3", ph: "예: 이준영(작업자), 박성민(조장) — 순회점검·면담 등으로 참여" }) +
-      '</div><label class="chk" style="margin-top:8px"><input type="checkbox" data-k="info.pre"' + (i.pre ? " checked" : "") + '> 실시 전에 평가 일정을 근로자에게 알렸음</label></div>';
+      '</div><label class="chk" style="margin-top:8px"><input type="checkbox" data-k="info.pre"' + (i.pre ? " checked" : "") + '> 실시 전에 평가 일정을 근로자에게 알렸음</label><label class="chk" style="margin-top:6px"><input type="checkbox" data-k="info.post"' + (i.post ? " checked" : "") + '> 평가 결과 전체(요인·결정 결과·개선대책·이행 결과)를 교육·게시 등으로 공유함</label></div>';
     h += '<div class="card"><h2>평가 기준</h2><div class="grid2">' + fld("평가 기법", "info.method", i.method, { sel: Object.keys(METHODS).map(function (k) { return [k, METHODS[k].name]; }) }) +
       (i.method === "lv3" ? '<div class="fld"><span>허용 기준</span><p class="hint" style="margin:8px 0 0">\'하\'만 허용</p></div>' : fld("허용 가능(이하)", "info.accept", accept(), { type: "number" })) + "</div>" +
       '<p class="hint" style="margin-top:8px">' + m.cuts.map(function (c, n) { return '<span class="lv lv-' + c[3] + '">' + c[1] + bandTxt(m, n) + "</span> " + esc(c[2]); }).join(" · ") + ". 사업장 실시규정의 기준이 다르면 기법과 허용 기준을 맞춰 고치세요.</p></div>";
@@ -954,8 +986,8 @@
       var cell = function (f, cls) { return '<td class="' + (cls || "l") + '">' + ed("r." + r.id + "." + f, r[f], "") + "</td>"; };
       return "<tr><td class=\"c\">" + (n + 1) + "</td>" + cell("task") + cell("cat", "c") + cell("cause") + cell("hazard") + cell("law") + cell("now") +
         (lv3 ? lvCell2(score(r)) : '<td class="c">' + (r.p || "") + '</td><td class="c">' + (r.c || "") + "</td>" + lvCell2(score(r))) +
-        '<td class="l">' + ed("r." + r.id + ".measure", r.measure, "") + (r.mk ? '<div class="muted" style="font-size:7.4pt">[' + esc(r.mk) + "]</div>" : "") + "</td>" + lvCell2(score(r, true)) +
-        '<td class="c">' + esc(md(r.due)) + '</td><td class="c">' + esc(md(r.done)) + "</td>" + cell("owner", "c") + '<td class="l">' + (r.st ? '<div style="font-size:7.6pt">' + esc(r.st) + "</div>" : "") + ed("r." + r.id + ".note", r.note, "") + "</td></tr>";
+        '<td class="l">' + ed("r." + r.id + ".measure", r.measure, "") + (r.mk ? '<div class="muted" style="font-size:7.4pt">[' + esc(r.mk) + "]</div>" : "") + (r.tmp && r.st !== "완료" && bad(r) ? '<div style="font-size:7.6pt">잠정 조치: ' + esc(r.tmp) + "</div>" : "") + "</td>" + lvCell2(score(r, true)) +
+        '<td class="c">' + esc(md(r.due)) + '</td><td class="c">' + esc(md(r.done)) + "</td>" + cell("owner", "c") + '<td class="l">' + (r.st ? '<div style="font-size:7.6pt">' + esc(r.st) + "</div>" : "") + (!r.rv && score(r) ? '<div class="bad" style="font-size:7.2pt">위험성 미확인</div>' : "") + ed("r." + r.id + ".note", r.note, "") + "</td></tr>";
     }).join("");
     if (!ST.rows.length) body = '<tr><td colspan="16" class="c" style="height:40mm;color:#888">위험요인을 넣으면 여기에 표가 만들어집니다.</td></tr>';
     h += '<table class="t sm"><colgroup>' + cols + "</colgroup><thead>" + hd + "</thead><tbody>" + body + "</tbody></table>";
@@ -971,7 +1003,7 @@
       "<tr><th>참석 인원</th><td>" + (workersN() ? workersN() + "명" : "&nbsp;&nbsp;&nbsp;&nbsp;명") + "</td><th>연계 평가</th><td>" + esc(i.kind) + "평가 " + esc(kdate(i.date)) + "</td></tr></table>";
     h += "<h3>1. 오늘의 위험요인과 안전대책 <small>위험성평가 결과에서 위험성이 높은 순서</small></h3>";
     h += '<table class="t"><colgroup><col style="width:6%"><col style="width:38%"><col style="width:11%"><col style="width:45%"></colgroup><tr><th>No</th><th>유해·위험요인</th><th>위험성</th><th>안전대책(오늘 지킬 것)</th></tr>' +
-      (tr.length ? tr.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + '</td><td class="l">' + esc(r.hazard) + "</td>" + lvCell2(score(r)) + '<td class="l">' + esc(r.measure) + "</td></tr>"; }).join("") : '<tr><td colspan="4" style="height:20mm"></td></tr>') + "</table>";
+      (tr.length ? tr.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + '</td><td class="l">' + esc(r.hazard) + "</td>" + lvCell2(score(r)) + '<td class="l">' + esc(r.measure) + (pend(r) && r.tmp ? '<div style="font-size:8.6pt"><b>대책 완료 전 잠정 조치:</b> ' + esc(r.tmp) + "</div>" : "") + "</td></tr>"; }).join("") : '<tr><td colspan="4" style="height:20mm"></td></tr>') + "</table>";
     h += "<h3>2. 보호구 · 작업허가 확인</h3><table class=\"t\"><colgroup><col style=\"width:14%\"><col style=\"width:86%\"></colgroup><tr><th>보호구</th><td><div class=\"chkl\">" + (pp.length ? pp.map(function (p) { return "<span>□ " + esc(p) + "</span>"; }).join("") : "") + "</div></td></tr>" +
       "<tr><th>작업허가·<br>사전 확인</th><td>" + (pm.length ? '<div class="chkl">' + pm.map(function (p) { return "<span>□ " + esc(p.n) + "</span>"; }).join("") + "</div>" : '<span class="muted">해당 없음</span>') + "</td></tr>" +
       "<tr><th>건강 상태</th><td><div class=\"chkl\"><span>□ 음주·숙취 없음</span><span>□ 수면 부족·피로 없음</span><span>□ 질병·복용 약 확인</span><span>□ 이상자 작업 배제·전환</span></div></td></tr></table>";
@@ -985,7 +1017,7 @@
     }
     h += "</table>";
     h += '<h3>4. 근로자 의견 · 질의 및 조치</h3><table class="t"><colgroup><col style="width:14%"><col style="width:86%"></colgroup><tr><th>의견·질의</th><td style="height:14mm">' + ed("tbm.opinion", t.opinion, "의견이 없으면 '없음'") + "</td></tr><tr><th>조치 결과</th><td style=\"height:14mm\">" + ed("tbm.action", t.action, "") + "</td></tr></table>";
-    var calls = []; tr.forEach(function (r) { var c = CALL[r.type]; if (c && calls.indexOf(c) < 0) calls.push(c); });
+    var calls = []; tr.forEach(function (r) { var c = fits(r) ? CALL[r.type] : ""; if (c && calls.indexOf(c) < 0) calls.push(c); });
     h += '<p class="note"><b>지적확인 구호</b>: ' + esc(calls.slice(0, 3).map(function (c) { return c + ", 좋아!"; }).concat([(ST.script.call || "오늘도 무사고") + ", 좋아! 좋아! 좋아!"]).join(" / ")) + "</p>";
     return '<div class="page">' + sheet(h) + "</div>";
   }
@@ -995,7 +1027,7 @@
     h += '<table class="t scr"><colgroup><col style="width:17%"><col style="width:9%"><col style="width:74%"></colgroup><tr><th>순서</th><th>시작<br>(소요)</th><th>진행 멘트</th></tr>';
     var acc = 0;
     ss.forEach(function (x, n) {
-      var body = esc(x.text).replace(/\(답: ([^)]*)\)/g, '<span class="q">답: $1</span>');
+      var body = esc(x.text).replace(/〔답: ([^〕]*)〕/g, '<span class="q">답: $1</span>');
       h += '<tr><td class="l"><b>' + (n + 1) + ". " + esc(x.t.replace(/^\d+\.\s*/, "")) + '</b></td><td class="c tm">' + Math.floor(acc / 60) + ":" + pad(acc % 60) + "<br><span class=\"muted\">(" + esc(fmtSec(x.sec)) + ")</span>" + '</td><td class="tx"><div class="ed" contenteditable="' + CE + '" data-b="script.' + esc(x.k) + '">' + body + "</div></td></tr>";
       acc += x.sec;
     });
@@ -1019,13 +1051,16 @@
     return '<div class="page">' + sheet(h) + "</div>";
   }
   function autoOpinion() {
-    var rows = ST.rows, b = rows.filter(bad), sa = rows.filter(badAfter), i = ST.info;
-    if (!rows.length) return "평가를 마치면 자동으로 채워집니다.";
+    var rows = ST.rows, b = rows.filter(bad), sa = rows.filter(badAfter), na = rows.filter(noAfter).length, i = ST.info, lv3 = i.method === "lv3";
+    if (!rows.length) return "";
     var s1 = rows.reduce(function (a, r) { return a + score(r); }, 0), s2 = rows.reduce(function (a, r) { return a + after(r); }, 0), red = s1 ? Math.round((1 - s2 / s1) * 100) : 0;
-    var top = sorted()[0];
+    var top = sorted()[0], unrv = rows.filter(function (r) { return !r.rv; }).length, pn = rows.filter(pend).length;
+    var eff = !b.length ? " 현재 조치를 유지하며 관리합니다." : na ? " 이 중 " + na + "건은 개선 후 위험성을 아직 정하지 않아 감소 효과를 산정하지 않았습니다." :
+      (lv3 ? " 감소대책을 이행하면 " : " 감소대책을 이행하면 위험성 점수 합계가 약 " + red + "% 줄어들고, ") + (sa.length ? "대책 후에도 " + sa.length + "건은 허용 불가로 남아 추가 대책 결정이 필요합니다." : "모든 요인이 허용 가능 수준으로 낮아질 것으로 예상합니다.");
     return q(i.work || "대상 작업") + "에 대해 유해·위험요인 " + rows.length + "건을 찾았고, 이 중 " + b.length + "건이 허용 불가 수준입니다." +
-      (top && score(top) ? " 가장 높은 위험은 " + q(top.hazard) + "(" + lvl(score(top)).name + ")입니다." : "") +
-      (b.length ? " 감소대책을 이행하면 위험성 점수 합계가 약 " + red + "% 줄어들 것으로 예상하며, " + (sa.length ? "대책 후에도 " + sa.length + "건은 허용 불가로 남아 추가 대책 결정이 필요합니다." : "모든 요인이 허용 가능 수준으로 낮아질 것으로 예상합니다.") : " 현재 조치를 유지하며 관리합니다.") +
+      (top && score(top) ? " 가장 높은 위험은 " + q(top.hazard) + "(" + lvl(score(top)).name + ")입니다." : "") + eff +
+      (pn ? " 개선 대책 " + pn + "건이 아직 완료되지 않았습니다" + (rows.some(function (r) { return pend(r) && r.tmp; }) ? "(완료 전까지 잠정 조치 시행)." : ".") : "") +
+      (unrv ? " 자동으로 넣은 위험성 예시값 " + unrv + "건은 현장 확인이 필요합니다." : "") +
       " 평가 결과는 TBM으로 작업자에게 공유" + (workersN() ? "했습니다(참석 " + workersN() + "명)." : "할 예정입니다.");
   }
   function autoReq() {
@@ -1048,31 +1083,49 @@
     // 6 의견
     var op = rp.opinion.trim(), rq = rp.req.trim();
     h += "<h3>2. 종합 의견 및 경영진 요청 사항</h3><table class=\"t\"><colgroup><col style=\"width:15%\"><col style=\"width:85%\"></colgroup><tr><th>종합 의견</th><td>" + ed("report.opinion", rp.opinion, autoOpinion(), "") + "</td></tr><tr><th>결정·지원 요청</th><td>" + ed("report.req", rp.req, autoReq(), "") + "</td></tr></table>";
-    // 2 결과 요약
+    // 3 결과 요약 — 개선 후 위험성을 정하지 않은 요인이 있으면 감소율·'허용 불가 0건'을 내세우지 않는다
+    var na = rows.filter(noAfter).length, unrv = rows.filter(function (r) { return !r.rv; }).length;
     var s1 = rows.reduce(function (a, r) { return a + score(r); }, 0), s2 = rows.reduce(function (a, r) { return a + after(r); }, 0), red = s1 ? Math.round((1 - s2 / s1) * 100) : 0;
+    var redTxt = !rows.length ? "-" : lv3 ? "<span class=\"muted\">단계법은 산정 안 함</span>" : na ? "<span class=\"bad\">산정 보류</span><br><small>개선 후 미평가 " + na + "건</small>" : "<b>" + red + "</b>% (" + s1 + "→" + s2 + "점)";
+    var doneB = b.filter(function (r) { return r.st === "완료"; }).length;
     h += "<h3>3. 평가 결과 요약</h3><table class=\"t kpi\"><colgroup><col><col><col><col><col></colgroup><tr><th>유해·위험요인</th><th>허용 불가(개선 전)</th><th>허용 불가(개선 후 예상)</th><th>위험성 감소(점수 합계)</th><th>개선 완료</th></tr>" +
-      "<tr><td><b>" + rows.length + "</b>건</td><td><b class=\"" + (b.length ? "bad" : "") + "\">" + b.length + "</b>건</td><td><b class=\"" + (sa.length ? "bad" : "good") + "\">" + sa.length + "</b>건</td><td>" + (s1 && !lv3 ? "<b>" + red + "</b>% (" + s1 + "→" + s2 + "점)" : (s1 ? "<b>" + red + "</b>%" : "-")) + "</td><td><b>" + b.filter(function (r) { return r.st === "완료"; }).length + "</b> / " + b.length + "건</td></tr></table>";
+      "<tr><td><b>" + rows.length + "</b>건" + (unrv ? "<br><small class=\"bad\">위험성 미확인 " + unrv + "건</small>" : "") + "</td><td><b class=\"" + (b.length ? "bad" : "") + "\">" + b.length + "</b>건</td><td>" + (na ? "<b class=\"bad\">" + sa.length + "</b>건<br><small class=\"bad\">개선 후 미평가 " + na + "건 포함</small>" : "<b class=\"" + (sa.length ? "bad" : "good") + "\">" + sa.length + "</b>건") + "</td><td>" + redTxt + "</td><td><b>" + doneB + "</b> / " + b.length + "건" + (rows.filter(overdue).length ? "<br><small class=\"bad\">기한 경과 " + rows.filter(overdue).length + "건</small>" : "") + "</td></tr></table>";
     h += '<table class="t"><colgroup><col style="width:20%">' + m.cuts.map(function () { return "<col>"; }).join("") + "</colgroup><tr><th>위험성 수준</th>" + m.cuts.map(function (c) { return '<th class="L' + c[3] + '">' + esc(c[1]) + "</th>"; }).join("") + "</tr>" +
       ["개선 전", "개선 후(예상)"].map(function (lab, k) { return "<tr><th>" + lab + "</th>" + m.cuts.map(function (c) { var n = rows.filter(function (r) { var s = k ? after(r) : score(r); return s && lvl(s).name === c[1]; }).length; return '<td class="c">' + (n || "-") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
     var mkc = {}; b.forEach(function (r) { var k = r.mk || "미분류"; mkc[k] = (mkc[k] || 0) + 1; });
-    if (b.length) h += '<p class="note">허용 불가 요인의 대책 구분: ' + ["제거·대체", "공학적", "관리적", "보호구", "미분류"].filter(function (k) { return mkc[k]; }).map(function (k) { return k + " " + mkc[k] + "건"; }).join(" · ") + "</p>";
-    // 3 중점 관리
+    if (b.length) h += '<p class="note">허용 불가 요인의 대책 구분: ' + ["제거·대체", "공학적", "관리적", "보호구", "미분류"].filter(function (k) { return mkc[k]; }).map(function (k) { return k + " " + mkc[k] + "건"; }).join(" · ") + (na ? " · 개선 후(예상)에서 미평가 요인은 개선 전 위험성으로 셈" : "") + "</p>";
+    // 4 중점 관리
     var allBad = sorted().filter(bad), top = allBad.slice(0, 6);
-    h += "<h3>4. 중점 관리 위험 및 개선 계획 <small>허용 불가 요인, 위험성 높은 순</small></h3><table class=\"t sm\"><colgroup><col style=\"width:4%\"><col style=\"width:27%\"><col style=\"width:10%\"><col style=\"width:29%\"><col style=\"width:10%\"><col style=\"width:8%\"><col style=\"width:12%\"></colgroup><tr><th>No</th><th>유해·위험요인</th><th>개선 전</th><th>감소대책</th><th>개선 후(예상)</th><th>담당</th><th>예정일·상태</th></tr>" +
-      (top.length ? top.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + '</td><td class="l">' + esc(r.hazard) + "</td>" + lvCell2(score(r)) + '<td class="l">' + esc(r.measure) + (r.mk ? ' <span class="muted">[' + esc(r.mk) + "]</span>" : "") + "</td>" + lvCell2(score(r, true)) + '<td class="c">' + esc(r.owner) + '</td><td class="c">' + esc(md(r.due)) + (r.st ? "<br>" + esc(r.st) : "") + (overdue(r) ? '<br><span class="bad flag">기한 경과</span>' : "") + "</td></tr>"; }).join("") : '<tr><td colspan="7" class="c muted">허용 불가 요인 없음 — 현재 조치 유지</td></tr>') + "</table>" + (allBad.length > top.length ? '<p class="note">외 ' + (allBad.length - top.length) + "건은 첨부 위험성평가표 참고</p>" : "");
-    // 4 공유·점검
+    h += "<h3>4. 중점 관리 위험 및 개선 계획 <small>허용 불가 요인, 위험성 높은 순</small></h3><table class=\"t sm\"><colgroup><col style=\"width:4%\"><col style=\"width:26%\"><col style=\"width:10%\"><col style=\"width:30%\"><col style=\"width:10%\"><col style=\"width:8%\"><col style=\"width:12%\"></colgroup><tr><th>No</th><th>유해·위험요인</th><th>개선 전</th><th>감소대책</th><th>개선 후</th><th>담당</th><th>일정·상태</th></tr>" +
+      (top.length ? top.map(function (r, n) {
+        var stc = r.st === "완료" ? "완료 " + esc(md(r.done)) : (r.due ? "예정 " + esc(md(r.due)) : "<span class=\"bad\">기한 없음</span>") + (r.st ? "<br>" + esc(r.st) : "") + (overdue(r) ? '<br><span class="bad flag">기한 경과</span>' : "");
+        return '<tr><td class="c">' + (n + 1) + '</td><td class="l">' + esc(r.hazard) + "</td>" + lvCell2(score(r)) + '<td class="l">' + esc(r.measure) + (r.mk ? ' <span class="muted">[' + esc(r.mk) + "]</span>" : "") + (r.st !== "완료" && r.tmp ? '<div class="muted">잠정 조치: ' + esc(r.tmp) + "</div>" : "") + "</td>" +
+          (score(r, true) ? lvCell2(score(r, true)) : '<td class="c bad">미평가</td>') + '<td class="c">' + esc(r.owner) + '</td><td class="c">' + stc + "</td></tr>";
+      }).join("") : '<tr><td colspan="7" class="c muted">' + (rows.length ? "허용 불가 요인 없음 — 현재 조치 유지" : "평가한 요인 없음") + "</td></tr>") + "</table>" + (allBad.length > top.length ? '<p class="note">외 ' + (allBad.length - top.length) + "건은 첨부 위험성평가표 참고</p>" : "");
+    // 5 공유·점검
     h += "<h3>5. 근로자 공유(TBM) 및 작업 전 점검 결과</h3><table class=\"t\"><colgroup><col style=\"width:15%\"><col style=\"width:35%\"><col style=\"width:15%\"><col style=\"width:35%\"></colgroup>" +
-      "<tr><th>TBM</th><td>" + esc(kdate(tbmDate())) + " " + esc(ST.tbm.time) + " · 진행 " + esc(leader()) + "<br>참석 " + workersN() + "명 · 전달 위험요인 " + tbmRows().length + "건</td><th>체크리스트</th><td>" + (ST.check.blank ? "현장 수기 점검(별지)" : cs.n + "항목 — 양호 " + cs.ok + " · 불량 " + cs.bad + (cs.none ? " · 미점검 " + cs.none : "")) + "</td></tr>" +
+      "<tr><th>TBM</th><td>" + esc(kdate(tbmDate())) + " " + esc(ST.tbm.time) + " · 진행 " + esc(leader()) + "<br>참석 " + workersN() + "명 · 전달 위험요인 " + tbmRows().length + " / " + rows.length + "건</td><th>체크리스트</th><td>" + (ST.check.blank ? "현장 수기 점검(별지)" : cs.n + "항목 — 양호 " + cs.ok + " · 불량 " + cs.bad + (cs.none ? " · 미점검 " + cs.none : "")) + "</td></tr>" +
       "<tr><th>근로자 의견</th><td>" + esc(ST.tbm.opinion || "없음") + "</td><th>조치</th><td>" + esc(ST.tbm.action || (ST.tbm.opinion ? "" : "-")) + "</td></tr></table>";
-    // 5 법적 이행
-    var chk = function (ok, t) { return '<td class="c ' + (ok ? "good" : "bad") + ' flag">' + (ok ? "충족" : "확인 필요") + "</td><td class=\"l\">" + t + "</td>"; };
-    var shareOK = workersN() > 0 && tbmRows().length > 0, recOK = !!(i.assessor.trim() && i.date && i.workers.trim());
-    h += "<div class=\"keep\"><h3>6. 법적 이행 자가 점검</h3><table class=\"t sm\"><colgroup><col style=\"width:30%\"><col style=\"width:11%\"><col style=\"width:59%\"></colgroup><tr><th>항목(근거)</th><th>상태</th><th>내용</th></tr>" +
-      "<tr><td>위험성평가 실시·감소대책 수립<br><span class=\"muted\">법 제36조제1항, 규칙 제37조제1항</span></td>" + chk(rows.length > 0 && !rows.some(function (r) { return !score(r); }) && !rows.some(function (r) { return bad(r) && !r.measure.trim(); }), "요인 " + rows.length + "건 파악, 허용 불가 " + b.length + "건 모두 감소대책 " + (rows.some(function (r) { return bad(r) && !r.measure.trim(); }) ? "일부 미수립" : "수립")) + "</tr>" +
-      "<tr><td>근로자 참여<br><span class=\"muted\">법 제36조제2항, 규칙 제37조의2</span></td>" + chk(!!i.workers.trim(), i.workers.trim() ? esc(i.workers) : "참여 근로자 기록 없음") + "</tr>" +
-      "<tr><td>근로자 공유(실시 전 일정·실시 후 결과)<br><span class=\"muted\">법 제36조제4항, 규칙 제37조의3</span></td>" + chk(shareOK && i.pre, (i.pre ? "실시 전 일정 공유함 · " : "실시 전 일정 공유 여부 미표시 · ") + (shareOK ? "실시 후 TBM으로 공유(" + workersN() + "명)" : "실시 후 공유 기록 없음")) + "</tr>" +
-      "<tr><td>결과 기록·3년 보존<br><span class=\"muted\">법 제36조제5항, 규칙 제37조의4</span></td>" + chk(recOK && shareOK, "실시 시기·담당자" + (i.assessor.trim() ? " ○" : " ×") + " / 참여 근로자" + (i.workers.trim() ? " ○" : " ×") + " / 공유 사항" + (shareOK ? " ○" : " ×") + " — 대책 수립 완료 다음 날부터 3년 보존(지침 제21조)") + "</tr>" +
-      '<tr><td>중대재해처벌법 시행령 제4조제3호<br><span class="muted">유해·위험요인 확인·개선 점검</span></td><td class="c flag">참고</td><td class="l">산안법 제36조에 따른 위험성평가 절차를 마련하고 그 절차에 따라 실시하여 결과를 보고받으면 반기 점검을 한 것으로 봅니다(같은 호 단서). 이 보고서가 결과 보고 기록이 됩니다.</td></tr></table></div>';
+    // 6 법적 이행 자가 점검 — 충족 / 진행 중 / 확인 필요
+    var chk = function (st, t) { var c = st === 2 ? "good" : st === 1 ? "" : "bad"; return '<td class="c ' + c + ' flag">' + (st === 2 ? "충족" : st === 1 ? "진행 중" : "확인 필요") + "</td><td class=\"l\">" + t + "</td>"; };
+    var unscored = rows.filter(function (r) { return !score(r); }).length, noMeas = rows.filter(function (r) { return bad(r) && !r.measure.trim(); }).length, pendN = rows.filter(pend).length, odN = rows.filter(overdue).length;
+    var s1st = !rows.length || unscored || noMeas || unrv ? 0 : (sa.length || na || pendN ? 1 : 2);
+    var s1t = !rows.length ? "평가한 요인 없음" : "요인 " + rows.length + "건 파악 · 허용 불가 " + b.length + "건" + (noMeas ? " · 감소대책 미수립 " + noMeas + "건" : " 모두 감소대책 수립") + (unscored ? " · 위험성 미결정 " + unscored + "건" : "") + (unrv ? " · 자동 예시값 미확인 " + unrv + "건" : "") +
+      (b.length ? " · 이행 완료 " + doneB + "/" + b.length + "건" + (odN ? "(기한 경과 " + odN + ")" : "") : "") + (sa.length || na ? " · 대책 후 허용 가능 여부 " + (na ? "미평가 " + na + "건" : "") + (sa.length && !na ? "허용 불가 " + sa.length + "건" : "") : "");
+    var tour = /순회/.test(i.workers), s2st = !i.workers.trim() ? 0 : tour ? 2 : 1;
+    var allShared = rows.length && rows.every(function (r) { return r.tbm; }), fullShare = allShared || i.post, sharedN = tbmRows().length;
+    var s3st = !i.pre || !workersN() && !i.post ? 0 : fullShare ? 2 : 1;
+    var s3t = (i.pre ? "실시 전 일정 공유함" : "실시 전 일정 공유 기록 없음") + " · 실시 후 " + (i.post ? "평가 결과 전체를 교육·게시 등으로 공유함" : "") + (workersN() ? (i.post ? ", " : "") + "TBM으로 " + sharedN + "/" + rows.length + "건 공유(" + workersN() + "명)" : (i.post ? "" : "공유 기록 없음")) + (!fullShare && workersN() ? " — 나머지 요인과 이행 결과는 교육·게시 등으로 따로 공유 필요" : "");
+    var recItems = [["실시 시기·담당자", !!(i.date && i.assessor.trim())], ["참여 근로자" + (i.rep ? "·근로자대표" : ""), !!i.workers.trim()], ["요인·결정 결과·개선대책·이행 결과", rows.length > 0 && !unscored && !noMeas && rows.filter(bad).every(function (r) { return r.st; })]];
+    var s4st = recItems.every(function (x) { return x[1]; }) ? 2 : 0;
+    var toCeo = /대표|경영책임자|사장|CEO|회장|이사장/.test(rp.to || "");
+    h += "<div class=\"keep\"><h3>6. 법적 이행 자가 점검</h3><table class=\"t sm\"><colgroup><col style=\"width:29%\"><col style=\"width:10%\"><col style=\"width:61%\"></colgroup><tr><th>항목(근거)</th><th>상태</th><th>내용</th></tr>" +
+      "<tr><td>위험성평가 실시, 감소대책 수립·이행<br><span class=\"muted\">법 제36조제1항, 규칙 제37조제1항</span></td>" + chk(s1st, esc(s1t)) + "</tr>" +
+      "<tr><td>근로자 참여<br><span class=\"muted\">법 제36조제2항·제3항, 규칙 제37조의2</span></td>" + chk(s2st, i.workers.trim() ? esc(i.workers) + (tour ? "" : " — 참여 방법(사업장 순회 점검이 원칙) 기록 필요") : "참여 근로자 기록 없음") + "</tr>" +
+      "<tr><td>근로자 공유(실시 전 일정, 실시 후 결과)<br><span class=\"muted\">법 제36조제4항, 규칙 제37조의3</span></td>" + chk(s3st, esc(s3t)) + "</tr>" +
+      "<tr><td>결과 기록·3년 보존<br><span class=\"muted\">법 제36조제5항, 규칙 제37조의4</span></td>" + chk(s4st, recItems.map(function (x) { return esc(x[0]) + (x[1] ? " ○" : " ×"); }).join(" / ") + " — 시기별 평가의 개선대책 수립을 완료한 다음 날부터 3년 보존(지침 제21조)") + "</tr>" +
+      '<tr><td>중대재해처벌법 시행령 제4조제3호<br><span class="muted">유해·위험요인 확인·개선 점검(반기 1회 이상)</span></td><td class="c flag">참고</td><td class="l">위험성평가 절차를 마련하고 그 절차에 따라 실시한 결과를 경영책임자가 보고받으면 유해·위험요인 확인·개선 점검을 한 것으로 봅니다(같은 호 단서). ' +
+      (toCeo ? "이 보고서는 그 결과 보고 기록의 하나로 쓸 수 있습니다(사업장 위험성평가 절차·실시규정이 따로 있어야 함)." : "보고 대상이 경영책임자가 아니면 이 보고만으로는 해당하지 않으니, 경영책임자 보고 기록을 따로 남기세요.") + "</td></tr></table></div>";
     h += '<p class="src">첨부: 위험성평가표, TBM 일지, TBM 진행 대본, 작업 전 안전점검 체크리스트</p>';
     return '<div class="page">' + sheet(h) + "</div>";
   }
@@ -1106,7 +1159,7 @@
     if (b.indexOf("r.") === 0) { var p = b.split("."), r = rowById(p[1]); if (r && /^(task|cat|cause|hazard|law|now|measure|owner|note)$/.test(p[2])) { r[p[2]] = v.slice(0, 800); if (p[2] === "measure" && !r._mkTouched) r.mk = mkGuess(r.measure); } }
     else if (b === "tbm.opinion" || b === "tbm.action") ST.tbm[b.split(".")[1]] = v.slice(0, 1500);
     else if (b === "report.opinion" || b === "report.req") ST.report[b.split(".")[1]] = v.slice(0, 3000);
-    else if (b.indexOf("script.") === 0) { var k = b.slice(7), sec = scriptSecs().filter(function (x) { return x.k === k; })[0], nv = v.replace(/\n?답: ([^\n]*)/g, function (m0, a) { return "\n(답: " + a + ")"; }).replace(/^\n/, ""); if (sec && normS(nv) === normS(sec.auto)) delete ST.script.ov[k]; else ST.script.ov[k] = nv.slice(0, 3000); }
+    else if (b.indexOf("script.") === 0) { var k = b.slice(7), sec = scriptSecs().filter(function (x) { return x.k === k; })[0], nv = v.replace(/\n?답: ([^\n]*)/g, function (m0, a) { return "\n〔답: " + a + "〕"; }).replace(/^\n/, ""); if (sec && normS(nv) === normS(sec.auto)) delete ST.script.ov[k]; else ST.script.ov[k] = nv.slice(0, 3000); }
     ST.updated = Date.now(); clearTimeout(saveT); saveT = setTimeout(save, 350);
     clearTimeout(rT); rT = setTimeout(function () { renderSteps(); }, 300);
   });
@@ -1139,8 +1192,9 @@
     if (t.dataset.r) {
       var r = rowById(t.dataset.r), f = t.dataset.f; if (!r) return;
       if (f === "tbm") r.tbm = t.checked;
+      else if (f === "rv") r.rv = t.checked;
       else if (/^(p|c|p2|c2)$/.test(f)) {
-        r[f] = N(t.value, 0, 5, 0);
+        r[f] = N(t.value, 0, 5, 0); r.rv = true;
         if (bad(r) && !r.st) r.st = "예정";
       }
       else if (f === "type") { var old2 = TYPE_MAP[r.type] || ["", "", ""], nw = TYPE_MAP[t.value] || ["", "", ""]; if (!r.cat || r.cat === old2[0]) r.cat = nw[0]; if (!r.cause || r.cause === old2[1]) r.cause = nw[1]; if (!r.law || r.law === old2[2]) r.law = nw[2]; r.type = t.value; }
@@ -1151,7 +1205,7 @@
       // 요약줄·등급 표시만 바로 갱신
       var card = document.querySelector('[data-card="' + r.id + '"]');
       if (card) { var hz = card.querySelector(".hz"); if (hz) hz.textContent = r.hazard || "(위험요인을 적으세요)"; ["b", "a", "s"].forEach(function (x) { var e2 = card.querySelector('[data-res="' + r.id + x + '"]'); if (e2) e2.innerHTML = lvBadge(score(r, x === "a")); }); card.classList.toggle("bad", !score(r)); }
-      touch({ left: ev.type === "change" && (f === "tbm" || f === "type" || f === "st" || f === "mk" || /^(p|c|p2|c2)$/.test(f) || STEP !== 0) });
+      touch({ left: ev.type === "change" && (f === "tbm" || f === "rv" || f === "type" || f === "st" || f === "mk" || /^(p|c|p2|c2)$/.test(f) || STEP !== 0) });
       return;
     }
     if (t.dataset.w != null) {
@@ -1198,8 +1252,8 @@
     var i = ST.info;
     if (a === "find" || a === "more") {
       if (a === "find" && !i.work.trim() && !i.grp) { toast("작업명이나 업종을 먼저 넣으세요."); var f = document.querySelector('[data-k="info.work"]'); if (f) f.focus(); return; }
-      var edited = ST.rows.length && a === "find";
-      if (edited && !confirmBox("지금 있는 위험요인 " + ST.rows.length + "건을 새로 찾은 요인으로 바꿉니다. (되돌리기 가능)")) return;
+      var edited = ST.rows.length && (a === "find" || ST.rows.some(function (r) { return r.rv; }));
+      if (edited && !confirmBox("지금 있는 위험요인 " + ST.rows.length + "건(직접 고친 내용 포함)을 새로 찾은 요인으로 바꿉니다. (바로 '되돌리기' 가능)")) return;
       UNDO = clone(ST);
       var avoid = a === "more" ? ST.rows.map(function (r) { return r.hazard; }) : [], det = "";
       if (!i.grp) { det = guessGroup(i.work + " " + i.place); if (det) i.grp = det; }
@@ -1207,7 +1261,7 @@
       if (!found.length) { toast("맞는 위험요인을 찾지 못했습니다. 업종을 고르거나 '목록에서 추가'를 쓰세요."); UNDO = null; return; }
       ST.rows = found.map(function (it) { return rowFrom(it, i.work, { owner: i.assessor, due: addDays(i.date, 7) }); });
       markTbm(); ST.script.ov = {};
-      touch({ left: true }); toast((det ? "업종을 " + ro(q(det)) + " 골랐습니다. " : (!i.grp ? "업종을 고르면 더 정확합니다. " : "")) + "위험요인 " + ST.rows.length + "건을 넣었습니다 — 가능성·중대성을 현장에 맞게 확인하세요.");
+      touch({ left: true }); if (ST.rows.length < 3) { toast("작업명과 맞는 위험요인이 " + ST.rows.length + "건뿐입니다 — 업종을 고르거나 '목록에서 추가'로 더 넣으세요."); return; } toast((det ? "업종을 " + ro(q(det)) + " 골랐습니다. " : (!i.grp ? "업종을 고르면 더 정확합니다. " : "")) + "위험요인 " + ST.rows.length + "건을 넣었습니다 — 가능성·중대성을 현장에 맞게 확인하세요.");
       return;
     }
     if (a === "undo") { if (UNDO) { ST = UNDO; UNDO = null; touch({ left: true }); toast("되돌렸습니다."); } return; }
@@ -1296,12 +1350,18 @@
       [["취소", ""], ["넣기", "btn-pri"]], function (n) {
         if (n !== 1) return;
         var lines = ($("wpT").value || "").split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 60);
-        lines.forEach(function (l) { var p = l.split(/\t|,|\s{2,}/); if (p.length < 2) p = l.split(/\s+/); ST.tbm.workers.push({ n: (p[0] || "").trim().slice(0, 40), o: p.slice(1).join(" ").trim().slice(0, 40), h: "" }); });
+        lines.forEach(function (l) {
+          var p = l.split(/\t|,|\s{2,}/), n2 = l, o2 = "";
+          if (p.length >= 2) { n2 = p[0]; o2 = p.slice(1).join(" "); }
+          else { var w = l.split(/\s+/), last = w[w.length - 1]; if (w.length > 1 && /(작업자|조장|반장|직장|운전원|정비원|협력|업체|팀|기사|관리자|감독자|사원|주임|대리|과장|신입|외국인|\))$/.test(last)) { n2 = w.slice(0, -1).join(" "); o2 = last; } }
+          ST.tbm.workers.push({ n: n2.trim().slice(0, 40), o: o2.trim().slice(0, 40), h: "" });
+        });
         ST.tbm.workers = ST.tbm.workers.filter(function (w) { return w.n || w.o; });
         touch({ left: true }); toast(lines.length + "명을 넣었습니다.");
       });
   }
   function doPrint(list) {
+    if (!ST.report.date && list.indexOf("report") >= 0) { ST.report.date = today(); save(); }
     flushEdits();
     var box = $("docs"), first = true;
     DOCS.forEach(function (d) { var el = box.querySelector('[data-doc="' + d[0] + '"]'); el.classList.remove("pr", "first"); });
@@ -1341,7 +1401,7 @@
     document.body.appendChild(m);
     function draw() {
       var x = ss[n], el = Math.round((Date.now() - t0) / 1000);
-      m.innerHTML = '<div class="tp-h"><b>' + (n + 1) + " / " + ss.length + '</b><span>' + esc(x.t) + '</span><span class="sp1"></span><span id="tpT">' + fmtSec(el) + '</span><button type="button" data-tp="x">닫기</button></div><div class="tp-b"><h3>' + esc(x.t) + "</h3><p>" + esc(x.text).replace(/\(답: ([^)]*)\)/g, '<span style="display:block;margin-top:14px;font-size:.62em;color:#94A3B8">답: $1</span>') + '</p></div><div class="tp-f"><button type="button" data-tp="p"' + (n ? "" : " disabled") + '>◀ 이전</button><button type="button" class="go" data-tp="n">' + (n < ss.length - 1 ? "다음 ▶" : "끝") + "</button></div>";
+      m.innerHTML = '<div class="tp-h"><b>' + (n + 1) + " / " + ss.length + '</b><span>' + esc(x.t) + '</span><span class="sp1"></span><span id="tpT">' + fmtSec(el) + '</span><button type="button" data-tp="x">닫기</button></div><div class="tp-b"><h3>' + esc(x.t) + "</h3><p>" + esc(x.text).replace(/〔답: ([^〕]*)〕/g, '<span style="display:block;margin-top:14px;font-size:.62em;color:#94A3B8">답: $1</span>') + '</p></div><div class="tp-f"><button type="button" data-tp="p"' + (n ? "" : " disabled") + '>◀ 이전</button><button type="button" class="go" data-tp="n">' + (n < ss.length - 1 ? "다음 ▶" : "끝") + "</button></div>";
     }
     var iv = setInterval(function () { var e = m.querySelector("#tpT"); if (e) e.textContent = fmtSec(Math.round((Date.now() - t0) / 1000)); }, 1000);
     function close() { clearInterval(iv); document.removeEventListener("keydown", key); if (m.parentNode) m.parentNode.removeChild(m); }
@@ -1360,19 +1420,21 @@
     var s = SCEN[k], names = shuffle(NAMES), d = today();
     var st = blank(); ST = st; UNDO = null; OPEN = {};
     var boss = names[0], mgr = names[1];
-    st.info = { site: s.site, dept: s.dept, work: s.work, place: s.place, date: d, kind: pick(["수시", "수시", "정기", "상시"]), grp: s.g, method: "m54", accept: 0, assessor: "관리감독자 " + boss, workers: names.slice(2, 4).map(function (n, j) { return n + "(" + (j ? "조장" : "작업자") + ")"; }).join(", ") + " — 순회점검·면담", rep: "", pre: true };
+    st.info = { site: s.site, dept: s.dept, work: s.work, place: s.place, date: d, kind: pick(["수시", "수시", "정기", "상시"]), grp: s.g, method: "m54", accept: 0, assessor: "관리감독자 " + boss, workers: names.slice(2, 4).map(function (n, j) { return n + "(" + (j ? "조장" : "작업자") + ")"; }).join(", ") + " — 순회점검·면담", rep: "", pre: true, post: Math.random() < 0.7 };
     var found = findHazards(s.g, s.work + " " + s.place, s.kw, 6 + Math.floor(Math.random() * 2), []);
     st.rows = found.map(function (it, j) {
       var task = s.tasks[0];
       s.tasks.forEach(function (t) { tokens(t).forEach(function (w) { if ((it.risk + it.measure).indexOf(w) >= 0) task = t; }); });
       if (task === s.tasks[0] && j) task = s.tasks[j % s.tasks.length];
       var r = rowFrom(it, task, { now: true, owner: j % 2 ? mgr : boss, due: addDays(d, 3 + (j % 3) * 4) });
+      r.rv = true;
       return r;
     });
     // 진행 상태 다양하게: 하나는 완료(대책 즉시 이행), 하나는 진행 중
     var bads = st.rows.filter(bad);
     if (bads[1]) { bads[1].st = "완료"; bads[1].done = d; }
     if (bads[2]) bads[2].st = "진행 중";
+    st.rows.forEach(function (r) { if (pend(r)) r.tmp = pick(["해당 구역 출입 통제, 관리감독자 입회 하에 작업", "작업 전 관리감독자 확인 후 작업, 2인 1조", "임시 가림막·경고 표지 설치 후 작업", "작업 반경 출입 통제, 신호수 배치"]); });
     markTbm();
     var n = 5 + Math.floor(Math.random() * 4);
     st.tbm = { date: "", time: pick(["07:50", "08:00", "08:10", "13:00"]), leader: boss, workers: names.slice(2, 2 + n).map(function (nm, j) { return { n: nm, o: j === 0 ? "조장" : (/[a-z ]/i.test(nm) || nm.indexOf(" ") > 0 ? "작업자(외국인)" : pick(JOBS)), h: "양호" }; }), ppeOff: [], ppeAdd: [], permOff: [], opinion: "", action: "" };
