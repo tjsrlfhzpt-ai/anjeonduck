@@ -32,11 +32,11 @@ jobs:
         continue-on-error: true
         run: python3 scripts/fetch_company.py
       - name: 리크루터 회사 채용 홈페이지 → data/rcjobs.json (공고 상세를 크롬으로 열어 마감일 확인)
-        timeout-minutes: 30
+        timeout-minutes: 40   # 스크립트 안 시간 예산(RC_BUDGET_SEC 900초)으로 먼저 끝냄 — 이 제한은 안전망
         continue-on-error: true
         run: |
           npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@23.11.1 > /dev/null
-          CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 scripts/fetch_recruiter.py || echo "리크루터 수집 실패 — 기존 파일 유지"
+          CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 -u scripts/fetch_recruiter.py || echo "리크루터 수집 실패 — 기존 파일 유지"
       - name: 공공기관 채용(ALIO, 공공데이터포털 Open API) → data/pubjobs.json
         timeout-minutes: 10
         continue-on-error: true
@@ -56,11 +56,19 @@ jobs:
         run: |
           git config user.name "safeplum-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/cojobs.json; for f in data/rcjobs.json data/pubjobs.json data/ggjobs.json; do [ -f "$f" ] && git add "$f"; done
-          if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; echo "바뀐 공고 없음"; exit 0; fi
-          git commit -m "채용 수집(요청): 회사 채용 홈페이지(그리팅·리크루터 등)·경기 잡아바 공고 갱신"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          FILES="data/cojobs.json data/rcjobs.json cache/rc_titles.json data/pubjobs.json data/ggjobs.json"
+          # 같은 시간에 다른 수집·브리핑이 main 에 올리면 rebase 가 충돌함(2026-12-02 실패) →
+          # 이번 결과 파일을 따로 두고, 최신 main 위에 덮어써서 올린다(최대 3번)
+          mkdir -p /tmp/out; for f in $FILES; do [ -f "$f" ] && cp "$f" /tmp/out/; done
+          for try in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            for f in $FILES; do b=$(basename "$f"); [ -f "/tmp/out/$b" ] && mkdir -p "$(dirname "$f")" && cp "/tmp/out/$b" "$f" && git add "$f"; done
+            if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; echo "바뀐 공고 없음"; exit 0; fi
+            git commit -q -m "채용 수집(요청): 회사 채용 홈페이지(그리팅·리크루터 등)·공공기관·경기 잡아바 공고 갱신"
+            if git push -q origin HEAD:main; then break; fi
+            [ "$try" = 3 ] && { echo "저장 실패(3번 시도)"; exit 1; }
+            sleep $((try * 10))
+          done
           echo "changed=yes" >> "$GITHUB_OUTPUT"
       - name: 빌드·배포 부르기
         if: steps.save.outputs.changed == 'yes'
