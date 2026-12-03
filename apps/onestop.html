@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>위험성평가·TBM 원스톱 작성기 | SafePlum</title>
-<meta name="description" content="작업명과 업종만 고르면 위험성평가표 → TBM 일지 → TBM 진행 대본 → 작업 전 체크리스트 → 경영진 보고서까지 한 번에 이어서 만듭니다. 무료, 회원가입 없음.">
+<title>안전 원스톱 — 작업 하나로 그날 안전서류 한 묶음 | SafePlum</title>
+<meta name="description" content="안전 원스톱: 오늘 할 작업 하나를 적으면 위험성평가표, TBM 일지·진행 대본, 작업 전 점검표, 경영진 보고서가 한 묶음으로 만들어지고, 작업계획서·사진대지·수칙 게시물까지 내용을 채워 이어 줍니다. 무료, 회원가입 없음.">
 <link rel="icon" href="../../assets/favicon.png" type="image/png">
 <style>
   @page { size: A4; margin: 0; }
@@ -35,17 +35,39 @@
   .tb-status.bad { color: #B42318; font-weight: 700; }
 
   /* ---------- 단계 ---------- */
-  .os-steps { display: flex; gap: 0; background: #fff; border-bottom: 1px solid #E2E8F0; overflow-x: auto; scrollbar-width: none; }
-  .os-steps::-webkit-scrollbar { display: none; }
-  .os-step { flex: 1 0 150px; display: flex; align-items: center; gap: 9px; padding: 9px 14px; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer; text-align: left; color: #475569; min-width: 0; }
-  .os-step .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #E2E8F0; color: #334155; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
-  .os-step .t { display: block; font-weight: 800; font-size: 14px; color: #0F172A; white-space: nowrap; }
-  .os-step .s { display: block; font-size: 11.5px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-  .os-step[aria-current="step"] { border-bottom-color: #1D4ED8; background: #F8FAFF; }
-  .os-step[aria-current="step"] .n { background: #1D4ED8; color: #fff; }
-  .os-step.ok .n { background: #15803D; color: #fff; }
+  /* 작업 카드(오늘 작업 요약) + 서류 묶음 탭 — 번호 단계 줄 대신 SafePlum 서류철 모양 */
+  .os-steps { background: #F1F5F9; border-bottom: 1px solid #CFD8E3; }
+  .wcard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px 6px; }
+  .wcard .wl { font-size: 11px; font-weight: 800; color: #1E3A8A; letter-spacing: .02em; border: 1px solid #BFDBFE; background: #fff; border-radius: 4px; padding: 1px 6px; }
+  .wcard .wn { font-size: 15px; font-weight: 800; color: #0F172A; min-width: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wcard .wn.empty { color: #94A3B8; font-weight: 600; }
+  .wcard .wm { font-size: 12px; color: #475569; }
+  .wcard .wk { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .wcard .wk span { font-size: 12px; color: #334155; background: #fff; border: 1px solid #DCE3EC; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+  .wcard .wk span b { color: #0F172A; }
+  .wcard .wk span.hot { border-color: #FCA5A5; color: #991B1B; }
+  .binder { display: flex; gap: 3px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
+  .binder::-webkit-scrollbar { display: none; }
+  .os-step { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 7px 13px 8px; border: 1px solid #CFD8E3; border-bottom: 0; border-radius: 9px 9px 0 0; background: #E7ECF3; cursor: pointer; text-align: left; color: #475569; margin-top: 4px; }
+  .os-step svg { flex: none; width: 15px; height: 17px; }
+  .os-step .t { display: block; font-weight: 800; font-size: 13.5px; color: #1E293B; white-space: nowrap; }
+  .os-step .s { display: block; font-size: 11px; color: #64748B; white-space: nowrap; }
+  .os-step[aria-current="page"] { background: #fff; border-color: #CFD8E3; border-top: 3px solid #17365D; margin-bottom: -1px; padding-bottom: 9px; }
+  .os-step[aria-current="page"] .t { color: #17365D; }
+  .os-step.ok .s::before { content: "● "; color: #15803D; }
   .os-step.warn .s { color: #B45309; font-weight: 700; }
-  .os-step + .os-step { border-left: 1px solid #F1F5F9; }
+  .os-step.warn .s::before { content: "● "; color: #D97706; }
+  .os-step.link { background: #FFFBEB; border-color: #FCD9A5; }
+  .os-step.link[aria-current="page"] { background: #fff; border-top-color: #B45309; }
+  .lk { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #F1F5F9; }
+  .lk:last-child { border-bottom: 0; }
+  .lk .nm { font-size: 13.5px; font-weight: 800; color: #0F172A; }
+  .lk .why { grid-column: 1 / 2; font-size: 12px; color: #475569; line-height: 1.5; }
+  .lk .why small { display: block; color: #64748B; }
+  .lk .ac { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+  .lk .ac a, .lk .ac button { text-align: center; text-decoration: none; }
+  .lk-tag { display: inline-block; font-size: 10.5px; font-weight: 800; border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .lk-tag.fill { background: #DCFCE7; color: #166534; } .lk-tag.law { background: #E0E7FF; color: #3730A3; }
 
   .mtabs { display: none; margin: 8px 10px 0; border: 1px solid #CBD5E1; border-radius: 9px; overflow: hidden; background: #F1F5F9; }
   .mtabs button { flex: 1; height: 38px; border: 0; background: transparent; color: #475569; font-weight: 700; cursor: pointer; }
@@ -69,8 +91,8 @@
     body.v-prev .fpane { display: none; }
     .ppane { min-height: 70vh; }
     .os-ttl p { display: none; }
-    .os-step { flex: 0 0 auto; padding: 8px 12px; }
-    .os-step .s { max-width: 120px; }
+    .wcard .wn { max-width: 70vw; }
+    .wcard .wk { margin-left: 0; }
   }
 
   /* ---------- 입력 칸 ---------- */
@@ -125,7 +147,7 @@
   .cases { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
   .cases li { border: 1px solid #E2E8F0; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; background: #fff; }
   .cases li span { line-height: 1.45; } .cases li small { color: #64748B; font-size: 11.5px; line-height: 1.4; } .cases li .btn { align-self: flex-start; margin-top: 2px; }
-  .why { margin: 0 0 8px; font-size: 12px; color: #475569; background: #F8FAFC; border-left: 3px solid #CBD5E1; padding: 5px 8px; border-radius: 0 6px 6px 0; }
+  .rwhy { margin: 0 0 8px; font-size: 12px; color: #475569; background: #F8FAFC; border-left: 3px solid #CBD5E1; padding: 5px 8px; border-radius: 0 6px 6px 0; }
 
   .ck { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #F1F5F9; }
   .ck:last-child { border-bottom: 0; }
@@ -273,16 +295,16 @@
 <body class="v-form">
 <header class="os-top no-print">
   <a href="../../">← SafePlum</a>
-  <div class="os-ttl"><h1>위험성평가 → TBM 원스톱 작성기</h1><p>위험성평가표 · TBM 일지 · 진행 대본 · 작업 전 체크리스트 · 경영진 보고서를 한 번에</p></div>
+  <div class="os-ttl"><h1>안전 원스톱</h1><p>작업 하나를 적으면 그날 필요한 안전서류가 한 묶음으로</p></div>
   <p class="tb-status" id="status" role="status" aria-live="polite"></p>
   <div class="os-acts">
-    <button type="button" class="btn" id="bEx" title="업종·작업이 다른 예시로 다섯 문서를 모두 채웁니다">예시 채우기</button>
+    <button type="button" class="btn" id="bEx" title="업종·작업이 다른 예시로 서류 묶음 전체를 채웁니다">예시 채우기</button>
     <button type="button" class="btn" id="bList">저장 목록</button>
     <button type="button" class="btn" id="bNew">새로 작성</button>
     <button type="button" class="btn btn-green" id="bPrint">인쇄 · PDF</button>
   </div>
 </header>
-<nav class="os-steps no-print" id="steps" aria-label="작성 단계"></nav>
+<nav class="os-steps no-print" id="steps" aria-label="오늘 작업과 서류 묶음"></nav>
 <div class="mtabs no-print" role="tablist"><button type="button" role="tab" data-v="form" aria-selected="true">입력</button><button type="button" role="tab" data-v="prev" aria-selected="false">문서 보기</button></div>
 <main class="shell">
   <section class="fpane no-print" id="fp" aria-label="입력"><div id="fpi"></div></section>
@@ -627,7 +649,7 @@
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
   var ST = cleanState(lget(KEY, null)), STEP = 0, UNDO = null, saveBad = false;
-  try { var qs = /[?&]step=(\d)/.exec(location.search); if (qs) STEP = Math.min(4, +qs[1]); } catch (e) {}
+  try { var qs = /[?&]step=(\d)/.exec(location.search); if (qs) STEP = Math.min(5, +qs[1]); } catch (e) {}
 
   // ---------- 계산
   function M() { return METHODS[ST.info.method] || METHODS.m54; }
@@ -824,7 +846,7 @@
     }
     // 4 위험요인
     var tr = tbmRows();
-    if (!tr.length) add("risk-none", "위험요인", easy ? "오늘 위험요인을 1단계에서 먼저 고르세요." : "(1단계 위험성평가에서 TBM에 전달할 위험요인을 고르면 여기에 대본이 만들어집니다.)", 0);
+    if (!tr.length) add("risk-none", "위험요인", easy ? "위험성평가표에서 오늘 위험요인을 먼저 고르세요." : "(위험성평가표에서 TBM에 전달할 위험요인을 고르면 여기에 대본이 만들어집니다.)", 0);
     var usedQ = [];
     tr.slice(0, 8).forEach(function (r, n) {
       var ms = splitM(r.measure), more = 0; if (short) ms = ms.slice(0, 2); if (ms.length > 6) { more = ms.length - 6; ms = ms.slice(0, 6); }
@@ -1020,27 +1042,34 @@
   function schedule(opt) { if (opt && opt.left) needLeft = true; clearTimeout(rT); rT = setTimeout(function () { if (needLeft) { needLeft = false; renderLeft(); } renderDocs(); renderSteps(); }, 90); }
 
   // ---------- 단계 표시
-  var STEPS = [["위험성평가", "ra"], ["TBM 일지", "tbm"], ["진행 대본", "script"], ["체크리스트", "check"], ["경영진 보고", "report"]];
+  var STEPS = [["위험성평가표", "ra"], ["TBM 일지", "tbm"], ["진행 대본", "script"], ["작업 전 점검표", "check"], ["경영진 보고서", "report"], ["연계 서류", "links"]];
   function stepSum(n) {
     var rows = ST.rows;
     if (n === 0) { if (!rows.length) return ["요인 0건", "warn"]; var b = rows.filter(bad).length; return ["요인 " + rows.length + "건 · 허용 불가 " + b, rows.some(function (r) { return !score(r); }) ? "warn" : "ok"]; }
     if (n === 1) { var t = tbmRows().length, w = workersN(); return ["위험 " + t + "건 · 참석 " + w + "명", t && w ? "ok" : "warn"]; }
     if (n === 2) { var ss = scriptSecs(), tot = ss.reduce(function (a, x) { return a + x.sec; }, 0); return ["약 " + fmtSec(tot), tbmRows().length ? "ok" : "warn"]; }
     if (n === 3) { var c = checkStat(); return [c.n + "항목 · 불량 " + c.bad + (c.none ? " · 미점검 " + c.none : ""), c.badNoAct ? "warn" : (c.none && !ST.check.blank ? "" : "ok")]; }
+    if (n === 5) { var lk = recs(); return [lk.length ? lk.length + "건 연결" : "작업을 적으면 추천", lk.length ? "" : "warn"]; }
     var ws = warnings(), e = ws.filter(function (x) { return x.lv === "err"; }).length, wn = ws.filter(function (x) { return x.lv === "warn"; }).length;
-    return [e || wn ? "점검 필요 " + (e + wn) + "건" : "보고 준비 완료", e || wn ? "warn" : "ok"];
+    return [e || wn ? "확인 " + (e + wn) + "건" : "보고 준비 완료", e || wn ? "warn" : "ok"];
   }
+  var DOC_ICO = '<svg viewBox="0 0 15 17" aria-hidden="true"><path d="M1.5 1.5h8l4 4v10h-12z" fill="#fff" stroke="#64748B" stroke-width="1.3"/><path d="M9.5 1.5v4h4" fill="none" stroke="#64748B" stroke-width="1.3"/><path d="M4 9h7M4 12h5" stroke="#94A3B8" stroke-width="1.2"/></svg>';
+  var LINK_ICO = '<svg viewBox="0 0 15 17" aria-hidden="true"><path d="M6 10.5l3-4M5.2 7.6L3.6 9.2a2.3 2.3 0 0 0 3.2 3.2l1.6-1.6M9.8 9.4l1.6-1.6a2.3 2.3 0 0 0-3.2-3.2L6.6 6.2" fill="none" stroke="#B45309" stroke-width="1.5" stroke-linecap="round"/></svg>';
   function renderSteps() {
-    $("steps").innerHTML = STEPS.map(function (s, n) {
-      var sm = stepSum(n);
-      return '<button type="button" class="os-step ' + sm[1] + '" data-step="' + n + '"' + (n === STEP ? ' aria-current="step"' : "") + '><span class="n">' + (n + 1) + '</span><span><span class="t">' + s[0] + '</span><span class="s">' + esc(sm[0]) + "</span></span></button>";
-    }).join("");
+    var i = ST.info, rows = ST.rows, b = rows.filter(bad).length, ws = warnings().filter(function (x) { return x.lv === "err" || x.lv === "warn"; }).length;
+    var meta = [i.place, i.date ? kdate(i.date) : "", i.kind ? i.kind + "평가" : ""].filter(Boolean).join(" · ");
+    var card = '<div class="wcard"><span class="wl">오늘 작업</span><span class="wn' + (i.work.trim() ? "" : " empty") + '">' + esc(i.work.trim() || "작업명을 적으면 서류 묶음이 만들어집니다") + "</span>" + (meta ? '<span class="wm">' + esc(meta) + "</span>" : "") +
+      '<span class="wk"><span>위험요인 <b>' + rows.length + "</b></span><span" + (b ? ' class="hot"' : "") + ">허용 불가 <b>" + b + "</b></span><span>TBM <b>" + workersN() + "</b>명</span><span" + (ws ? ' class="hot"' : "") + ">확인할 것 <b>" + ws + "</b></span></span></div>";
+    $("steps").innerHTML = card + '<div class="binder" role="tablist">' + STEPS.map(function (s, n) {
+      var sm = stepSum(n), lk = s[1] === "links";
+      return '<button type="button" role="tab" class="os-step ' + sm[1] + (lk ? " link" : "") + '" data-step="' + n + '"' + (n === STEP ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"') + ">" + (lk ? LINK_ICO : DOC_ICO) + '<span><span class="t">' + s[0] + '</span><span class="s">' + esc(sm[0]) + "</span></span></button>";
+    }).join("") + "</div>";
   }
   function go(n) {
-    STEP = Math.max(0, Math.min(4, n));
+    STEP = Math.max(0, Math.min(5, n));
     if (STEP === 4 && !ST.report.date && !isBlank(ST)) { ST.report.date = today(); touch(); } renderSteps(); renderLeft(); renderDocs();
     $("fp").scrollTop = 0; if (window.innerWidth < 1024) window.scrollTo(0, 0);
-    var b = document.querySelector('.os-step[aria-current="step"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    var b = document.querySelector('.os-step[aria-current="page"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   // ---------- 왼쪽 입력
@@ -1063,7 +1092,7 @@
   function rowCard(r, n) {
     var s = score(r), b = bad(r);
     return '<details class="rcard' + (s ? "" : " bad") + '" data-card="' + r.id + '"' + (OPEN[r.id] ? " open" : "") + '><summary><span class="no">' + (n + 1) + '</span><span class="hz">' + esc(r.hazard || "(위험요인을 적으세요)") + '</span>' + (r.tbm ? '<span class="tb">TBM</span>' : "") + (!r.rv && score(r) ? '<span class="tb" style="color:#B42318;border-color:#FCA5A5">미확인</span>' : "") + '<span data-res="' + r.id + 's">' + lvBadge(s) + "</span></summary>" +
-      '<div class="rb">' + (r.why ? '<p class="why">들어온 이유: ' + esc(r.why) + "</p>" : "") + '<div class="grid2">' +
+      '<div class="rb">' + (r.why ? '<p class="rwhy">들어온 이유: ' + esc(r.why) + "</p>" : "") + '<div class="grid2">' +
       '<label class="fld"><span>세부 작업</span><input data-r="' + r.id + '" data-f="task" value="' + esc(r.task) + '" placeholder="예: 원료 투입"></label>' +
       '<label class="fld"><span>재해 형태</span><select data-r="' + r.id + '" data-f="type">' + TYPES.map(function (t) { return '<option' + (t === r.type ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></label>" +
       '<label class="fld w3"><span>유해·위험요인</span><textarea data-r="' + r.id + '" data-f="hazard" rows="2" placeholder="무엇 때문에 어떤 사고가 날 수 있는지">' + esc(r.hazard) + "</textarea></label>" +
@@ -1155,7 +1184,7 @@
   }
   function leftRA() {
     var i = ST.info, m = M(), groups = (HZ.groups || []).filter(function (g) { return g !== "공통"; });
-    var h = '<div class="card"><h2>기본 정보</h2><p class="hint">작업명과 업종만 넣고 <b>위험요인 자동 찾기</b>를 누르면 다섯 문서가 모두 채워집니다. 처음이면 위의 <b>예시 채우기</b>로 결과를 먼저 보세요.</p><div class="grid2">' +
+    var h = '<div class="card"><h2>기본 정보</h2><p class="hint">작업명과 업종만 넣고 <b>위험요인 자동 찾기</b>를 누르면 서류 묶음 전체가 채워집니다. 처음이면 위의 <b>예시 채우기</b>로 결과를 먼저 보세요.</p><div class="grid2">' +
       fld("사업장", "info.site", i.site, { ph: "예: ○○식품(주) 1공장" }) + fld("부서·공정", "info.dept", i.dept, { ph: "예: 생산1팀" }) +
       fld("작업명", "info.work", i.work, { w: "w3", req: true, ph: "예: 지게차 상·하차 작업" }) +
       fld("업종(위험요인 목록)", "info.grp", i.grp, { sel: [["", "전체에서 찾기"]].concat(groups.map(function (g) { return [g, g]; })) }) + fld("작업 장소", "info.place", i.place, { ph: "예: 출하장 3번 도크" }) +
@@ -1175,14 +1204,14 @@
     return h;
   }
   function navF(prev, next) {
-    return '<div class="nav-f">' + (prev != null ? '<button type="button" class="btn" data-go="' + prev + '">← ' + STEPS[prev][0] + "</button>" : "<span></span>") + (next != null ? '<button type="button" class="btn btn-pri" data-go="' + next + '">다음: ' + STEPS[next][0] + " →</button>" : "<span></span>") + "</div>";
+    return '<div class="nav-f">' + (prev != null ? '<button type="button" class="btn" data-go="' + prev + '">← ' + STEPS[prev][0] + "</button>" : "<span></span>") + (next != null ? '<button type="button" class="btn btn-pri" data-go="' + next + '">' + STEPS[next][0] + " 보기 →</button>" : "<span></span>") + "</div>";
   }
   function leftTBM() {
     var t = ST.tbm, tr = tbmRows(), auto = ppeAuto();
     var h = '<div class="card"><h2>TBM 기본</h2><p class="hint">위험성평가에서 고른 위험요인·대책이 그대로 들어갑니다. 평가표를 고치면 TBM 일지·대본·체크리스트가 함께 바뀝니다.</p><div class="grid3">' +
       fld("일자", "tbm.date", tbmDate(), { type: "date" }) + fld("시작 시각", "tbm.time", t.time, { type: "time" }) + fld("진행자", "tbm.leader", t.leader, { ph: ST.info.assessor || "관리감독자" }) + "</div></div>";
     h += '<div class="card"><h2>전달할 위험요인 <span class="sp1"></span><button type="button" class="lnk" data-act="autotbm">위험성 높은 순으로 다시 고르기</button></h2><p class="hint">체크한 요인이 TBM 일지·대본에 들어갑니다(3~5건 권장).</p>' +
-      (ST.rows.length ? sorted().map(function (r) { return '<label class="chk" style="display:flex;padding:6px 0;border-bottom:1px solid #F1F5F9"><input type="checkbox" data-r="' + r.id + '" data-f="tbm"' + (r.tbm ? " checked" : "") + '> ' + lvBadge(score(r)) + ' <span style="flex:1">' + esc(r.hazard) + "</span></label>"; }).join("") : '<div class="empty">1단계에서 위험요인을 먼저 넣으세요.</div>') + "</div>";
+      (ST.rows.length ? sorted().map(function (r) { return '<label class="chk" style="display:flex;padding:6px 0;border-bottom:1px solid #F1F5F9"><input type="checkbox" data-r="' + r.id + '" data-f="tbm"' + (r.tbm ? " checked" : "") + '> ' + lvBadge(score(r)) + ' <span style="flex:1">' + esc(r.hazard) + "</span></label>"; }).join("") : '<div class="empty">위험성평가표에서 위험요인을 먼저 넣으세요.</div>') + "</div>";
     h += '<div class="card"><h2>보호구 · 작업허가</h2><p class="hint">재해 형태와 작업 내용으로 자동으로 골랐습니다. 눌러서 빼거나 다시 넣을 수 있습니다.</p><div class="tg">' +
       auto.map(function (p) { var off = t.ppeOff.indexOf(p) >= 0; return '<button type="button" data-ppe="' + esc(p) + '" aria-pressed="' + !off + '"' + (off ? ' class="off"' : "") + ">" + esc(p) + "</button>"; }).join("") +
       t.ppeAdd.map(function (p) { return '<button type="button" data-ppeadd="' + esc(p) + '" aria-pressed="true" title="누르면 뺍니다">' + esc(p) + " ×</button>"; }).join("") +
@@ -1236,12 +1265,82 @@
       fld("종합 의견", "report.opinion", r.opinion, { w: "w3", area: true, rows: 4, ph: autoOpinion() }) + fld("경영진 결정·지원 요청", "report.req", r.req, { w: "w3", area: true, rows: 3, ph: autoReq() }) + "</div>" +
       '<label class="chk" style="margin-top:8px"><input type="checkbox" data-k="mono"' + (ST.mono ? " checked" : "") + '> 흑백으로 인쇄(등급 색 빼기)</label></div>';
     h += '<div class="card"><h2>인쇄</h2><p class="hint">경영진 보고서 뒤에 위험성평가표·TBM 일지를 붙여 한 번에 출력할 수 있습니다.</p><div class="row-acts"><button type="button" class="btn btn-green btn-sm" data-act="printpack">보고 묶음 인쇄(보고서+평가표+TBM)</button><button type="button" class="btn btn-sm" data-act="printsel">문서 골라 인쇄</button></div></div>';
-    return h + navF(3, null);
+    return h + navF(3, 5);
+  }
+  // ---------- 연계 서류: 이 작업 내용으로 SafePlum의 다른 작성기·서식·조회를 이어 쓴다
+  var HAND = "safetake.handoff.v1";
+  var WPS = [
+    ["wp-forklift", /지게차|팔레트|하역|상차|하차/, "지게차 작업계획서", "안전보건규칙 제38조제1항제2호"],
+    ["wp-aerial", /고소작업대/, "고소작업대 작업계획서", "안전보건규칙 제38조제1항제2호"],
+    ["wp-truck", /화물차|트럭|카고|덤프|화물자동차/, "화물자동차 상·하차 작업계획서", "안전보건규칙 제38조제1항제2호"],
+    ["wp-excavator", /굴착기|굴삭기|포크레인|백호|차량계 건설/, "차량계 건설기계(굴착기 등) 작업계획서", "안전보건규칙 제38조제1항제3호"],
+    ["wp-dig", /굴착|흙막이|터파기/, "굴착작업 계획서", "안전보건규칙 제38조제1항제6호"],
+    ["wp-heavy", /중량물|인양|크레인|호이스트|양중|금형/, "중량물 취급 작업계획서", "안전보건규칙 제38조제1항제11호"],
+    ["wp-tower", /타워크레인/, "타워크레인 설치·조립·해체 작업계획서", "안전보건규칙 제38조제1항제1호"],
+    ["wp-elec", /전기|정전|분전|차단기|활선|충전부|배전/, "전기작업 계획서", "안전보건규칙 제38조제1항제5호"],
+    ["wp-chem", /화학설비|반응기|증류탑|저장탱크/, "화학설비 사용 작업계획서", "안전보건규칙 제38조제1항제4호"],
+    ["wp-demolish", /해체/, "구축물등 해체작업 계획서", "안전보건규칙 제38조제1항제10호"]
+  ];
+  var FATAL_K = { "추락": "떨어짐", "끼임": "끼임", "낙하": "맞음", "비래": "맞음", "무너짐": "무너짐", "감전": "감전", "화재": "화재·폭발", "폭발": "화재·폭발", "충돌": "부딪힘", "질식": "질식·중독", "화학물질": "질식·중독", "전도": "넘어짐", "이상온도": "온열·질병", "절단·베임": "절단·베임" };
+  function recs() {
+    var tx = ST.info.work + " " + ST.info.place + " " + allText(), out = [], types = {}, seen = {};
+    if (!ST.info.work.trim() && !ST.rows.length) return out;
+    ST.rows.forEach(function (r) { if (fits(r)) types[r.type] = 1; });
+    function add(o) { if (seen[o.k]) return; seen[o.k] = 1; out.push(o); }
+    // 1) 작업계획서: 해당 작업이면 작성 대상(안전보건규칙 제38조제1항) — 기본 정보 칸을 채워서 연다
+    WPS.forEach(function (w) { var m = w[1].exec(tx); if (m) add({ k: w[0], g: "작업계획서", n: w[2], href: "../forms/" + w[0] + "/", fill: "form:" + w[0], why: "작업 내용에 " + josa(q(m[0]), "이", "가") + " 있어 추천 — 해당 작업이면 작업 전 작업계획서 작성 대상입니다.", law: w[3] }); });
+    // 2) 작업허가·측정·태그
+    if (permList().length) add({ k: "permit", g: "작업허가", n: "안전작업허가서", href: "../permit/", why: "이 작업에 필요한 허가·사전 확인: " + permList().map(function (p) { return p.n; }).join(", ") + ".", law: "안전보건규칙 제241조의2·제619조 등" });
+    if (types["질식"] || /밀폐|맨홀|집수조|저장조|정화조/.test(tx)) {
+      add({ k: "confined", g: "측정 기록", n: "밀폐공간 가스농도 측정 기록", href: "../confined/", why: "밀폐공간 작업 전 산소·유해가스 농도 측정 결과를 남깁니다.", law: "안전보건규칙 제619조의2" });
+      add({ k: "drill-confined", g: "훈련 기록", n: "밀폐공간 긴급구조훈련 기록", href: "../forms/drill-confined/", fill: "form:drill-confined", why: "밀폐공간 작업 근로자 대상 긴급구조훈련(6개월마다) 기록 서식입니다.", law: "안전보건규칙 제640조" });
+    }
+    if (types["끼임"] || types["감전"] || /정비|보수|청소|LOTO|전원 차단|잠금/.test(tx)) add({ k: "loto", g: "현장 게시", n: "LOTO 작업금지 태그", href: "../loto/", why: "정비·청소·전기작업 중 전원·기동장치에 붙이는 잠금·표지 태그를 인쇄합니다.", law: "안전보건규칙 제92조·제319조" });
+    if (types["화학물질"] || /약품|시약|세제|유기용제|화학/.test(tx)) add({ k: "msds", g: "물질 관리", n: "MSDS 관리 · 경고표지", href: "../msds/", why: "다루는 화학물질의 물질안전보건자료 게시·경고표지를 점검합니다.", law: "산안법 제114조·제115조" });
+    var mo = month();
+    if (types["이상온도"] || (mo >= 6 && mo <= 9)) add({ k: "heat", g: "측정 기록", n: "폭염작업 체감온도 기록", href: "../heat/", why: types["이상온도"] ? "고열·폭염 위험이 있어 체감온도와 휴식 조치를 기록합니다." : "더운 시기(" + mo + "월) 옥외·고열 작업이면 체감온도를 기록합니다.", law: "안전보건규칙 제559조·제562조" });
+    if (types["근골격계"]) add({ k: "msd-check", g: "판단", n: "근골격계 부담작업 판단(11가지)", href: "../msd-check/", why: "중량물·반복 작업이 있어 부담작업 해당 여부를 확인합니다.", law: "근골격계부담작업 고시 제3조" });
+    if (/크레인|인양|줄걸이|슬링|와이어로프|호이스트/.test(tx)) add({ k: "sling", g: "계산", n: "줄걸이 안전하중 계산", href: "../sling/", why: "인양 작업의 와이어로프·슬링 안전하중을 확인합니다.", law: "안전보건규칙 제163조" });
+    // 3) 이행 증빙·게시
+    var pendEng = ST.rows.filter(function (r) { return pend(r) && r.measure.trim(); });
+    if (pendEng.length) add({ k: "improve", g: "이행 증빙", n: "개선 전·후 사진대지", href: "../improve/", fill: "improve", why: "끝나지 않은 감소대책 " + pendEng.length + "건을 지적사항으로 넘겨 개선 전·후 사진을 남깁니다.", law: "시행령 제18조제1항제5호" });
+    if (ST.rows.some(function (r) { return r.measure.trim(); })) add({ k: "rule-sign", g: "현장 게시", n: "안전작업수칙 게시물", href: "../rule-sign/", fill: "rule-sign", why: "감소대책을 '" + (ST.info.work || "이 작업") + " 안전수칙'으로 만들어 작업장에 붙입니다.", law: "산안법 제37조" });
+    // 4) 기록 이어 쓰기·사례·조회
+    if (workersN() && tbmRows().length) add({ k: "worklog", g: "기록", n: "안전관리자 업무일지", href: "../forms/log-safety/", why: "업무일지의 '오늘 TBM 가져오기'로 이 TBM이 그날 일지에 들어갑니다(평가일과 같은 날짜).", law: "" });
+    var tk = []; sorted().forEach(function (r) { var k = FATAL_K[r.type]; if (k && tk.indexOf(k) < 0 && score(r) && fits(r)) tk.push(k); });
+    tk.slice(0, 2).forEach(function (k) { add({ k: "fatal-" + k, g: "사고 사례", n: "사망사고 사례 — " + k, href: "../fatal-cases/?k=" + encodeURIComponent(k), why: "같은 유형(" + k + ") 사망사고의 원인과 예방대책을 TBM·교육 자료로 봅니다.", law: "" }); });
+    add({ k: "penalty", g: "조회", n: "위험성평가 과태료 기준", href: "../penalty/", why: "위험성평가 미실시·근로자 미참여·미공유·미기록 과태료(2027.1.1부터 50명 이상, 2028.1.1부터 50명 미만)를 확인합니다.", law: "시행령 별표 35" });
+    return out;
+  }
+  function handData(to) {
+    var i = ST.info, pp = ppeList(), t = ST.tbm;
+    var d = { from: "안전 원스톱", work: i.work, place: i.place, date: tbmDate(), time: t.time ? t.time + " ~" : "", leader: leader(), crew: workersN() ? workersN() + "명" : "", ppe: pp.join(", "), site: [i.site, i.dept].filter(Boolean).join(" ") };
+    if (to === "improve") d.items = ST.rows.filter(function (r) { return pend(r) && r.measure.trim(); }).map(function (r) { return { place: [i.place, r.task].filter(Boolean).join(" · "), found: r.hazard, basis: r.law, action: r.measure + (r.tmp ? "\n(대책 완료 전 잠정 조치: " + r.tmp + ")" : ""), adate: r.due, aby: r.owner, status: r.st === "진행 중" ? "조치 중" : "조치 계획" }; });
+    if (to === "rule-sign") { var rl = []; sorted().forEach(function (r) { splitM(r.measure).forEach(function (m) { if (rl.indexOf(m) < 0) rl.push(m); }); }); d.title = (i.work || "작업") + " 안전수칙"; d.rules = rl.slice(0, 12); }
+    return d;
+  }
+  function sendTo(rec) {
+    flushEdits(); clearTimeout(saveT); save();
+    if (rec.fill) {
+      var ok = lset(HAND, { to: rec.fill, at: Date.now(), data: handData(rec.fill) });
+      if (!ok) { toast("넘길 내용을 저장하지 못했습니다(저장 공간 부족). 빈 서식으로 엽니다."); }
+    }
+    location.href = rec.href;
+  }
+  function leftLinks() {
+    var rs = recs(), g = "";
+    var h = '<div class="card"><h2>연계 서류 <span class="sp1"></span><span class="hint" style="margin:0">' + rs.length + '건</span></h2><p class="hint">이 작업에 함께 챙길 SafePlum 서류·도구입니다. <span class="lk-tag fill">내용 채움</span> 표시는 작업명·장소·일자·관리감독자·인원 등을 채운 채로 열립니다(그쪽에 쓰던 문서가 있으면 먼저 묻고 보관합니다). 이 화면의 작성 내용은 그대로 남습니다.</p>' +
+      (rs.length ? rs.map(function (r, n) {
+        var hd = r.g !== g ? '<p class="ck-h">' + esc(r.g) + "</p>" : ""; g = r.g;
+        return hd + '<div class="lk"><span class="nm">' + esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + esc(r.why) + (r.law ? "<small>" + esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-lk="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>";
+      }).join("") : '<div class="empty">작업명을 적거나 위험요인을 넣으면 함께 챙길 서류가 여기에 나옵니다.</div>') + "</div>";
+    h += '<div class="card"><h2>추천 기준</h2><p class="hint">작업명·장소·위험요인·감소대책에 나온 낱말과 재해 형태로 고릅니다(예: 지게차 → 지게차 작업계획서, 질식 → 가스농도 측정·구조훈련). 법정 서류 여부는 작업 조건에 따라 다르므로 근거 조문을 확인하세요. 오른쪽 목록은 서류 준비 확인표로 인쇄할 수 있습니다.</p></div>';
+    return h + navF(4, null);
   }
   function renderLeft() {
     var fp = $("fp"), y = fp.scrollTop, act = document.activeElement, actK = act && fp.contains(act) ? (act.dataset.k || (act.dataset.r ? act.dataset.r + ":" + act.dataset.f : "")) : "";
     var h = saveBad ? '<div class="savebad"><b>자동 저장이 되지 않고 있습니다.</b> 이 브라우저의 저장 공간이 부족합니다. 새로 고치면 지금 내용이 사라질 수 있으니 바로 인쇄·PDF로 남기거나 저장 목록의 오래된 문서를 지우세요.</div>' : "";
-    h += [leftRA, leftTBM, leftScript, leftCheck, leftReport][STEP]();
+    h += [leftRA, leftTBM, leftScript, leftCheck, leftReport, leftLinks][STEP]();
     $("fpi").innerHTML = h;
     fp.scrollTop = y;
     if (actK) { var el = actK.indexOf(":") > 0 ? fp.querySelector('[data-r="' + actK.split(":")[0] + '"][data-f="' + actK.split(":")[1] + '"]') : fp.querySelector('[data-k="' + actK + '"]'); if (el && el.focus) { el.focus(); try { if (el.setSelectionRange && typeof el.value === "string" && el.type !== "date" && el.type !== "time" && el.type !== "number") el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
@@ -1336,6 +1435,20 @@
     h += "</tbody></table>" + (blank ? "" : '<p class="note">결과: 점검 ' + cs.n + "항목 — 양호 " + cs.ok + " · 불량 " + cs.bad + " · 해당 없음 " + cs.na + (cs.none ? " · 미점검 " + cs.none : "") + "</p>") + '<p class="note">· 불량 항목은 조치가 끝나기 전에는 해당 작업을 시작하지 않습니다.</p>';
     return '<div class="page">' + sheet(h) + "</div>";
   }
+  function docLinks() {
+    var i = ST.info, rs = recs(), cs = checkStat();
+    var h = head("서류 준비 확인표", esc(i.work || "") + (i.place ? " · " + esc(i.place) : "") + (i.date ? " · " + esc(kdate(i.date)) : ""), "");
+    var own = [["위험성평가표", ST.rows.length ? "요인 " + ST.rows.length + "건 · 허용 불가 " + ST.rows.filter(bad).length + "건" : "미작성", ST.rows.length > 0],
+      ["TBM 일지·진행 대본", workersN() ? "참석 " + workersN() + "명 · 전달 위험 " + tbmRows().length + "건" : "참석자 미기재", workersN() > 0 && tbmRows().length > 0],
+      ["작업 전 점검표", ST.check.blank ? "현장 수기 점검(별지)" : cs.n + "항목 · 양호 " + cs.ok + " · 불량 " + cs.bad + (cs.none ? " · 미점검 " + cs.none : ""), ST.check.blank || (cs.n > 0 && !cs.none && !cs.badNoAct)],
+      ["경영진 보고서", (ST.report.to || "") + (ST.report.date ? " · " + kdate(ST.report.date) : ""), !warnings().some(function (x) { return x.lv === "err"; })]];
+    h += '<h3>1. 이 묶음의 서류 <small>안전 원스톱에서 함께 작성</small></h3><table class="t"><colgroup><col style="width:6%"><col style="width:28%"><col style="width:52%"><col style="width:14%"></colgroup><tr><th>No</th><th>서류</th><th>상태</th><th>확인</th></tr>' +
+      own.map(function (x, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + esc(x[0]) + '</td><td class="l">' + esc(x[1]) + '</td><td class="c ' + (x[2] ? "good" : "bad") + ' flag">' + (x[2] ? "작성" : "확인 필요") + "</td></tr>"; }).join("") + "</table>";
+    h += '<h3>2. 함께 챙길 서류·도구 <small>작업 내용과 위험요인으로 추천 — 해당 여부는 현장 조건으로 확인</small></h3><table class="t sm"><colgroup><col style="width:5%"><col style="width:11%"><col style="width:23%"><col style="width:34%"><col style="width:19%"><col style="width:8%"></colgroup><tr><th>No</th><th>구분</th><th>서류·도구</th><th>추천 이유</th><th>근거</th><th>준비</th></tr>' +
+      (rs.length ? rs.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + '</td><td class="c">' + esc(r.g) + "</td><td>" + esc(r.n) + '</td><td class="l">' + esc(r.why) + '</td><td class="l">' + esc(r.law) + '</td><td class="c">□</td></tr>'; }).join("") : '<tr><td colspan="6" class="c muted" style="height:16mm">작업명·위험요인을 넣으면 추천이 나옵니다.</td></tr>') + "</table>";
+    h += '<p class="note">· 서류마다 SafePlum 주소: safeplum.com/tools/ 아래 같은 이름의 작성기·서식에서 작성할 수 있습니다. · 법정 서류 여부와 주기는 작업 조건(장비 종류·전압·밀폐공간 해당 여부 등)에 따라 달라집니다.</p>';
+    return '<div class="page">' + sheet(h) + "</div>";
+  }
   function autoOpinion() {
     var rows = ST.rows, b = rows.filter(bad), sa = rows.filter(badAfter), na = rows.filter(noAfter).length, i = ST.info, lv3 = i.method === "lv3";
     if (!rows.length) return "";
@@ -1415,7 +1528,7 @@
     h += '<p class="src">첨부: 위험성평가표, TBM 일지, TBM 진행 대본, 작업 전 안전점검 체크리스트</p>';
     return '<div class="page">' + sheet(h) + "</div>";
   }
-  var DOCS = [["ra", docRA, "위험성평가표"], ["tbm", docTBM, "TBM 일지"], ["script", docScript, "TBM 진행 대본"], ["check", docCheck, "작업 전 체크리스트"], ["report", docReport, "경영진 보고서"]];
+  var DOCS = [["ra", docRA, "위험성평가표"], ["tbm", docTBM, "TBM 일지"], ["script", docScript, "TBM 진행 대본"], ["check", docCheck, "작업 전 체크리스트"], ["report", docReport, "경영진 보고서"], ["links", docLinks, "서류 준비 확인표"]];
   function renderDocs() {
     loadMedia();
     var box = $("docs");
@@ -1581,7 +1694,7 @@
   function confirmBox(msg) { return window.confirm(msg); }
   $("fp").addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b) return;
-    if (ST.ex && !b.dataset.go && b.dataset.act !== "tp" && b.dataset.act !== "printpack" && b.dataset.act !== "printsel") ST.ex = false;
+    if (ST.ex && !b.dataset.go && b.dataset.lk == null && b.dataset.act !== "tp" && b.dataset.act !== "printpack" && b.dataset.act !== "printsel") ST.ex = false;
     if (b.dataset.act) { act(b.dataset.act, b); return; }
     if (b.dataset.go != null) { go(+b.dataset.go); return; }
     if (b.dataset.ra) {
@@ -1603,6 +1716,7 @@
     if (b.dataset.ck) { var cur = res(b.dataset.ck), v = cur.r === b.dataset.v ? "" : b.dataset.v; ST.check.res[b.dataset.ck] = { r: v, a: v === "불량" ? cur.a : "" }; if (v && !ST.check.at) ST.check.at = new Date().toTimeString().slice(0, 5); touch({ left: true }); if (v === "불량") setTimeout(function () { var e = document.querySelector('[data-cka="' + b.dataset.ck + '"]'); if (e) e.focus(); }, 120); return; }
     if (b.dataset.ckoff) { ST.check.off.push(b.dataset.ckoff); delete ST.check.res[b.dataset.ckoff]; ST.check.add = ST.check.add.filter(function (x) { return x.k !== b.dataset.ckoff; }); touch({ left: true }); return; }
     if (b.dataset.scrk) { delete ST.script.ov[b.dataset.scrk]; touch({ left: true }); return; }
+    if (b.dataset.lk != null) { var rr = recs()[+b.dataset.lk]; if (rr) sendTo(rr); return; }
   });
   $("steps").addEventListener("click", function (ev) { var b = ev.target.closest("[data-step]"); if (b) go(+b.dataset.step); });
   document.querySelector(".mtabs").addEventListener("click", function (ev) {
