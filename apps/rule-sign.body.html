@@ -313,6 +313,21 @@
   });
 
   $("rsSrc").innerHTML = "수칙: " + esc(D.source.org) + " 「" + esc(D.source.title) + "」 (" + D.items.length + "개 항목, 원문 문구 그대로). 사업장에 맞게 고쳐 쓰는 예시입니다.<br>표지 그림: " + esc(SG.source.org) + " 「" + esc(SG.source.title) + "」 · " + esc(SG.source.kogl) + ".";
+  // 2026-12-03 안전 원스톱에서 넘긴 감소대책으로 '○○ 작업 안전수칙'을 만든다
+  (function () {
+    var HK2 = "safetake.handoff.v1", h = null;
+    try { h = JSON.parse(localStorage.getItem(HK2) || "null"); } catch (e) { h = null; }
+    if (!h || typeof h !== "object" || h.to !== "rule-sign") return;
+    try { localStorage.removeItem(HK2); } catch (e) {}
+    var d = h.data;
+    if (!d || typeof d !== "object" || !Array.isArray(d.rules) || !(Date.now() - (+h.at || 0) < 30 * 60 * 1000)) return;
+    var rules = d.rules.filter(function (x) { return typeof x === "string" && x.trim(); }).map(function (x) { return x.trim().slice(0, 120); }).slice(0, MAXR);
+    if (!rules.length) return;
+    var title = typeof d.title === "string" && d.title.trim() ? d.title.trim().slice(0, 60) : "작업 안전수칙";
+    if (!window.confirm("'" + title + "' 수칙 " + rules.length + "개로 게시물을 만들까요?" + (st.edited ? "\n(지금 고쳐 둔 제목·수칙은 이 내용으로 바뀝니다)" : ""))) return;
+    st.src = ""; st.title = title; st.rules = rules; st.signs = []; st.edited = true;
+    save();
+  })();
   fill(); list(); render();
 })();
 </script>
