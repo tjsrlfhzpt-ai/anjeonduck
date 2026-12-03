@@ -627,6 +627,6 @@
   }
 
   window.ADoc = { recent: recent, keepDraft: keepDraft, mountApproval: mountApproval, apprHTML: apprHTML, mountAll: mountAll, mountPhotos: mountPhotos, pickPhoto: pick, addFiles: addFiles, countPhotos: countPhotos, onPhotos: onPhotos, clearPhotos: clearPhotos,
-    listPhotos: listPhotos, putPhoto: putPhoto, delPhoto: delPhoto, shrink: shrink,
+    listPhotos: listPhotos, putPhoto: putPhoto, delPhoto: delPhoto, shrink: shrink, signPad: openPad,
     exportAll: exportAll, importAll: importAll, openDataModal: openDataModal, backupInfo: backupInfo, backupWhen: function (t) { return agoText(t); }, toast: toast, esc: esc, ymd: ymd };
 })();
