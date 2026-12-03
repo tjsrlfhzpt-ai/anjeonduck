@@ -374,7 +374,11 @@ def main():
         return 0
     probe()
     jobs = (("공공기관 채용", fetch_jobs), ("정책뉴스", fetch_news), ("사고사망 속보", fetch_accidents), ("KOSHA GUIDE 목록", fetch_kosha_guide))
-    if "--accidents-only" in sys.argv:  # 안전뉴스·공공채용 메뉴를 켜지 않은 상태: 사고사망 속보·KOSHA GUIDE 목록만 받는다
+    if "--jobs-only" in sys.argv:  # 채용 수집(요청 시) 워크플로: 공공기관 채용만 받아 data/pubjobs.json 으로 저장소에 남긴다
+        global OUT
+        OUT = ROOT / "data"
+        jobs = jobs[:1]
+    elif "--accidents-only" in sys.argv:  # 안전뉴스·공공채용 메뉴를 켜지 않은 상태: 사고사망 속보·KOSHA GUIDE 목록만 받는다
         jobs = jobs[2:]
     for name, fn in jobs:
         try:
