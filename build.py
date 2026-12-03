@@ -30,7 +30,7 @@ WARNINGS = []
 
 # 브리핑 소식 → 관련 무료 도구(제목·요약 키워드). 2026-11-27: 소식으로 들어온 방문자가 작성기·조회로 넘어갈 길이 없던 것
 BRIEF_TOOL_KW = [
-    (r"위험성평가", "onestop", "위험성평가 → TBM 원스톱 작성기"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
+    (r"위험성평가", "onestop", "안전 원스톱(위험성평가·TBM·점검표·보고서 한 묶음)"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
     (r"TBM|툴박스|작업 ?전 ?안전 ?점검", "tbm", "TBM 일지 작성기"),
     (r"폭염|온열|체감온도|무더위", "heat", "폭염작업 체감온도 기록"),
     (r"밀폐공간|질식|가스 ?중독", "confined", "밀폐공간 가스농도 측정 기록"),
@@ -2684,7 +2684,7 @@ def dl_card(x, rel):
 
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
-MORE_TOOLS = [("onestop", "tools/onestop/", "process", "위험성평가→TBM 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
+MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),

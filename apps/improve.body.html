@@ -186,6 +186,26 @@
   }
   $("iPrint").addEventListener("click", print); $("iPrint2").addEventListener("click", print);
   if (!A) { var w = document.createElement("p"); w.className = "empty"; w.textContent = "사진 기능을 불러오지 못했습니다. 새로고침해 주세요."; L.before(w); }
+  // 2026-12-03 안전 원스톱에서 넘긴 '끝나지 않은 감소대책'을 지적사항으로 덧붙인다(기존 항목은 그대로)
+  (function () {
+    var HK2 = "safetake.handoff.v1", h = null;
+    try { h = JSON.parse(localStorage.getItem(HK2) || "null"); } catch (e) { h = null; }
+    if (!h || typeof h !== "object" || h.to !== "improve") return;
+    try { localStorage.removeItem(HK2); } catch (e) {}
+    var d = h.data;
+    if (!d || typeof d !== "object" || !Array.isArray(d.items) || !(Date.now() - (+h.at || 0) < 30 * 60 * 1000)) return;
+    function sv(v, n) { return typeof v === "string" ? v.slice(0, n || 600) : ""; }
+    var add = d.items.slice(0, 40).map(function (x) { x = x || {}; var it = blank(); it.place = sv(x.place, 200); it.found = sv(x.found); it.basis = sv(x.basis, 300); it.action = sv(x.action, 900); it.adate = sv(x.adate, 10); it.aby = sv(x.aby, 60); it.status = STATUS.indexOf(x.status) >= 0 ? x.status : STATUS[2]; return it; })
+      .filter(function (it) { return it.found || it.action; });
+    if (!add.length) return;
+    if (!window.confirm((sv(d.from, 40) || "다른 작성기") + "에서 넘긴 감소대책 " + add.length + "건을 지적사항으로 덧붙일까요?\n(지금 있는 항목과 사진은 그대로 둡니다)")) return;
+    st.items = st.items.filter(function (it) { return it.place || it.found || it.action || it.basis; }).concat(add);
+    if (!st.h.site && sv(d.site, 100)) st.h.site = sv(d.site, 100);
+    if (!st.h.kind) st.h.kind = "위험성평가 감소대책 이행";
+    save();
+    [].forEach.call(document.querySelectorAll("[data-h]"), function (el) { if (st.h[el.dataset.h] != null && el.tagName !== "SELECT") el.value = st.h[el.dataset.h]; });
+    toast(add.length + "건을 덧붙였습니다 — 개선 전 사진을 넣으세요.");
+  })();
   render();
 })();
 </script>
