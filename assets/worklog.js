@@ -118,11 +118,23 @@
             out.push(["작업 전", label + (n ? " " + n + "명" : ""), "TBM" + (risks.length ? " — " + risks.join(" / ") : ""), "TBM", ""]);
           });
         });
+        // 2026-12-02 위험성평가→TBM 원스톱 작성기: 지금 문서와 저장 목록에서 같은 날짜 TBM
+        var seen = {}, docs = [lget(P + "onestop.v1", null)].concat(lget(P + "onestop.list.v1", []) || []);
+        docs.forEach(function (s) {
+          if (!s || typeof s !== "object" || s.ex || seen[s.id] || !s.info || !s.tbm || !Array.isArray(s.rows)) return;   // s.ex: 예시로 채운 문서는 가져오지 않음
+          seen[s.id] = 1;
+          if (S(s.tbm.date || s.info.date) !== date) return;
+          var picked = s.rows.filter(function (r) { return r && r.tbm && S(r.hazard).trim(); });
+          if (!picked.length) return;
+          var n = (s.tbm.workers || []).filter(function (w) { return w && S(w.n).trim(); }).length;
+          var label = S(s.info.work).trim() || "작업반";
+          out.push(["작업 전", label + (n ? " " + n + "명" : ""), "TBM — " + picked.slice(0, 2).map(function (r) { return S(r.hazard).trim(); }).join(" / "), "TBM", S(s.tbm.leader || s.info.assessor).trim()]);
+        });
         return out;
       }
       function importTbm() {
         var st = api.get(), date = docDate(st, "") || ymd(new Date()), add = tbmRows(date);
-        if (!add.length) { api.say(md(date) + "에 저장된 TBM 일지가 없습니다 — TBM 일지 작성기에서 같은 날짜로 저장하면 가져올 수 있습니다"); return; }
+        if (!add.length) { api.say(md(date) + "에 저장된 TBM 일지가 없습니다 — TBM 일지 작성기나 위험성평가→TBM 원스톱 작성기에서 같은 날짜로 쓰면 가져올 수 있습니다"); return; }
         var have = rowsOf(st, "edu").map(function (r) { return [r[0], r[1], r[2], r[3], r[4]]; });
         var seen = {}; have.forEach(function (r) { seen[norm(r[2])] = 1; });
         var fresh = add.filter(function (r) { return !seen[norm(r[2])]; });

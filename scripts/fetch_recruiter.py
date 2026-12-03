@@ -22,6 +22,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,6 +34,10 @@ OUT = ROOT / "data" / "rcjobs.json"
 TODAY = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
 UA = fc.UA
 PER_SITE = int(os.environ.get("RC_PER_SITE", "30"))   # 회사마다 최근 공고 몇 건까지 제목을 볼지
+# 2026-12-02: 62곳 × 30건을 한 줄로 읽다 30분 제한에 두 번 걸림 → 회사 단위 병렬 + 제목 캐시 + 시간 예산
+WORKERS = int(os.environ.get("RC_WORKERS", "6"))       # 동시에 읽는 회사 수(한 회사 안에서는 0.25초 간격으로 차례대로)
+BUDGET = int(os.environ.get("RC_BUDGET_SEC", "900"))   # 제목 읽기 시간 예산(초). 넘으면 남은 회사는 지난 결과 유지
+TITLE_CACHE = ROOT / "cache" / "rc_titles.json"   # 공고 주소 → 제목(거의 안 바뀜). 사이트맵에서 빠진 주소는 지움. data/ 밖 = 빌드·점검 대상 아님
 DRY = "--dry" in sys.argv
 JOB_URL_RE = re.compile(r"/career/jobs/(\d+)$|[?&]jobnoticeSn=(\d+)")
 
@@ -41,7 +46,7 @@ def warn(msg):
     print(f"  경고: {msg}")
 
 
-def get(url, timeout=25):
+def get(url, timeout=15):
     r = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko"})
     with urllib.request.urlopen(r, timeout=timeout) as f:
         return f.status, f.read().decode("utf-8", "replace")
@@ -136,44 +141,84 @@ def main():
     if OUT.exists():
         for j in json.loads(OUT.read_text(encoding="utf-8")).get("items", []):
             old[j["id"]] = j
+    try:
+        cache = json.loads(TITLE_CACHE.read_text(encoding="utf-8")) if TITLE_CACHE.exists() else {}
+    except Exception:
+        cache = {}
     picks, ok, fail = [], 0, 0
     if "--candidates" in sys.argv:   # 후보만 확인(로그 전용): 등록 회사는 건너뛰고, 명령줄 뒤에 적은 slug 들을 후보로 본다
         sites = []
         cands = [a for a in sys.argv[1:] if not a.startswith("--")] or cands
-    for site in sites + [{"slug": s, "company": s, "candidate": True} for s in cands]:
-        slug = site["slug"]
+    all_sites = sites + [{"slug": s, "company": s, "candidate": True} for s in cands]
+    t0 = time.monotonic()
+
+    def scan(site):
+        """회사 하나: 사이트맵 → 최근 공고 제목(캐시 우선). 반환 (상태, 공고 수, [(sn, url, title)], 새로 읽은 수)"""
+        if time.monotonic() - t0 > BUDGET:
+            return ("budget", 0, [], 0)
         try:
-            jobs = sitemap_jobs(slug)
+            jobs = sitemap_jobs(site["slug"])
         except Exception as e:
-            fail += 1
-            warn(f"{site['company']}({slug}) 사이트맵 실패: {str(e)[:80]}")
-            continue
+            return ("fail:" + str(e)[:80], 0, [], 0)
         if not jobs:
+            return ("empty", 0, [], 0)
+        rows, fresh = [], 0
+        for sn, url in jobs[:(10 if site.get("candidate") else PER_SITE)]:
+            title = cache.get(url)
+            if title is None:
+                if time.monotonic() - t0 > BUDGET:
+                    break
+                try:
+                    st, t = get(url)
+                    title = page_title(t, site["company"])
+                    fresh += 1
+                except Exception:
+                    continue   # 404 등: 종료되어 내려간 공고
+                finally:
+                    time.sleep(0.25)
+            rows.append((sn, url, title))
+        return ("ok", len(jobs), rows, fresh)
+
+    with ThreadPoolExecutor(max_workers=max(1, WORKERS)) as ex:
+        results = list(ex.map(scan, all_sites))
+    new_cache, skipped, fresh_total = {}, [], 0
+    for site, (state, n_jobs, rows, fresh) in zip(all_sites, results):
+        fresh_total += fresh
+        if state == "budget":
+            if not site.get("candidate"):
+                skipped.append(site["slug"])
+            continue
+        if state.startswith("fail:"):
             if not site.get("candidate"):
                 fail += 1
-                warn(f"{site['company']}({slug}) 사이트맵에 공고 주소 없음")
+                warn(f"{site['company']}({site['slug']}) 사이트맵 실패: {state[5:]}")
+            continue
+        if state == "empty":
+            if not site.get("candidate"):
+                fail += 1
+                warn(f"{site['company']}({site['slug']}) 사이트맵에 공고 주소 없음")
             continue
         ok += 0 if site.get("candidate") else 1
-        n_safe, titles = 0, []
-        for sn, url in jobs[:(10 if site.get("candidate") else PER_SITE)]:
-            try:
-                st, t = get(url)
-            except urllib.error.HTTPError:
-                continue   # 404: 종료되어 내려간 공고
-            except Exception:
-                continue
-            finally:
-                time.sleep(0.25)
-            title = page_title(t, site["company"])
-            titles.append(title)
+        n_safe = 0
+        for sn, url, title in rows:
+            new_cache[url] = title
             if safety_title(title):
                 n_safe += 1
                 picks.append({"site": site, "sn": sn, "url": url, "title": title})
         tag = "[후보] " if site.get("candidate") else ""
-        print(f"  {tag}{site['company']}({slug}): 사이트맵 공고 {len(jobs)}건, 최근 {min(len(jobs), PER_SITE)}건 중 안전·보건 제목 {n_safe}건")
+        print(f"  {tag}{site['company']}({site['slug']}): 사이트맵 공고 {n_jobs}건, 최근 {len(rows)}건 중 안전·보건 제목 {n_safe}건", flush=True)
         if site.get("candidate") and n_safe:
             for p in picks[-n_safe:]:
                 print(f"      · {p['title']} | {p['url']}")
+    print(f"  제목 읽기 {time.monotonic() - t0:.0f}초 — 새로 연 공고 {fresh_total}건, 캐시 사용 {sum(len(r[2]) for r in results) - fresh_total}건"
+          + (f", 시간 예산 초과로 건너뛴 회사 {len(skipped)}곳(지난 결과 유지)" if skipped else ""), flush=True)
+    if not DRY and "--candidates" not in sys.argv:
+        # 건너뛴 회사의 캐시는 지우지 않는다(다음 실행에서 이어서 씀)
+        for url, title in cache.items():
+            if any(f"//{sl}.recruiter.co.kr" in url for sl in skipped):
+                new_cache.setdefault(url, title)
+        TITLE_CACHE.parent.mkdir(exist_ok=True)
+        TITLE_CACHE.write_text(json.dumps(new_cache, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8")
     # 후보 회사는 로그만 — 게시하지 않음
     picks = [p for p in picks if not p["site"].get("candidate")]
     if not picks:
@@ -186,7 +231,7 @@ def main():
         chrome = os.environ.get("CHROME_PATH") or "google-chrome"
         if picks:
             r = subprocess.run(["node", str(ROOT / "scripts" / "render_pages.mjs"), str(inf), str(outf)],
-                               env={**os.environ, "CHROME_PATH": chrome}, capture_output=True, text=True, timeout=1800)
+                               env={**os.environ, "CHROME_PATH": chrome}, capture_output=True, text=True, timeout=1200)
             print(r.stdout.strip())
             if r.returncode != 0:
                 warn("브라우저 읽기 실패: " + r.stderr[-400:])
@@ -238,6 +283,9 @@ def main():
             j["group"] = site["group"]
         out.append(j)
         print(f"    + {j['company']} | {title} | {j['region']} | {car} | {emp} | 마감 {dl}")
+    for jid, j in old.items():   # 시간 예산으로 건너뛴 회사: 마감 전인 지난 공고는 그대로 둔다
+        if any(jid.startswith(f"rc-{sl}-") for sl in skipped) and (j.get("deadline") == "채용 시" or str(j.get("deadline", "")) >= TODAY.isoformat()):
+            out.append(j)
     print(f"  리크루터 회사 {ok}곳 읽음(실패 {fail}곳) → 안전·보건 공고 {len(out)}건")
     if DRY:
         return
