@@ -678,6 +678,11 @@
           ev.preventDefault(); if (!c2.same()) { c2.input.focus(); return result(o2, "비밀번호가 서로 다릅니다. 다시 확인해 주세요."); } busy(b2, true);
           sb.auth.updateUser({ password: pw.value }).then(function (r) { busy(b2, false); if (!r.error) { pw.value = ""; c2.input.value = ""; c2.same(); } result(o2, r.error ? msg(r.error) : "비밀번호를 바꿨습니다.", !r.error); });
         } }, field("새 비밀번호", pw, "8자 이상"), c2.el, o2, h("p", { class: "btns" }, b2)),
+        // 2026-12-02 작성 내용 백업 — 작성 도구 데이터는 계정이 아니라 브라우저에 있어 로그인해도 다른 기기로 따라오지 않는다
+        h("div", { class: "cm-form" }, h("h3", { class: "h-sm" }, "작성 내용 백업"),
+          h("p", { class: "hint" }, "작성 도구에 쓴 내용(보관함 일지·결재란·사진)은 회원 계정이 아니라 이 기기 브라우저에 저장됩니다. 로그인해도 다른 기기로 따라오지 않으니, 기기를 바꿀 때는 백업 파일로 옮기세요."),
+          (function () { var bi = window.ADoc && ADoc.backupInfo && ADoc.backupInfo(); return bi ? h("p", { class: "hint" }, bi.at ? "마지막 백업: " + ADoc.backupWhen(bi.at) + (bi.changed ? " · 그 뒤 고친 작성기 " + bi.changed + "개" : "") : "이 브라우저에서는 아직 백업한 적이 없습니다.") : null; })(),
+          h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", "data-mydata": "" }, "백업 받기 · 불러오기"))),
         h("div", { class: "cm-form cm-danger" }, h("h3", { class: "h-sm" }, "회원 탈퇴"),
           h("p", { class: "hint" }, "탈퇴하면 계정과 이메일이 바로 삭제되며 되돌릴 수 없습니다. 쓴 글과 댓글은 지워지지 않고 작성자가 '탈퇴한 회원'으로 바뀝니다. 지우고 싶은 글은 탈퇴 전에 직접 삭제하세요."), o3,
           h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", onclick: function () {

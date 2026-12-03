@@ -30,6 +30,19 @@
   "_comment": "base_url, tools[].url 은 실제 배포 주소로 바꿔야 합니다. 비어 있으면 해당 버튼은 '준비 중'으로 표시됩니다. deep_link_template 예: https://.../safe-duckhee.html#/new/{kind} ({kind}는 자료의 app_kind 값으로 치환)",
   "free_tools": [
     {
+      "id": "onestop",
+      "name": "위험성평가 → TBM 원스톱 작성기",
+      "short": "원스톱 작성기",
+      "desc": "작업명·업종만 넣으면 위험성평가표, TBM 일지, TBM 진행 대본, 작업 전 체크리스트, 경영진 보고서까지 이어서 만듭니다. 평가표를 고치면 나머지 문서가 함께 바뀌고, 보고 전 점검으로 빠진 기록 항목을 알려 줍니다.",
+      "src": "apps/onestop.html",
+      "inject": "hazards",
+      "tag": "5종 한 번에",
+      "group": "서류 작성",
+      "law": "산안법 제36조 · 시행규칙 제37조~제37조의4",
+      "cat": "작성기",
+      "menu": "위험성평가→TBM 원스톱"
+    },
+    {
       "id": "tbm",
       "name": "TBM 일지 작성기",
       "short": "TBM 일지",
@@ -722,6 +735,7 @@
     }
   ],
   "home_tools": [
+    "onestop",
     "tbm",
     "risk",
     "msds",

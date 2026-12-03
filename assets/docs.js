@@ -58,6 +58,19 @@
     ".ad-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:10px;border:1px solid #1F6FD1;background:#1F6FD1;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}" +
     ".ad-btn.g{background:#fff;color:#1F6FD1;border-color:#E3E8EF}.ad-btn.r{background:#fff;color:#C8352B;border-color:#F3C9C5}" +
     ".ad-btn:disabled{opacity:.5;cursor:default}" +
+    /* 백업 창(2026-12-02) */
+    ".ad-sum{background:#F4F6F9;border:1px solid #E3E8EF;border-radius:10px;padding:10px 12px;font-size:13.5px!important}" +
+    ".ad-sum .ad-warn{color:#B45309;font-weight:700}" +
+    ".ad-step{border-top:1px solid #E3E8EF;padding-top:12px;margin-top:12px}" +
+    ".ad-step h3{font-size:15px;margin:0 0 6px;color:#17365D}" +
+    ".ad-step ul,.ad-step ol{margin:0 0 10px 20px;padding:0;font-size:14px;color:#46546A;line-height:1.7}" +
+    ".ad-step ul{list-style:disc}.ad-step ol{list-style:decimal}" +
+    ".ad-step .ad-row{justify-content:flex-start;margin-top:4px}" +
+    ".ad-done{border:1px solid #BFDBFE;background:#EFF4FF;border-radius:10px;padding:10px 12px;font-size:13.5px!important;color:#18243A!important}" +
+    ".ad-caut{font-size:13px!important;color:#B45309!important}" +
+    ".ad-more{border-top:1px solid #E3E8EF;margin-top:12px;padding-top:10px;font-size:13px;color:#46546A}" +
+    ".ad-more summary{cursor:pointer;font-weight:700;color:#17365D}" +
+    ".ad-more ul{margin:8px 0 10px 18px;list-style:disc;line-height:1.6}" +
     ".ad-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17365D;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:1100;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}" +
     /* 사진 */
     ".ad-photos{margin-top:18px}" +
@@ -428,12 +441,25 @@
   // =====================================================================
   function localKeys() { var ks = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(P) === 0) ks.push(k); } } catch (e) {} return ks.sort(); }
   function summary() {
-    var ks = localKeys(), bytes = 0;
+    var ks = localKeys().filter(function (k) { return k !== P + "migrated"; }), bytes = 0;   // 'migrated' 는 처음 열 때 저절로 생기는 표시라 세지 않는다
     ks.forEach(function (k) { try { bytes += (localStorage.getItem(k) || "").length * 2; } catch (e) {} });
     var forms = ks.filter(function (k) { return /^safetake\.form\./.test(k); }).length;
     return allPhotos().then(function (ps) { ps.forEach(function (p) { bytes += (p.data || "").length; }); return { keys: ks.length, forms: forms, photos: ps.length, bytes: bytes }; })
       .catch(function () { return { keys: ks.length, forms: forms, photos: 0, bytes: bytes }; });
   }
+  // 2026-12-02 마지막 백업 시각 — 'safetake.' 밖의 키라 백업 파일에 들어가지 않고(다른 기기로 옮겨 가지 않음) 최근 작성 기록도 건드리지 않는다
+  var BK_AT = "safeplum.backupAt";
+  function backupInfo() {
+    var at = 0; try { at = +localStorage.getItem(BK_AT) || 0; } catch (e) {}
+    var changed = recent().filter(function (x) { return x.at > at; }).length;
+    return { at: at, changed: changed };
+  }
+  function agoText(t) {
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    var days = Math.ceil((d0.getTime() - t) / 864e5);
+    return t >= d0.getTime() ? "오늘" : days <= 1 ? "어제" : days + "일 전";
+  }
+  function whenText(t) { var d = new Date(t); return ymd(d) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " (" + agoText(t) + ")"; }
   function exportAll() {
     var data = {};
     localKeys().forEach(function (k) { try { data[k] = localStorage.getItem(k); } catch (e) {} });
@@ -442,9 +468,11 @@
       var blob = new Blob([JSON.stringify(out)], { type: "application/json" });
       var a = document.createElement("a"), d = new Date();
       a.href = URL.createObjectURL(blob);
-      a.download = "SafePlum_백업_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".json";
+      var name = "SafePlum_백업_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".json";
+      a.download = name;
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-      return { keys: Object.keys(data).length, photos: ps.length };
+      try { localStorage.setItem(BK_AT, String(Date.now())); } catch (e) {}   // 2026-12-02 마지막 백업 시각(내려받기 완료까지는 알 수 없어 '받기를 누른 때')
+      return { keys: Object.keys(data).length, photos: ps.length, name: name };
     });
   }
   function importAll(file) {
@@ -475,17 +503,41 @@
   function openDataModal() {
     var m = document.createElement("div");
     m.className = "ad-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "adDataT");
-    m.innerHTML = '<div class="ad-box"><h2 id="adDataT">작성 내용 백업 · 삭제</h2>' +
-      '<p>SafePlum 작성 도구는 입력한 내용을 SafePlum 서버로 보내지 않고 <b>이 기기의 이 브라우저</b>에 저장합니다. 브라우저 기록을 지우거나 다른 기기로 옮기면 보이지 않습니다.</p>' +
-      '<ul style="font-size:13px;line-height:1.6;margin:8px 0 10px 18px;list-style:disc"><li><b>저장 위치</b> — 서식·도구 입력값, 결재란 이름, 인쇄용 서명 이미지: localStorage / 첨부 사진: IndexedDB</li><li><b>백업 파일(JSON)에 들어가는 것</b> — 위 항목 전부(사진·서명 이미지 포함). 파일을 받은 사람은 내용을 모두 볼 수 있습니다.</li><li><b>건강정보</b> — 건강진단 결과·질병명 등은 꼭 필요한 만큼만 적고, 이름 대신 관리번호를 쓰세요.</li><li><b>공용 PC</b> — 다른 사람도 같은 브라우저에서 내용을 볼 수 있습니다. 쓰고 나면 아래에서 삭제하세요.</li></ul>' +
-      '<p data-sum>저장된 내용을 세는 중…</p>' +
-      '<div class="ad-row" style="justify-content:flex-start"><button type="button" class="ad-btn" data-b="exp">백업 파일 내보내기 (JSON)</button>' +
-      '<label class="ad-btn g"><input type="file" accept="application/json,.json" hidden data-imp>백업 불러오기</label><button type="button" class="ad-btn r" data-b="wipe">이 브라우저의 SafePlum 데이터 모두 삭제</button></div>' +
-      '<p style="margin-top:12px;font-size:12.5px">불러오기는 같은 이름의 항목을 파일 내용으로 덮어씁니다. 파일에는 입력한 내용이 그대로 들어 있으니 안전한 곳에 보관하세요. 서버로는 아무것도 보내지 않습니다.</p>' +
+    m.innerHTML = '<div class="ad-box"><h2 id="adDataT">작성 내용 백업 · 옮기기</h2>' +
+      '<p>SafePlum 작성 도구에 쓴 내용은 서버나 회원 계정이 아니라 <b>이 기기의 이 브라우저</b>에만 저장됩니다. 기기를 바꾸거나 브라우저 기록을 지우면 보이지 않으니, 백업 파일로 옮겨 두세요.</p>' +
+      '<p class="ad-sum" data-sum>저장된 내용을 세는 중…</p>' +
+      '<div class="ad-step"><h3>1. 백업 받기</h3>' +
+      '<p>버튼을 누르면 <b>SafePlum_백업_날짜.json</b> 파일 하나가 다운로드 폴더(휴대폰은 \'다운로드\' 또는 \'파일\' 앱)에 저장됩니다. 서식 입력값, 보관함 일지, 결재란, 서명, 첨부 사진이 모두 들어 있습니다.</p>' +
+      '<div class="ad-row"><button type="button" class="ad-btn" data-b="exp">백업 파일 받기</button></div>' +
+      '<p class="ad-done" data-done role="status" hidden></p></div>' +
+      '<div class="ad-step"><h3>2. 이럴 때 꺼내 씁니다</h3><ul>' +
+      '<li>새 PC나 휴대폰으로 바꿀 때</li><li>크롬에서 엣지처럼 다른 브라우저로 옮길 때</li><li>브라우저 기록 삭제·PC 초기화 전에 받아 두고, 끝난 뒤 다시 넣을 때</li></ul></div>' +
+      '<div class="ad-step"><h3>3. 되살리는 법</h3><ol>' +
+      '<li>새 기기(또는 브라우저)에서 safeplum.com 을 엽니다.</li><li>화면 맨 아래 <b>\'작성 내용 백업\'</b>을 누릅니다(작성기 화면은 입력 칸 맨 아래).</li>' +
+      '<li><b>\'백업 불러오기\'</b>를 눌러 받아 둔 파일을 고릅니다.</li><li>저절로 새로고침되면 보관함·결재란·사진이 그대로 돌아옵니다.</li></ol>' +
+      '<p class="ad-caut">불러오기는 합치지 않고 같은 항목을 파일 내용으로 덮어씁니다. 새 기기에서는 아무것도 쓰기 전에 불러오세요.</p>' +
+      '<div class="ad-row"><label class="ad-btn g"><input type="file" accept="application/json,.json" hidden data-imp>백업 불러오기</label></div></div>' +
+      '<p style="margin-top:12px;font-size:13px">백업 파일은 더블클릭해서 보는 파일이 아닙니다(열면 알아볼 수 없는 글자가 나옵니다). 문서로 보관하거나 제출하려면 작성기에서 인쇄 → PDF로 저장하세요.</p>' +
+      '<details class="ad-more"><summary>저장 위치 · 개인정보 · 삭제</summary><ul>' +
+      '<li><b>저장 위치</b> — 서식·도구 입력값, 결재란 이름, 인쇄용 서명 이미지: localStorage / 첨부 사진: IndexedDB</li>' +
+      '<li><b>백업 파일</b> — 위 항목이 전부 들어 있어 파일을 받은 사람은 내용을 모두 볼 수 있습니다. 다른 사람에게 보내지 말고, USB·내 메일·내 클라우드처럼 나만 여는 곳에 두세요. 서버로는 아무것도 보내지 않습니다.</li>' +
+      '<li><b>건강정보</b> — 건강진단 결과·질병명 등은 꼭 필요한 만큼만 적고, 이름 대신 관리번호를 쓰세요.</li>' +
+      '<li><b>공용 PC</b> — 다른 사람도 같은 브라우저에서 내용을 볼 수 있습니다. 쓰고 나면 아래에서 삭제하세요.</li></ul>' +
+      '<button type="button" class="ad-btn r" data-b="wipe">이 브라우저의 SafePlum 데이터 모두 삭제</button></details>' +
       '<div class="ad-row"><button type="button" class="ad-btn g" data-b="close">닫기</button></div></div>';
     document.body.appendChild(m);
     var prev = document.activeElement;
-    function sum() { summary().then(function (s) { var el = m.querySelector("[data-sum]"); if (el) el.innerHTML = "지금 이 브라우저에 <b>저장 항목 " + s.keys + "개</b>(서식 " + s.forms + "종 포함), <b>사진 " + s.photos + "장</b>, 약 " + kb(s.bytes) + "가 있습니다."; }); }
+    function sum() {
+      summary().then(function (s) {
+        var el = m.querySelector("[data-sum]"); if (!el) return;
+        var bi = backupInfo(), t;
+        if (!s.keys && !s.photos) { el.innerHTML = "이 브라우저에는 아직 저장된 내용이 없습니다. 다른 기기에서 받은 백업 파일이 있으면 아래 3번 '백업 불러오기'로 넣으세요."; return; }
+        t = "이 브라우저에 <b>저장 항목 " + s.keys + "개</b>(서식 " + s.forms + "종 포함), <b>사진 " + s.photos + "장</b>, 약 " + kb(s.bytes) + "가 있습니다.<br>";
+        if (!bi.at) t += '<span class="ad-warn">아직 이 브라우저에서 백업 파일을 받은 적이 없습니다.</span>';
+        else t += "마지막 백업: <b>" + esc(whenText(bi.at)) + "</b>" + (bi.changed ? ' · <span class="ad-warn">그 뒤 고친 작성기 ' + bi.changed + "개</span>" : " · 그 뒤 고친 작성기 없음");
+        el.innerHTML = t;
+      });
+    }
     sum();
     function close() { m.remove(); document.removeEventListener("keydown", key); if (prev && prev.focus) prev.focus(); }
     function key(ev) { if (ev.key === "Escape") close(); }
@@ -498,10 +550,19 @@
         if (!window.confirm("이 브라우저에 저장된 SafePlum 서식·도구 입력값, 서명 이미지, 사진을 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?")) return;
         var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("safetake.") === 0) ks.push(k); }
         ks.forEach(function (k) { localStorage.removeItem(k); });
+        try { localStorage.removeItem(BK_AT); } catch (e) {}
         var done = function () { toast("삭제했습니다 — 항목 " + ks.length + "개와 사진. 새로고침합니다."); setTimeout(function () { location.reload(); }, 900); };
         try { var rq = indexedDB.deleteDatabase("safetake"); rq.onsuccess = done; rq.onerror = done; rq.onblocked = done; } catch (e) { done(); }
       }
-      if (b.dataset.b === "exp") { b.disabled = true; exportAll().then(function (r) { toast("백업 파일을 내려받았습니다 — 항목 " + r.keys + "개, 사진 " + r.photos + "장"); }).catch(function (e) { toast("내보내지 못했습니다: " + (e.message || e)); }).then(function () { b.disabled = false; }); }
+      if (b.dataset.b === "exp") {
+        b.disabled = true;
+        exportAll().then(function (r) {
+          var dn = m.querySelector("[data-done]");
+          dn.innerHTML = "<b>" + esc(r.name) + "</b> 파일을 받았습니다(항목 " + r.keys + "개, 사진 " + r.photos + "장). 다운로드 폴더를 확인하세요.<br>" +
+            "이 파일은 열어 보는 파일이 아니라, 새 기기에서 아래 3번 <b>'백업 불러오기'</b>로 넣는 파일입니다. 지금 USB·내 메일·내 클라우드로 옮겨 두면 기기를 잃어버려도 되살릴 수 있습니다.";
+          dn.hidden = false; sum();
+        }).catch(function (e) { toast("백업 파일을 만들지 못했습니다: " + (e.message || e)); }).then(function () { b.disabled = false; });
+      }
     });
     m.querySelector("[data-imp]").addEventListener("change", function (ev) {
       var f = ev.target.files[0]; ev.target.value = "";
@@ -567,5 +628,5 @@
 
   window.ADoc = { recent: recent, keepDraft: keepDraft, mountApproval: mountApproval, apprHTML: apprHTML, mountAll: mountAll, mountPhotos: mountPhotos, pickPhoto: pick, addFiles: addFiles, countPhotos: countPhotos, onPhotos: onPhotos, clearPhotos: clearPhotos,
     listPhotos: listPhotos, putPhoto: putPhoto, delPhoto: delPhoto, shrink: shrink,
-    exportAll: exportAll, importAll: importAll, openDataModal: openDataModal, toast: toast, esc: esc, ymd: ymd };
+    exportAll: exportAll, importAll: importAll, openDataModal: openDataModal, backupInfo: backupInfo, backupWhen: function (t) { return agoText(t); }, toast: toast, esc: esc, ymd: ymd };
 })();

@@ -30,7 +30,7 @@ WARNINGS = []
 
 # 브리핑 소식 → 관련 무료 도구(제목·요약 키워드). 2026-11-27: 소식으로 들어온 방문자가 작성기·조회로 넘어갈 길이 없던 것
 BRIEF_TOOL_KW = [
-    (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
+    (r"위험성평가", "onestop", "위험성평가 → TBM 원스톱 작성기"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
     (r"TBM|툴박스|작업 ?전 ?안전 ?점검", "tbm", "TBM 일지 작성기"),
     (r"폭염|온열|체감온도|무더위", "heat", "폭염작업 체감온도 기록"),
     (r"밀폐공간|질식|가스 ?중독", "confined", "밀폐공간 가스농도 측정 기록"),
@@ -967,15 +967,15 @@ LAW_MENU = [("act", "산업안전보건법"), ("yeong", "산안법 시행령"), 
             ("sapa", "중대재해처벌법"), ("sapa_dec", "중대재해처벌법 시행령")]
 
 
-TOOL_ICONS = {"first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
+TOOL_ICONS = {"onestop": "🔗", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
               "machines": "⚙️", "penalty": "💸", "safety-cost": "🏗️", "cost-use": "🧾", "headcount": "👥", "edu-hours": "🎓", "cvd": "❤️", "schedule": "🗓️",
               "duties": "🧑‍💼", "ai": "✨", "law-ai": "⚖️", "gear-cert": "⛑️", "retention": "🗄️", "inspect": "🔎", "docmap": "🗂️", "forms": "📝"}
 # 도구 카드 아이콘(assets/img/ico/*.webp). 캐릭터 컷(assets/img/plum/)은 홈 상단·안내 화면에 쓴다.
-TOOL_DUCKS = {"first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
+TOOL_DUCKS = {"onestop": "process", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
               "selection": "shield", "penalty": "calc", "hpp": "bell", "machines": "process", "safety-cost": "helmet", "cost-use": "helmet", "edu-hours": "book", "headcount": "mascot", "cvd": "plum",
               "schedule": "calendar", "duties": "briefcase", "ai": "book", "law-ai": "book", "gear-cert": "helmet", "retention": "folder", "inspect": "search", "docmap": "audit"}
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
-WRITE_TOOLS = ["tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
+WRITE_TOOLS = ["onestop", "tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
 HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
@@ -993,7 +993,7 @@ def nav_cols(site, rel):
     def tl(ids):
         return [(f'{rel}tools/{i}/', by[i].get("menu") or by[i].get("short") or by[i]["name"]) for i in ids if i in by]
     return {
-        "lib": [("작성기", tl(["tbm", "risk", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
+        "lib": [("작성기", tl(["onestop", "tbm", "risk", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
                  + [(f"{rel}tools/forms/", "작성기 전체 보기 →")]), ("진단·계산", tl(CALC_TOOLS)), ("조회·일정", tl(LOOKUP_TOOLS) + [(f"{rel}tools/", "도구 전체 보기 →")])],
         "files": [("내려받는 파일", [(f"{rel}resources/files/", "양식·파일 자료실 전체"), (f"{rel}resources/files/#safeplum", "SafePlum 제작 엑셀·PPT 양식")]
                    + [(f"{rel}resources/files/?c=" + quote(c), c) for c in fl_cats()]),
@@ -1456,7 +1456,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
     <p class="ft-op">{operator_html(site, rel_root)}</p>
     {job_info_html(site)}
     <p class="ft-disc">Disclaimer: SafePlum에서 제공하는 안전보건 정보 및 문서 양식은 현장 참고용이며, SafePlum의 고의 또는 중대한 과실이 없는 한 실제 적용 결과에 대한 법적 책임은 지지 않습니다.</p>
-    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''}{' · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button>' if path.startswith("tools/") and path != "tools/" else ""} · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
+    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''} · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button> · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
   </div>
 </footer>
 {dock_html(rel_root, active)}
@@ -1991,7 +1991,7 @@ ARROW = '<svg class="tcard-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="
 
 
 # 작성기 하나로 통합(2026-10-12): 전용 작성기(config free_tools, cat=작성기)를 서식 작성기 묶음 속에 넣어 /tools/forms/ 한 곳에서 찾는다.
-WRITER_LEAD = ("위험성평가·TBM", ["tbm", "risk"])          # 맨 앞 묶음(서식에는 없는 묶음)
+WRITER_LEAD = ("위험성평가·TBM", ["onestop", "tbm", "risk"])          # 맨 앞 묶음(서식에는 없는 묶음)
 WRITER_TOOLS_IN = {"교육·회의": ["edu-log", "edu-monthly", "committee", "council"],
                    "점검·허가": ["patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve"],
                    "조직·발령": ["orgchart"],
@@ -2154,7 +2154,7 @@ def edu_cases(auto_acc):
 
 
 # 2026-11-23 단독 작성기 8종 머리줄 통일 — 머리줄 요소에 .spw-bar 를 붙이고 '← SafePlum' 글자 링크를 사이트 로고로 바꾼다(모양은 assets/writer-bar.css).
-SPW_BAR = {"tbm": '<div class="toolbar no-print">', "risk": '<div class="control-panel no-print">', "committee": '<header class="cm-top no-print">',
+SPW_BAR = {"onestop": '<header class="os-top no-print">', "tbm": '<div class="toolbar no-print">', "risk": '<div class="control-panel no-print">', "committee": '<header class="cm-top no-print">',
            "council": '<header id="cc-header" class="', "patrol": '<header class="', "joint": '<header class="', "permit": '<header class="', "edu-log": '<header class="'}
 
 
@@ -2265,8 +2265,17 @@ def render_free_tool(t, hazards, site=None, penalties=None):
         assert "</body>" in src
         src = src.replace("</body>", note + "</body>", 1)
     _dl = dl_section("../../", tool=t["id"]) + more_tools("../../", t["id"])
+    _has_docs = re.search(r'<script[^>]+src="[^"]*assets/docs\.js', src)
+    if not _has_docs and "safetake." in src and "</body>" in src:   # 2026-12-02 작업허가서처럼 이 기기에 저장하면서 공통 모듈을 안 불러 백업 창을 못 열던 단독 작성기
+        src = src.replace("</body>", f'<script src="../../assets/docs.js?v={ASSET_VER}"></script>\n</body>', 1)
+        _has_docs = True
+    if _has_docs:   # 2026-12-02 단독 작성기에도 '작성 내용 백업' 창 입구(사이트 공통 푸터가 없어 백업 창을 열 곳이 없던 것)
+        _dl += ('<style>@media print{.spbk{display:none!important}}</style><p class="spbk no-print" style="max-width:960px;margin:16px auto 8px;padding:0 12px;font-size:12.5px;color:#6B788C;line-height:1.6">'
+                '이 작성기에 쓴 내용은 이 기기 브라우저에만 저장됩니다. 기기를 바꾸거나 기록을 지우기 전에 '
+                '<button type="button" data-mydata style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:#1F6FD1;text-decoration:underline;cursor:pointer">작성 내용 백업</button>'
+                '으로 파일을 받아 두세요.</p>')
     if _dl:   # 화면 높이에 맞춘 작성기(본문 스크롤 없음)는 입력 칸 영역 맨 아래로 옮겨 작성 화면을 줄이지 않는다
-        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
+        _dl += ('<script>(function(){var ss=[].slice.call(document.querySelectorAll(".spdl,.spmt,.spbk"));if(!ss.length||getComputedStyle(document.body).overflow!=="hidden")return;'
                 'var p=[].slice.call(document.querySelectorAll(".no-print")).filter(function(x){return /(auto|scroll)/.test(getComputedStyle(x).overflowY);})[0];'
                 'if(p)ss.forEach(function(s){s.style.margin="20px 0 8px";s.style.padding=s.classList.contains("spmt")?"16px 4px 4px":"0 4px";p.appendChild(s);});})();</script>')
         assert "</body>" in src
@@ -2675,7 +2684,7 @@ def dl_card(x, rel):
 
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
-MORE_TOOLS = [("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
+MORE_TOOLS = [("onestop", "tools/onestop/", "process", "위험성평가→TBM 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
@@ -3038,12 +3047,13 @@ def build(out, today):
     </section>"""
     # ---- 홈 '이어서 쓰기'(2026-11-23): 이 브라우저에서 최근 쓴 작성기(assets/docs.js 의 ADoc.recent). 기록이 없으면 칸이 안 보인다
     RECENT_BOX = """<section class="side-box rc-box" id="rcBox" hidden>
-      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>내 데이터 백업</a></div>
+      <div class="bd-h"><h2 class="h-sm">이어서 쓰기</h2><a class="more" href="#" data-mydata>작성 내용 백업</a></div>
       <ul class="rc-list" id="rcList"></ul>
-      <p class="hint" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
+      <p class="hint" id="rcBk" style="margin-top:6px">이 기기 브라우저에 저장된 문서입니다. 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.</p>
       <script>(function(){var b=document.getElementById("rcBox"),l=document.getElementById("rcList");if(!b||!window.ADoc||!ADoc.recent)return;var a=ADoc.recent().slice(0,6);if(!a.length)return;
       function ago(t){var m=Math.round((Date.now()-t)/6e4);return m<1?"방금":m<60?m+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전";}
-      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;})();</script>
+      l.innerHTML=a.map(function(x){return '<li><a href="'+ADoc.esc(x.p)+'">'+ADoc.esc(x.t||"작성기")+'</a><span>'+ago(x.at)+'</span></li>';}).join("");b.hidden=false;
+      var k=document.getElementById("rcBk"),bi=ADoc.backupInfo&&ADoc.backupInfo();if(k&&bi)k.textContent=!bi.at?"이 기기 브라우저에만 저장된 문서입니다. 아직 백업한 적이 없습니다 — 기기를 바꾸거나 기록을 지우기 전에 백업해 두세요.":"이 기기 브라우저에만 저장된 문서입니다. 마지막 백업: "+ADoc.backupWhen(bi.at)+(bi.changed?" · 그 뒤 고친 작성기 "+bi.changed+"개":"");})();</script>
     </section>"""
     # ---- 홈
     quick = "".join(f'<a class="qk" href="resources/?q={quote(k)}">{e(k)}</a>' for k in QUICK_KEYWORDS)
@@ -4497,7 +4507,7 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     for k, c, sub in TOOL_KINDS:
         extra = (tool_card("forms/", "작성기", f"작성기 전체 {WRITER_N}종", "업무일지·교육일지·회의록·점검표·작업계획서·작업시작 전 점검표·중처법 이행 서식까지 한곳에.",
                            "산안법·안전보건규칙·중처법 시행령 각 조문", "결재·사진", ico="../assets/img/ico/write.webp") if k == "작성기" else "")
-        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["tbm", "risk", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
+        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["onestop", "tbm", "risk", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
     tools_body = f"""
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="../">홈</a><span>/</span>무료 도구</p>
