@@ -1,6 +1,6 @@
 {
- "fetched": "2026-12-02",
- "checked": "2026-12-02",
+ "fetched": "2026-12-04",
+ "checked": "2026-12-04",
  "source": "경기도일자리재단 잡아바 채용정보(경기데이터드림 Open API, 상업적이용허용·콘텐츠변경허용)",
  "items": [
   {
@@ -482,26 +482,6 @@
    "career_detail": "경력",
    "education": "초대졸↑",
    "salary": "연봉 4000만원 ~ 4300만원"
-  },
-  {
-   "id": "gg-w24-k180512611260011",
-   "title": "안산반월 현장 안전관리자 (단기 계약)",
-   "company": "(주)양대이엔지",
-   "region": "경기 안산시",
-   "address": "경기 안산시",
-   "job": "안전관리자",
-   "career": "경력무관",
-   "employment": "계약직",
-   "company_type": "중소·기타",
-   "industry": "식품·유통·서비스",
-   "deadline": "2026-12-03",
-   "posted": "2026-11-26",
-   "source_url": "https://www.work.go.kr/empInfo/empInfoSrch/detail/empDetailAuthView.do?wantedAuthNo=K180512611260011",
-   "source_name": "경기 잡아바(고용24)",
-   "origin": "jobaba",
-   "career_detail": "경력무관",
-   "education": "학력무관",
-   "salary": "월급 215만원 ~ 250만원"
   },
   {
    "id": "gg-w24-k180212611260024",

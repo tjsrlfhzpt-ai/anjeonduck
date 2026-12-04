@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-03",
+ "fetched": "2026-12-04",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
   {
@@ -159,6 +159,45 @@
    "career_detail": "신입",
    "education": "원문 확인",
    "group": "현대자동차그룹"
+  },
+  {
+   "id": "rc-kolmar-136404",
+   "title": "[콜마비앤에이치] 세종3공장 보건관리자(산업간호사) 경력 채용",
+   "company": "콜마비앤에이치",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "보건관리자",
+   "career": "경력",
+   "employment": "원문 확인",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "deadline": "2026-12-13",
+   "posted": "2026-12-04",
+   "source_url": "https://kolmar.recruiter.co.kr/career/jobs/136404",
+   "source_name": "한국콜마 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력",
+   "education": "원문 확인",
+   "group": "콜마그룹"
+  },
+  {
+   "id": "rc-psk-131167",
+   "title": "안전관리 분야 장애인 계약직 채용",
+   "company": "피에스케이",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "안전관리자",
+   "career": "신입",
+   "employment": "계약직",
+   "company_type": "중견기업",
+   "industry": "반도체·전자",
+   "deadline": "2026-12-31",
+   "posted": "2026-12-04",
+   "source_url": "https://psk.recruiter.co.kr/career/jobs/131167",
+   "source_name": "피에스케이 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "신입",
+   "education": "원문 확인"
   }
  ]
 }
