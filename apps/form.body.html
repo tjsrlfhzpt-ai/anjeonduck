@@ -1424,6 +1424,34 @@ tr.q-hide{display:none}
   var src = document.getElementById("fSrc");
   if (F.source_url) src.innerHTML = '법령 원문: <a href="' + esc(F.source_url) + '" target="_blank" rel="noopener">국가법령정보센터 ↗</a>';
   render();
+  // ---------- 2026-12-03 안전 원스톱에서 넘긴 내용 채우기(이 서식 앞으로 온 것만, 30분 안, 한 번만)
+  (function () {
+    var HK2 = "safetake.handoff.v1", h = null;
+    try { h = JSON.parse(localStorage.getItem(HK2) || "null"); } catch (e) { h = null; }
+    if (!h || typeof h !== "object" || h.to !== "form:" + F.id) return;
+    try { localStorage.removeItem(HK2); } catch (e) {}
+    var d = h.data;
+    if (!d || typeof d !== "object" || !(Date.now() - (+h.at || 0) < 30 * 60 * 1000)) return;
+    function sv(v) { return typeof v === "string" ? v.trim().slice(0, 1000) : ""; }
+    var MAP = [[/^(작업명|대상 작업)/, "work"], [/^작업 장소|^장소$|^훈련 장소/, "place"], [/^작업 예정일|^작업 기간|^작업일|^일자$|^훈련일자/, "date"], [/^작업 시간|^훈련 시간/, "time"],
+      [/^작업 책임자|^관리감독자|^훈련 지휘자/, "leader"], [/^작업 인원|^참여 인원/, "crew"], [/^필요 보호구/, "ppe"], [/^사업장$|^사업장명$|^현장·사업장명/, "site"]];
+    var put = {}, names = [];
+    F.sections.forEach(function (s) {
+      if (s.type !== "fields") return;
+      (s.fields || []).forEach(function (f) {
+        if (f.type === "select") return;
+        var lb = String(f.label || "");
+        for (var i = 0; i < MAP.length; i++) if (MAP[i][0].test(lb)) { var v = sv(d[MAP[i][1]]); if (v) { put["f." + f.k] = v; names.push(lb); } break; }
+      });
+    });
+    if (!names.length) return;
+    var had = hasContent();
+    if (!window.confirm((sv(d.from) || "다른 작성기") + "에서 넘긴 내용으로 아래 칸을 채울까요?\n- " + names.join("\n- ") + (had ? "\n\n지금 작성 중인 문서는 먼저 보관함에 넣고 새 문서로 채웁니다." : ""))) return;
+    if (had && !archive()) return;
+    var st2 = had ? {} : JSON.parse(JSON.stringify(state));
+    Object.keys(put).forEach(function (k) { st2[k] = put[k]; });
+    loadState(st2, (sv(d.from) || "다른 작성기") + "에서 " + names.length + "칸을 채웠습니다 — 나머지 칸을 확인하세요");
+  })();
   // ---------- 사진대지
   if (window.ADoc) {
     var PH = F.photo || {};

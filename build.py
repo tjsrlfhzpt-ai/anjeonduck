@@ -30,7 +30,7 @@ WARNINGS = []
 
 # 브리핑 소식 → 관련 무료 도구(제목·요약 키워드). 2026-11-27: 소식으로 들어온 방문자가 작성기·조회로 넘어갈 길이 없던 것
 BRIEF_TOOL_KW = [
-    (r"위험성평가", "onestop", "위험성평가 → TBM 원스톱 작성기"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
+    (r"위험성평가", "onestop", "안전 원스톱(위험성평가·TBM·점검표·보고서 한 묶음)"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
     (r"TBM|툴박스|작업 ?전 ?안전 ?점검", "tbm", "TBM 일지 작성기"),
     (r"폭염|온열|체감온도|무더위", "heat", "폭염작업 체감온도 기록"),
     (r"밀폐공간|질식|가스 ?중독", "confined", "밀폐공간 가스농도 측정 기록"),
@@ -2549,7 +2549,12 @@ def build_filelib(site, write):
            "source": "SafePlum 제작 — 자동 계산·예시 포함", "added": d.get("added", ""), "desc": d.get("desc", "") + (" 들어 있는 것: " + " · ".join(d["parts"]) if d.get("parts") else ""),
            "preview": d.get("preview")} for d in downloads()]
     # 순서(2026-11-10 운영자 요청): 자동 계산이 들어 있는 엑셀(pick) → 그 밖의 실무 파일 → SafePlum 제작 양식
-    items = sorted([x for x in items if x.get("pick")], key=lambda x: x["pick"]) + [x for x in items if not x.get("pick")] + sp
+    # 고정(2026-12-03 운영자 요청): pin 이 있는 파일(안전관리 서류 패키지 3종)은 pick 과 상관없이 항상 1·2·3번 — 화면에서 정렬을 바꿔도 맨 앞(data-p)
+    pins = sorted([x for x in items if x.get("pin")], key=lambda x: x["pin"])
+    if [x["pin"] for x in pins] != list(range(1, len(pins) + 1)):
+        warn(f"파일 자료실: pin 번호가 1부터 이어지지 않음 → {[(x['id'], x['pin']) for x in pins]}")
+    rest = [x for x in items if not x.get("pin")]
+    items = pins + sorted([x for x in rest if x.get("pick")], key=lambda x: x["pick"]) + [x for x in rest if not x.get("pick")] + sp
     for x in lib.get("items", []):
         if not (ROOT / x["file"]).exists():
             warn(f"파일 자료실: 파일 없음 → 목록에서 뺌 ({x['file']})")
@@ -2575,7 +2580,7 @@ def build_filelib(site, write):
         if not added:
             warn(f"파일 자료실: 올린 날(added) 없음 → 최신순에서 맨 뒤 ({x['id']})")
         up = f" · 올린 날 {added.replace('-', '.')}" if added else ""
-        rows.append(f'<tr data-k="{e(x["_k"])}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
+        rows.append(f'<tr data-k="{e(x["_k"])}" data-p="{x.get("pin") or ""}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
                     f'<td class="fl-kc"><span class="fl-k {x["_kc"]}">{e(x["_k"])}</span></td>'
                     f'<td class="fl-t"><b>{e(x["title"])}{auto}</b>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}<p class="fl-src">출처: {e(x["source"])}{up}</p></td>'
                     f'<td class="fl-cat">{e(x["cat"])}</td><td class="fl-sz">{fl_size(x["size"])}{big}</td>'
@@ -2610,7 +2615,7 @@ def build_filelib(site, write):
 <script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),so=document.getElementById("flSort"),a=false,k="",tot=cnt.textContent;
 var ch=[].slice.call(document.querySelectorAll("[data-fk]"));
 var rs0=rs.slice(),pop=null;
-function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();rs.forEach(function(r){{b.appendChild(r)}})}}
+function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();var pn=rs.filter(function(r){{return r.dataset.p}});if(pn.length){{pn.sort(function(x,y){{return x.dataset.p-y.dataset.p}});rs=pn.concat(rs.filter(function(r){{return !r.dataset.p}}))}}rs.forEach(function(r){{b.appendChild(r)}})}}
 function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok){{n++;r.cells[0].textContent=n}}}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot;try{{var u=new URL(location.href);if(so.value)u.searchParams.set("s",so.value);else u.searchParams.delete("s");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){{}}}}
 ch.forEach(function(x){{x.addEventListener("click",function(){{k=x.dataset.fk;ch.forEach(function(y){{y.setAttribute("aria-pressed",y===x?"true":"false")}});run()}})}});
 q.addEventListener("input",run);c.addEventListener("change",run);so.addEventListener("change",function(){{order();run()}});
@@ -2684,7 +2689,7 @@ def dl_card(x, rel):
 
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
-MORE_TOOLS = [("onestop", "tools/onestop/", "process", "위험성평가→TBM 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
+MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
