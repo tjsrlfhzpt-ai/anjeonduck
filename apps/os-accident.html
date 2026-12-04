@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사고 대응 원스톱 — 사고 하나 적으면 보고·조사·재발방지 서류 한 묶음 | SafePlum</title>
+<meta name="description" content="사고 대응 원스톱: 사고·아차사고 내용을 한 번 적으면 중대재해·보고 대상과 기한 판정, 사내 초기 보고서, 대응 조치표, 재해 조사 기록, 재발방지 대책 이행표, 근로자 공유 기록이 한 묶음으로 만들어집니다. 무료, 회원가입 없음.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../../assets/oskit.css">
+</head>
+<body class="v-form">
+<header class="os-top no-print">
+  <a href="../../">← SafePlum</a>
+  <div class="os-ttl"><h1>사고 대응 원스톱</h1><p>사고 하나를 적으면 보고·조사·재발방지 서류가 한 묶음으로</p></div>
+  <p class="tb-status" id="status" role="status" aria-live="polite"></p>
+  <div class="os-acts">
+    <button type="button" class="btn" id="bEx" title="지어낸 사고 예시로 서류 묶음 전체를 채웁니다">예시 채우기</button>
+    <button type="button" class="btn" id="bList">저장 목록</button>
+    <button type="button" class="btn" id="bNew">새로 작성</button>
+    <button type="button" class="btn btn-green" id="bPrint">인쇄 · PDF</button>
+  </div>
+</header>
+<nav class="os-steps no-print" id="steps" aria-label="사고 요약과 서류 묶음"></nav>
+<div class="mtabs no-print" role="tablist"><button type="button" role="tab" data-v="form" aria-selected="true">입력</button><button type="button" role="tab" data-v="prev" aria-selected="false">문서 보기</button></div>
+<main class="shell">
+  <section class="fpane no-print" id="fp" aria-label="입력"><div id="fpi"></div></section>
+  <section class="ppane" id="pp" aria-label="문서 미리보기"><div id="docs"></div></section>
+</main>
+<p class="os-note no-print">SafePlum 실무용 보조양식 — 산업재해 기록 항목(시행규칙 제72조)과 보고 기준(법 제54조·제57조, 시행규칙 제3조·제67조·제73조, 중대재해처벌법 제2조)을 담은 양식입니다. 산업재해조사표(별지 제30호서식) 자체를 대신하지 않습니다. 근거 확인일 2026-12-04(국가법령정보센터 현행 본문). 이 안내는 인쇄되지 않습니다.</p>
+
+<script src="../../assets/docs.js"></script>
+<script src="../../assets/oskit.js"></script>
+<script>
+/* 사고 대응 원스톱(2026-12-04). 화면 엔진은 assets/oskit.js.
+   판정 근거(data/lawtext 원문 대조): 산안법 제2조·제54조·제56조제5항·제57조·제164조, 시행규칙 제3조·제37조제2항제3호·제67조·제72조·제73조,
+   중대재해처벌법 제2조제2호·제3조·제4조제1항제2호·제5조, 같은 법 시행령 제4조제8호, 위험성평가 지침(고시 제2026-73호) 제10조제3항·제15조제3항. */
+(function () {
+  "use strict";
+  var TYPES = ["떨어짐", "넘어짐", "깔림·뒤집힘", "부딪힘", "물체에 맞음", "무너짐", "끼임", "절단·베임·찔림", "감전", "폭발·파열", "화재", "화학물질 누출·접촉", "산소결핍", "이상온도 접촉", "불균형 및 무리한 동작", "사업장 내 교통사고", "업무상 질병", "기타"];
+  // 안전 원스톱 재해형태로(수시 위험성평가 넘기기)
+  var TO_OS = { "떨어짐": "추락", "넘어짐": "전도", "깔림·뒤집힘": "무너짐", "부딪힘": "충돌", "물체에 맞음": "낙하", "무너짐": "무너짐", "끼임": "끼임", "절단·베임·찔림": "절단·베임", "감전": "감전", "폭발·파열": "폭발", "화재": "화재", "화학물질 누출·접촉": "화학물질", "산소결핍": "질식", "이상온도 접촉": "화상", "불균형 및 무리한 동작": "근골격계", "사업장 내 교통사고": "충돌", "업무상 질병": "기타", "기타": "기타" };
+  // 사망사고 사례 도구의 재해 유형으로
+  var TO_FATAL = { "떨어짐": "떨어짐", "넘어짐": "넘어짐", "깔림·뒤집힘": "깔림", "부딪힘": "부딪힘", "물체에 맞음": "맞음", "무너짐": "무너짐", "끼임": "끼임", "절단·베임·찔림": "절단·베임", "감전": "감전", "폭발·파열": "화재·폭발", "화재": "화재·폭발", "화학물질 누출·접촉": "질식·중독", "산소결핍": "질식·중독", "이상온도 접촉": "온열·질병", "사업장 내 교통사고": "부딪힘" };
+  var MK = ["위험요인 제거·대체", "공학적 대책", "관리적 대책", "교육·훈련", "보호구"];
+  // 발생 형태별 재발방지 대책 예시(현장에 맞게 고쳐 쓰는 출발점)
+  var PLAN_EX = {
+    "떨어짐": [["작업발판·안전난간 설치, 개구부 덮개 고정·표시", 1], ["안전대 부착설비 설치, 작업 전 안전대 체결 확인", 1], ["높은 곳 작업 전 작업허가·관리감독자 확인 절차 마련", 2], ["같은 작업 근로자 대상 추락 위험·안전대 사용법 교육", 3]],
+    "넘어짐": [["바닥 배수·미끄럼 방지 처리, 젖은 바닥 즉시 청소", 1], ["통로 적치 금지 표시·정리정돈 점검표 운영", 2], ["미끄럼 방지 안전화 지급·착용 확인", 4]],
+    "깔림·뒤집힘": [["장비 전도 방지(아웃트리거·경사지 작업 제한)", 1], ["작업계획서 작성·유도자 배치", 2], ["운전자·주변 작업자 위험 구역 교육", 3]],
+    "부딪힘": [["차량·보행자 동선 분리(펜스·보행 통로 표시)", 1], ["후방 감지기·경광등·후진 경보 설치", 1], ["유도자 배치·구내 제한속도 지정", 2], ["운전자·보행자 대상 사고 사례 교육", 3]],
+    "물체에 맞음": [["낙하물 방지망·스토퍼 설치, 적재 고정", 1], ["작업 하부 출입 통제·표지", 2], ["안전모 착용 관리(턱끈 체결)", 4]],
+    "무너짐": [["적재 높이·방법 기준 마련·게시", 2], ["흙막이·버팀 보강 등 붕괴 방지 조치", 1], ["작업 전 적재물·구조물 상태 점검", 2]],
+    "끼임": [["회전부·끼임점 방호덮개·인터록 설치", 1], ["비상정지장치 설치·작동 점검", 1], ["정비·청소·이물 제거 때 운전정지·전원 잠금(LOTO) 절차 마련", 2], ["같은 설비 작업자 LOTO 절차 교육", 3]],
+    "절단·베임·찔림": [["날 접촉 예방 덮개·밀대 사용", 1], ["작업 방법 표준화(칼날 방향·보관)", 2], ["베임 방지 장갑·토시 지급", 4]],
+    "감전": [["누전차단기·접지 상태 점검·보수", 1], ["정전작업 절차(차단·잠금·검전) 마련", 2], ["절연장갑·절연화 지급", 4]],
+    "폭발·파열": [["가스 검지·경보기 설치, 환기 개선", 1], ["화기작업 허가·가스농도 측정 절차", 2], ["압력방출장치 등 안전장치 점검", 1]],
+    "화재": [["가연물 제거·방화포, 소화기 비치", 1], ["화기작업 허가·화재감시자 배치", 2], ["초기 소화·대피 훈련", 3]],
+    "화학물질 누출·접촉": [["국소배기장치·누출 방지 설비 보완", 1], ["물질안전보건자료(MSDS) 게시·경고표지·교육", 2], ["보안경·화학물질용 장갑 지급", 4]],
+    "산소결핍": [["밀폐공간 작업 프로그램·작업허가 절차 보완", 2], ["작업 전·중 산소·유해가스 농도 측정, 감시인 배치", 2], ["환기 설비 확보", 1], ["송기마스크·구조 장비 비치, 긴급구조훈련", 3]],
+    "이상온도 접촉": [["고온부 단열 덮개·표지", 1], ["식힌 뒤 정비하도록 작업 절차 변경", 2], ["방열 장갑·앞치마 지급", 4]],
+    "불균형 및 무리한 동작": [["운반 보조기구(대차·리프트) 도입", 1], ["중량물 2인 1조·작업 순환", 2], ["근골격계 질환 예방 교육·스트레칭", 3]],
+    "사업장 내 교통사고": [["구내 제한속도 표지·과속방지턱", 1], ["보행자 통로·횡단 지점 표시", 1], ["구내 운전자 교육", 3]],
+    "업무상 질병": [["작업환경측정·건강진단 결과 확인 후 개선", 2], ["유해인자 노출 줄이기(환기·대체)", 1], ["필요하면 작업 전환", 2]],
+    "기타": [["작업 절차 재검토·표준화", 2], ["같은 작업 근로자 교육", 3]]
+  };
+  var VST = ["", "사망", "입원", "통원 치료", "작업 복귀", "확인 중"];
+  var ACT_KEYS = ["stop", "aid", "keep", "boss", "moel", "form30", "rec", "plan", "ra", "share", "hor", "sub"];
+
+  function blankAct() { return { d: false, at: "", by: "" }; }
+  function vicRow() { return { n: "", o: "", job: "", injury: "", st: "", off: "", m: "" }; }
+  function blank() {
+    var a = {}; ACT_KEYS.forEach(function (k) { a[k] = blankAct(); });
+    return { v: 1, info: { kind: "산업재해", site: "", dept: "", n: "", writer: "", to: "대표이사", date: "", time: "", place: "", work: "", type: "", agent: "", course: "", aid: "", hosp: "", rel: "자사", partner: "", occ3: false },
+      vic: [vicRow()], acts: a, cause: { state: "", act: "", tech: "", edu: "", mgmt: "", wit: "", hor: "" }, plans: [], share: { date: "", how: "TBM", by: "", place: "", text: "", ppl: [] }, rep: { date: "" } };
+  }
+  function clean(x) {
+    var S = function (v, m) { return typeof v === "string" ? v.slice(0, m || 300) : (typeof v === "number" && isFinite(v) ? String(v) : ""); };
+    var d = blank(), i = x.info || {};
+    ["site", "dept", "n", "writer", "to", "time", "place", "work", "agent", "hosp", "partner"].forEach(function (k) { d.info[k] = S(i[k]); });
+    d.info.course = S(i.course, 3000); d.info.aid = S(i.aid, 1500);
+    d.info.kind = ["산업재해", "아차사고", "물적 사고"].indexOf(i.kind) >= 0 ? i.kind : "산업재해";
+    d.info.type = TYPES.indexOf(i.type) >= 0 ? i.type : "";
+    d.info.date = /^\d{4}-\d{2}-\d{2}$/.test(i.date || "") ? i.date : "";
+    d.info.rel = i.rel === "협력업체" ? "협력업체" : "자사"; d.info.occ3 = !!i.occ3;
+    d.vic = (Array.isArray(x.vic) ? x.vic : []).slice(0, 30).map(function (v) { v = v || {}; return { n: S(v.n, 40), o: S(v.o, 60), job: S(v.job, 60), injury: S(v.injury, 120), st: VST.indexOf(v.st) >= 0 ? v.st : "", off: S(v.off, 8), m: S(v.m, 8) }; });
+    if (!d.vic.length && !Array.isArray(x.vic)) d.vic = [vicRow()];
+    var a = x.acts || {}; ACT_KEYS.forEach(function (k) { var o = a[k] || {}; d.acts[k] = { d: !!o.d, at: S(o.at, 40), by: S(o.by, 40) }; });
+    var c = x.cause || {}; Object.keys(d.cause).forEach(function (k) { d.cause[k] = S(c[k], 1500); });
+    d.plans = (Array.isArray(x.plans) ? x.plans : []).slice(0, 30).map(function (p) { p = p || {}; return { t: S(p.t, 400), mk: MK.indexOf(p.mk) >= 0 ? p.mk : "", who: S(p.who, 40), due: /^\d{4}-\d{2}-\d{2}$/.test(p.due || "") ? p.due : "", done: /^\d{4}-\d{2}-\d{2}$/.test(p.done || "") ? p.done : "" }; });
+    var s = x.share || {}; d.share = { date: /^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", how: ["TBM", "안전보건교육", "게시·문자", "회의"].indexOf(s.how) >= 0 ? s.how : "TBM", by: S(s.by, 60), place: S(s.place, 100), text: S(s.text, 3000),
+      ppl: (Array.isArray(s.ppl) ? s.ppl : []).slice(0, 60).map(function (p) { p = p || {}; return { n: S(p.n, 40), o: S(p.o, 60) }; }) };
+    d.rep = { date: /^\d{4}-\d{2}-\d{2}$/.test((x.rep || {}).date || "") ? x.rep.date : "" };
+    return d;
+  }
+  function isBlank(s) { var i = s.info; return !i.course.trim() && !i.work.trim() && !i.place.trim() && !s.vic.some(function (v) { return v.n.trim(); }) && !s.plans.length; }
+
+  // ---------- 판정
+  function J(K, s) {
+    s = s || K.st; var i = s.info, N = K.N;
+    var v = s.vic.filter(function (x) { return x.n.trim() || x.injury.trim() || x.st; });
+    var alive = v.filter(function (x) { return x.st !== "사망"; });
+    var r = { acc: i.kind === "산업재해", v: v, dead: v.filter(function (x) { return x.st === "사망"; }).length, hurt: alive.length,
+      m3: alive.filter(function (x) { return N(x.m) >= 3; }).length, m6: alive.filter(function (x) { return N(x.m) >= 6; }).length,
+      off3: alive.filter(function (x) { return N(x.off) >= 3; }).length, offUnknown: alive.filter(function (x) { return !String(x.off).trim(); }).length,
+      noSt: v.filter(function (x) { return !x.st; }).length, n: N(i.n, NaN) };
+    r.serious = r.acc && (r.dead >= 1 || r.m3 >= 2 || r.hurt >= 10);
+    r.sapaHit = r.acc && (r.dead >= 1 || r.m6 >= 2 || i.occ3);
+    r.sapaSmall = isFinite(r.n) && r.n > 0 && r.n < 5;
+    r.sapa = r.sapaHit && !r.sapaSmall;
+    r.form30 = r.acc && (r.dead >= 1 || r.off3 >= 1);
+    r.due30 = r.form30 && i.date ? K.addMonths(i.date, 1) : "";
+    r.left30 = r.due30 ? K.diffDays(K.today(), r.due30) : null;
+    return r;
+  }
+  // 해야 할 조치(사고 종류·판정에 따라)
+  function acts(K, s) {
+    s = s || K.st; var i = s.info, j = J(K, s), d = i.date, out = [];
+    function add(k, t, sub, law, due, dueDate) { out.push({ k: k, t: t, sub: sub || "", law: law || "", due: due || "", dd: dueDate || "" }); }
+    if (j.acc) {
+      add("stop", "작업 중지·근로자 대피, 2차 재해 막기", j.serious ? "중대재해 — 해당 작업을 즉시 멈추고 근로자를 대피시킵니다." : "같은 위험이 남아 있으면 작업을 멈추고 위험요인을 없앤 뒤 재개합니다.", j.serious ? "산안법 제54조제1항" : "", "즉시");
+      add("aid", "응급조치·119 신고·병원 이송, 가족 연락", "", "", "즉시");
+      add("keep", "현장 보존 — 사진·위치 표시, 기인물 보관", j.serious ? "중대재해 발생 현장은 훼손하면 안 됩니다(원인조사 방해 금지)." : "원인 조사가 끝날 때까지 현장을 바꾸지 않습니다.", j.serious ? "산안법 제56조제5항" : "", "즉시");
+      add("boss", "사내 보고 — 경영책임자·안전보건관리책임자에게 초기 보고서", j.sapa ? "중대산업재해 대응 매뉴얼(작업 중지·대피·구호·추가 피해 방지)에 따라 조치합니다." : "", j.sapa ? "중대재해처벌법 시행령 제4조제8호" : "", "즉시");
+      if (j.serious) add("moel", "관할 지방고용노동관서에 중대재해 발생 보고(전화·팩스 등)", "보고 내용: ① 발생 개요·피해 상황 ② 조치·전망 ③ 그 밖의 중요한 사항", "산안법 제54조제2항·시행규칙 제67조", "지체 없이");
+      if (j.form30) add("form30", "산업재해조사표(별지 제30호서식) 관할 지방고용노동관서 제출", "근로자대표의 확인을 받고(없으면 재해자 본인), 근로자대표 이견은 첨부합니다.", "시행규칙 제73조제1항·제3항", j.due30 ? K.kdate(j.due30) + "까지" : "발생일부터 1개월 이내", j.due30);
+      add("rec", "재해 기록 작성·3년 보존 — 이 원스톱의 '조사 기록'", "산업재해조사표 사본을 보존하면 갈음할 수 있습니다.", "산안법 제57조제2항·제164조, 시행규칙 제72조", "조사 후");
+    } else {
+      add("keep", "현장 사진·상황 기록", "", "", "즉시");
+      add("boss", "사내 보고 — 관리감독자·안전관리자", "", "", "당일");
+    }
+    add("plan", "재발방지 대책 수립 — 담당·기한 정하기", j.sapa ? "중대산업재해는 경영책임자가 재발방지 대책 수립·이행 조치를 해야 합니다." : "", j.sapa ? "중대재해처벌법 제4조제1항제2호" : "", d ? K.kdate(K.addDays(d, 7)) + "까지(권장)" : "1주 안(권장)", d ? K.addDays(d, 7) : "");
+    add("ra", j.acc ? "수시 위험성평가 — 관련 작업을 다시 시작하기 전까지" : "위험성평가에 반영 — 아차사고를 일으킨 유해·위험요인", j.acc ? (j.serious ? "중대재해이면 원인 요인 평가에 더해 사업장 전체 평가 결과의 유효성을 근로자와 함께 다시 점검합니다." : "") : "확인한 아차사고의 유해·위험요인은 평가 대상에 넣습니다.",
+      j.acc ? "시행규칙 제37조제2항제3호" + (j.serious ? " · 위험성평가 지침 제15조제3항" : "") : "위험성평가 지침 제10조제3항", j.acc ? "작업 재개 전" : "다음 평가 때");
+    add("share", "근로자 공유 — 사고 내용·원인·대책(TBM·교육)", "재해자 이름 등 개인정보는 빼고 알립니다.", "", d ? K.kdate(K.addDays(d, 7)) + "까지(권장)" : "1주 안(권장)", d ? K.addDays(d, 7) : "");
+    add("hor", "수평전개 — 같은 작업·같은 설비가 있는 다른 곳 점검", "", "", d ? K.kdate(K.addDays(d, 14)) + "까지(권장)" : "2주 안(권장)", d ? K.addDays(d, 14) : "");
+    if (i.rel === "협력업체") add("sub", "협력업체와 사실 확인·합동 조사, 대책 함께 세우기", "보고·조사표 제출 의무자는 재해자를 고용한 사업주입니다. 우리 사업장에서 난 사고라면 도급인으로서 조사·재발방지에 함께 참여하세요" + (j.sapaHit ? "(중대재해처벌법 제5조 도급인 책임 검토)." : "."), j.sapaHit ? "중대재해처벌법 제5조" : "", "조사 때");
+    return out;
+  }
+  function late(K, a) { return a.dd && !K.st.acts[a.k].d && K.diffDays(K.today(), a.dd) < 0; }
+
+  // ---------- 공유 문안(개인정보 빼고)
+  function autoShare(K, s) {
+    s = s || K.st; var i = s.info, j = J(K, s), when = i.date ? K.kdate(i.date) : "", plans = s.plans.filter(function (p) { return p.t.trim(); });
+    var who = j.v.length ? (j.v.length === 1 ? "작업자 1명이" : "작업자 " + j.v.length + "명이") : "작업자가";
+    var hurt = !j.acc ? "다친 사람은 없었지만 큰 사고로 이어질 수 있었습니다(아차사고)." : j.dead ? "안타깝게도 사망자가 발생했습니다." : (j.v.length ? "다쳐 치료를 받고 있습니다." : "다쳤습니다.");
+    var t = when + " " + (i.place || "작업장") + "에서 " + (i.work || "작업") + " 중 " + (i.type ? K.josa(i.type, "이", "가") + " " : "") + "사고가 있었습니다. " + (j.acc ? who + " " + hurt : hurt);
+    var why = [s.cause.state, s.cause.act].map(function (x) { return String(x || "").trim(); }).filter(Boolean);
+    if (why.length) t += "\n\n원인: " + why.join(" / ");
+    if (plans.length) t += "\n\n이렇게 바꿉니다:\n" + plans.slice(0, 6).map(function (p, n) { return (n + 1) + ". " + p.t; }).join("\n");
+    t += "\n\n우리가 지킬 것: 같은 위험을 보면 바로 작업을 멈추고 관리감독자에게 알립니다.";
+    return t;
+  }
+  function shareText(K) { return K.st.share.text.trim() || autoShare(K); }
+  function leaksName(K) { var t = shareText(K); return J(K).v.map(function (v) { return v.n.trim(); }).filter(function (n) { return n.length >= 2 && t.indexOf(n) >= 0; }); }
+
+  // ---------- 입력 화면
+  function leftInfo(K) {
+    var s = K.st, i = s.info, f = K.fld, h = "";
+    h += '<div class="card"><h2>사고 구분</h2>' + K.radio("info.kind", [["산업재해", "산업재해(다친 사람 있음)"], ["아차사고", "아차사고(다친 사람 없음)"], ["물적 사고", "물적 사고(설비만 손상)"]]) +
+      '<div class="grid2" style="margin-top:10px">' + f("발생일", "info.date", { type: "date", req: true }) + f("발생 시각", "info.time", { type: "time" }) +
+      f("발생 장소", "info.place", { req: true, ph: "예: 2공장 포장동 출하장" }) + f("당시 작업", "info.work", { req: true, ph: "예: 지게차 상차 작업" }) +
+      f("발생 형태", "info.type", { sel: [["", "고르세요"]].concat(TYPES) }) + f("기인물(원인 기계·설비·물질)", "info.agent", { ph: "예: 지게차(3톤)" }) + "</div></div>";
+    h += '<div class="card"><h2>사업장</h2><div class="grid2">' + f("사업장명", "info.site") + f("부서·공정", "info.dept") + f("상시근로자 수", "info.n", { type: "num", ph: "예: 120" }) + f("작성자(소속·성명)", "info.writer") +
+      f("보고 대상", "info.to", { ph: "예: 대표이사" }) + f("재해자 소속", "info.rel", { sel: [["자사", "우리 회사 근로자"], ["협력업체", "협력업체 근로자"]] }) + (i.rel === "협력업체" ? f("협력업체명", "info.partner", { w: "w3" }) : "") + "</div></div>";
+    if (i.kind === "산업재해") {
+      h += '<div class="card"><h2>재해자 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="vic">＋ 재해자 추가</button></h2><p class="hint">사망·부상·질병 인원과 <b>예상 휴업일수·요양 기간</b>으로 중대재해·보고 대상을 판정합니다. 모르면 비워 두고 확인되는 대로 고치세요.</p>' +
+        (s.vic.length ? s.vic.map(function (v, n) {
+          return '<div class="rowc"><div class="rh">재해자 ' + (n + 1) + '<span class="sp1"></span><button type="button" class="lnk red" data-del="vic" data-i="' + n + '">지우기</button></div><div class="grid2">' +
+            f("성명", "vic." + n + ".n") + f("소속", "vic." + n + ".o", { ph: i.rel === "협력업체" ? "예: ○○설비" : "예: 생산2팀" }) + f("직종·업무", "vic." + n + ".job") + f("상태", "vic." + n + ".st", { sel: [["", "고르세요"]].concat(VST.slice(1)) }) +
+            f("상해 부위·종류", "vic." + n + ".injury", { w: "w3", ph: "예: 오른쪽 발목 골절" }) +
+            (v.st === "사망" ? "" : f("예상 휴업일수(일)", "vic." + n + ".off", { type: "num", ph: "예: 30" }) + f("예상 요양·치료 기간(개월)", "vic." + n + ".m", { type: "num", ph: "예: 2" })) + "</div></div>";
+        }).join("") : '<div class="empty">재해자를 추가하세요.</div>') + K.chk("같은 유해요인으로 1년 안에 급성중독 등 직업성 질병자가 3명 이상 생겼습니다", "info.occ3", "중대재해처벌법 제2조제2호다목") + "</div>";
+    } else if (i.kind === "아차사고") {
+      h += '<div class="card"><h2>관계자</h2><p class="hint">아차사고는 다친 사람이 없으므로 그 자리에 있던 작업자만 적습니다(선택).</p>' + s.vic.map(function (v, n) { return '<div class="grid2" style="margin-bottom:6px">' + f("성명", "vic." + n + ".n") + f("소속·직종", "vic." + n + ".o") + "</div>"; }).join("") + '<button type="button" class="btn btn-sm" data-add="vic">＋ 관계자 추가</button></div>';
+    }
+    h += '<div class="card"><h2>사고 경위</h2><p class="hint">누가 · 무엇을 하다가 · 어떤 상태에서 · 어떻게 되었는지 차례대로 적습니다.</p>' + f("경위", "info.course", { area: true, rows: 5, w: "w3", req: true, ph: "예: 14:20경 출하장에서 지게차가 팔레트를 싣고 후진하던 중, 뒤에서 랩을 감던 작업자의 왼쪽 다리를 부딪힘" }) +
+      '<div class="grid2" style="margin-top:8px">' + f("응급조치·현재 상태", "info.aid", { area: true, rows: 3, w: "w3", ph: "예: 현장 응급처치 후 14:35 119 이송, 골절 진단 — 입원 치료 중" }) + f("이송 병원", "info.hosp") + f("보고일", "rep.date", { type: "date" }) + "</div></div>";
+    return h;
+  }
+  function leftJudge(K) {
+    var s = K.st, i = s.info, j = J(K), h = "";
+    h += '<div class="card"><h2>판정</h2>';
+    if (!i.date) h += K.jd("warn", "발생일을 먼저 적으세요", "발생일이 있어야 산업재해조사표 제출 기한 등을 계산합니다.");
+    if (!j.acc) h += K.jd("ok", "법정 보고 대상 아님", K.esc(i.kind) + "는 노동관서 보고·산업재해조사표 제출 대상이 아닙니다. 원인과 대책을 남기고 위험성평가에 반영하세요.", i.kind === "아차사고" ? "위험성평가 지침 제10조제3항" : "");
+    else {
+      h += j.serious ? K.jd("bad", "산업안전보건법상 중대재해", "사망자 1명 이상 · 3개월 이상 요양 부상자 동시 2명 이상 · 부상자·질병자 동시 10명 이상 중 하나에 해당합니다. 즉시 작업을 중지하고 근로자를 대피시킨 뒤, 지체 없이 관할 지방고용노동관서에 보고합니다.", "산안법 제2조제2호·제54조, 시행규칙 제3조·제67조")
+        : K.jd("ok", "산업안전보건법상 중대재해 아님", "지금 입력으로는 사망자 0명, 3개월 이상 요양 " + j.m3 + "명, 부상·질병 " + j.hurt + "명입니다(같은 사고 기준). 요양 기간이 늘어나면 다시 판정됩니다.", "시행규칙 제3조");
+      if (j.sapaHit) h += K.jd(j.sapaSmall ? "warn" : "bad", "중대재해처벌법상 중대산업재해 요건", "사망자 1명 이상 · 같은 사고로 6개월 이상 치료 부상자 2명 이상 · 같은 유해요인으로 1년 안에 직업성 질병자 3명 이상 중 하나에 해당합니다. " + (j.sapaSmall ? "상시근로자 5명 미만 사업장에는 이 법이 적용되지 않습니다(제3조)." : "경영책임자가 재발방지 대책 수립·이행 조치를 해야 합니다."), "중대재해처벌법 제2조제2호·제3조·제4조제1항제2호");
+      if (j.form30) h += K.jd(j.left30 != null && j.left30 < 0 && !s.acts.form30.d ? "bad" : "warn", "산업재해조사표 제출 대상", (j.dead ? "사망자가 발생" : "3일 이상 휴업 부상·질병이 발생") + "했습니다. " + (j.due30 ? "<b>" + K.kdate(j.due30) + "까지</b>" : "발생일부터 1개월 안에") + " 별지 제30호서식을 관할 지방고용노동관서에 제출합니다" + (j.left30 != null && !s.acts.form30.d ? (j.left30 < 0 ? " — 기한이 " + (-j.left30) + "일 지났습니다." : " (" + j.left30 + "일 남음).") : ".") + " 기한 마지막 날이 휴일이면 관할 관서에 확인하세요.", "시행규칙 제73조제1항·제3항");
+      else if (j.offUnknown) h += K.jd("info", "휴업일수를 확인하세요", "사망자가 없으면 3일 이상 휴업 여부로 산업재해조사표 제출 대상이 정해집니다. 예상 휴업일수를 적어 주세요.", "시행규칙 제73조제1항");
+      else h += K.jd("ok", "산업재해조사표 제출 대상 아님", "사망자가 없고 휴업 3일 미만입니다. 다만 산업재해 기록은 3년간 보존합니다.", "산안법 제57조제2항·제164조");
+      h += K.jd("info", "산업재해 발생 사실은 숨기면 안 됩니다", "은폐는 법 위반입니다. 산재보험 처리 여부와 별개로 기록·보고 의무를 지킵니다.", "산안법 제57조제1항");
+    }
+    h += "</div>";
+    var A = acts(K);
+    h += '<div class="card"><h2>해야 할 조치 <span class="sp1"></span><span class="hint" style="margin:0">' + A.filter(function (a) { return s.acts[a.k].d; }).length + "/" + A.length + ' 완료</span></h2><p class="hint">끝낸 조치에 표시하고 일시·담당을 적으면 \'사고 대응 조치표\'에 그대로 남습니다.</p><ul class="tl">' +
+      A.map(function (a) {
+        var st = s.acts[a.k], lt = late(K, a), soon = a.dd && !st.d && !lt && K.diffDays(K.today(), a.dd) <= 7;
+        return '<li class="' + (st.d ? "done" : "") + '"><input type="checkbox" data-k="acts.' + a.k + '.d"' + (st.d ? " checked" : "") + ' aria-label="' + K.esc(a.t) + ' 완료"><span>' + K.esc(a.t) + (a.sub ? "<small>" + K.esc(a.sub) + "</small>" : "") + (a.law ? "<small>" + K.esc(a.law) + "</small>" : "") + '</span><span class="due' + (lt ? " late" : soon ? " soon" : "") + '">' + K.esc(a.due) + "</span>" +
+          (st.d ? '<span class="wd"><input data-k="acts.' + a.k + '.at" value="' + K.esc(st.at) + '" placeholder="완료 일시(예: 12/4 15:10)" maxlength="40"><input data-k="acts.' + a.k + '.by" value="' + K.esc(st.by) + '" placeholder="담당" maxlength="40"></span>' : "") + "</li>";
+      }).join("") + "</ul></div>";
+    return h;
+  }
+  function leftCause(K) {
+    var f = K.fld, h = "";
+    h += '<div class="card"><h2>원인 분석</h2><p class="hint">직접 원인(불안전한 상태·행동)과 그 뒤의 간접 원인(기술적·교육적·관리적)을 나눠 적습니다. 사람 탓으로 끝내지 말고 "왜 그 행동을 할 수밖에 없었는지"까지 적어야 대책이 나옵니다.</p>' +
+      f("직접 원인 — 불안전한 상태(설비·환경)", "cause.state", { area: true, rows: 2, w: "w3", ph: "예: 출하장에 보행 통로 표시가 없고 지게차 후방 경보가 고장" }) +
+      f("직접 원인 — 불안전한 행동", "cause.act", { area: true, rows: 2, w: "w3", ph: "예: 유도자 없이 후진, 작업자가 지게차 동선 안에서 랩 작업" }) +
+      '<div class="grid2" style="margin-top:8px">' + f("간접 원인 — 기술적", "cause.tech", { area: true, rows: 2 }) + f("간접 원인 — 교육적", "cause.edu", { area: true, rows: 2 }) + f("간접 원인 — 관리적", "cause.mgmt", { area: true, rows: 2, w: "w3" }) + "</div></div>";
+    h += '<div class="card"><h2>목격자·관계자 진술 요약</h2>' + f("진술 요약", "cause.wit", { area: true, rows: 3, w: "w3", ph: "예: 동료 ○○ — 후진 경보음이 들리지 않았다고 진술" }) + "</div>";
+    return h;
+  }
+  function leftPlan(K) {
+    var s = K.st, f = K.fld, h = "", ex = PLAN_EX[s.info.type] || PLAN_EX["기타"];
+    h += '<div class="card"><h2>재발방지 대책 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="plans">＋ 대책 추가</button></h2><p class="hint">위험요인 제거·대체 → 공학적 대책 → 관리적 대책 → 교육 → 보호구 순서로 먼저 검토합니다. 담당과 완료 예정일을 정해야 이행을 확인할 수 있습니다.</p>' +
+      '<div class="row-acts" style="margin:0 0 8px"><button type="button" class="btn btn-sm" data-act="ex">' + K.esc(s.info.type || "발생 형태") + ' 대책 예시 넣기</button><button type="button" class="btn btn-sm" data-act="hor">수평전개·위험성평가 대책 넣기</button></div>' +
+      (s.plans.length ? s.plans.map(function (p, n) {
+        return '<div class="rowc"><div class="rh">대책 ' + (n + 1) + (p.done ? ' <span class="pill" style="background:#DCFCE7;color:#166534">완료</span>' : "") + '<span class="sp1"></span><button type="button" class="lnk red" data-del="plans" data-i="' + n + '">지우기</button></div>' +
+          f("대책", "plans." + n + ".t", { area: true, rows: 2, w: "w3" }) + '<div class="grid2" style="margin-top:6px">' + f("구분", "plans." + n + ".mk", { sel: [["", "고르세요"]].concat(MK) }) + f("담당", "plans." + n + ".who") + f("완료 예정일", "plans." + n + ".due", { type: "date" }) + f("완료일", "plans." + n + ".done", { type: "date" }) + "</div></div>";
+      }).join("") : '<div class="empty">대책이 없습니다. \'' + K.esc(s.info.type || "발생 형태") + ' 대책 예시 넣기\'로 시작하세요(예시: ' + K.esc(ex[0][0]) + ").</div>") + "</div>";
+    h += '<div class="card"><h2>수평전개</h2>' + f("같은 작업·같은 설비가 있는 다른 곳", "cause.hor", { area: true, rows: 2, w: "w3", ph: "예: 1공장 출하장, 물류창고 B동 — 같은 기종 지게차 3대" }) + "</div>";
+    return h;
+  }
+  function leftShare(K) {
+    var s = K.st, f = K.fld, h = "", lk = leaksName(K);
+    h += '<div class="card"><h2>근로자 공유</h2><div class="grid2">' + f("공유일", "share.date", { type: "date" }) + f("방법", "share.how", { sel: ["TBM", "안전보건교육", "게시·문자", "회의"] }) + f("장소", "share.place") + f("실시자", "share.by") + "</div></div>";
+    h += '<div class="card"><h2>공유 문안 <span class="sp1"></span><button type="button" class="btn btn-sm" data-act="share">자동 문안으로 다시</button></h2><p class="hint">비워 두면 사고 내용·원인·대책으로 자동 문안을 씁니다. <b>재해자 이름·병명 등 개인정보는 넣지 않습니다.</b></p>' +
+      (lk.length ? '<div class="savebad">공유 문안에 재해자 이름(' + K.esc(lk.join(", ")) + ')이 들어 있습니다. 빼고 공유하세요.</div>' : "") +
+      f("문안", "share.text", { area: true, rows: 8, w: "w3", max: 3000, ph: autoShare(K).slice(0, 120) + "…" }) + "</div>";
+    h += '<div class="card"><h2>참석자 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="share.ppl">＋ 참석자</button><button type="button" class="btn btn-sm" data-act="paste">명단 붙여넣기</button></h2><p class="hint">\'서명\'을 누르면 휴대폰으로 바로 서명받아 기록에 넣습니다(이 기기에만 저장).</p>' +
+      (s.share.ppl.length ? s.share.ppl.map(function (p, n) { var has = !!K.sigImg(p.n); return '<div class="wk" style="grid-template-columns:1fr 1fr 64px 24px"><input data-k="share.ppl.' + n + '.n" value="' + K.esc(p.n) + '" placeholder="성명" maxlength="40"><input data-k="share.ppl.' + n + '.o" value="' + K.esc(p.o) + '" placeholder="소속" maxlength="60"><button type="button" class="sgb' + (has ? " on" : "") + '" data-sign="' + K.esc(p.n) + '">' + (has ? "서명됨" : "서명") + '</button><button type="button" data-del="share.ppl" data-i="' + n + '" aria-label="지우기">×</button></div>'; }).join("") : '<div class="empty">참석자를 추가하거나 명단을 붙여 넣으세요. 비워 두면 서명란만 인쇄됩니다.</div>') + "</div>";
+    return h;
+  }
+  function links(K) {
+    var s = K.st, i = s.info, j = J(K), out = [], ft = TO_FATAL[i.type];
+    var pend = s.plans.filter(function (p) { return p.t.trim() && !p.done; });
+    out.push({ g: "위험성평가", n: "안전 원스톱 — 수시 위험성평가·TBM", why: (j.acc ? "산업재해가 났으므로 관련 작업을 다시 시작하기 전에 수시 위험성평가를 합니다." : "아차사고의 유해·위험요인을 위험성평가에 넣습니다.") + " 사고 원인과 재발방지 대책을 위험요인·감소대책으로 채워 엽니다.", law: j.acc ? "시행규칙 제37조제2항제3호" : "위험성평가 지침 제10조제3항", fill: true, act: "toOS" });
+    if (pend.length) out.push({ g: "이행 증빙", n: "개선 전·후 사진대지", why: "끝나지 않은 재발방지 대책 " + pend.length + "건을 지적사항으로 넘겨 개선 전·후 사진을 남깁니다.", fill: true, act: "toImp" });
+    if (j.sapaHit || j.serious) out.push({ g: "중대재해", n: "중대산업재해 대응 매뉴얼", why: "작업 중지·대피·구호·추가 피해 방지 매뉴얼을 마련하고 반기 1회 이상 점검해야 합니다.", law: "중대재해처벌법 시행령 제4조제8호", href: "../forms/sapa-emergency/" });
+    if (ft) out.push({ g: "사고 사례", n: "사망사고 사례 — " + ft, why: "같은 유형의 사망사고 원인과 예방대책을 공유 교육 자료로 씁니다.", href: "../fatal-cases/?k=" + encodeURIComponent(ft) });
+    if (i.rel === "협력업체") out.push({ g: "도급", n: "협력업체 작업 원스톱", why: "같은 협력업체 작업을 다시 시작하기 전에 안전보건 정보 제공·혼재작업 조정·출입 교육을 다시 합니다.", fill: true, act: "toSub" });
+    out.push({ g: "기록", n: "안전관리자 업무일지", why: "오늘 사고 대응 내용을 업무일지에 남깁니다.", href: "../forms/log-safety/" });
+    out.push({ g: "조회", n: "과태료 부과기준 조회", why: "중대재해 발생 보고·산업재해조사표 미제출, 산업재해 기록·보존 위반 등 과태료를 확인합니다.", href: "../penalty/" });
+    return out;
+  }
+  function leftLinks(K) {
+    var L = links(K), g = "";
+    var h = '<div class="card"><h2>보고 전 점검</h2>' + K.warnList(K.warnings()) + "</div>";
+    h += '<div class="card"><h2>이어 쓰기 <span class="sp1"></span><span class="hint" style="margin:0">' + L.length + '건</span></h2><p class="hint"><span class="lk-tag fill">내용 채움</span> 표시는 이 사고의 작업·장소·원인·대책을 채운 채로 열립니다. 이 화면의 작성 내용은 그대로 남습니다.</p>' +
+      L.map(function (r, n) { var hd = r.g !== g ? '<p class="ck-h">' + K.esc(r.g) + "</p>" : ""; g = r.g; return hd + '<div class="lk"><span class="nm">' + K.esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + K.esc(r.why) + (r.law ? "<small>" + K.esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-act="link" data-n="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>"; }).join("") + "</div>";
+    h += '<div class="card"><h2>다른 원스톱</h2><p class="hint">안전 원스톱(작업 → 위험성평가·TBM), 협력업체 작업 원스톱, 신규 근로자 배치 원스톱도 같은 방식으로 씁니다.</p><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a><a class="btn btn-sm" href="../os-newhire/">신규 근로자 배치 원스톱</a></div></div>';
+    return h;
+  }
+
+  // ---------- 문서
+  function siteLine(K) { var i = K.st.info; return [i.site, i.dept].filter(Boolean).map(K.esc).join(" · "); }
+  function whenTxt(K) { var i = K.st.info; return (i.date ? K.kdw(i.date) : "") + (i.time ? " " + i.time : ""); }
+  function vicTable(K, cols) {
+    var j = J(K), rows = j.v.length ? j.v : [{ n: "", o: "", job: "", injury: "", st: "", off: "", m: "" }];
+    return '<table class="t sm"><tr><th style="width:6%">No</th><th style="width:14%">성명</th><th style="width:18%">소속</th><th style="width:14%">직종·업무</th><th>상해 부위·종류</th><th style="width:11%">상태</th>' + (cols ? '<th style="width:9%">휴업<br>예상</th><th style="width:9%">요양<br>예상</th>' : "") + "</tr>" +
+      rows.map(function (v, n) { return '<tr><td class="c">' + (n + 1) + '</td><td class="c">' + K.esc(v.n) + "</td><td>" + K.esc(v.o) + "</td><td>" + K.esc(v.job) + "</td><td>" + K.esc(v.injury) + '</td><td class="c">' + K.esc(v.st) + "</td>" + (cols ? '<td class="c">' + (v.st === "사망" ? "-" : v.off ? K.esc(v.off) + "일" : "") + '</td><td class="c">' + (v.st === "사망" ? "-" : v.m ? K.esc(v.m) + "개월" : "") + "</td>" : "") + "</tr>"; }).join("") + "</table>";
+  }
+  function judgeRows(K) {
+    var s = K.st, j = J(K);
+    if (!j.acc) return '<tr><th>법정 보고</th><td>' + K.esc(s.info.kind) + '는 노동관서 보고·산업재해조사표 제출 대상이 아님 — 위험성평가에 반영</td><td class="c">해당 없음</td></tr>';
+    return '<tr><th>산안법 중대재해</th><td>사망 1명 이상 · 3개월 이상 요양 부상자 동시 2명 이상 · 부상·질병자 동시 10명 이상(시행규칙 제3조)</td><td class="c flag' + (j.serious ? " bad" : "") + '">' + (j.serious ? "해당" : "해당 없음") + "</td></tr>" +
+      '<tr><th>중처법 중대산업재해</th><td>사망 1명 이상 · 같은 사고 6개월 이상 치료 부상자 2명 이상 · 같은 유해요인 직업성 질병자 1년 내 3명 이상(제2조제2호)' + (j.sapaSmall ? " — 상시근로자 5명 미만 미적용(제3조)" : "") + '</td><td class="c flag' + (j.sapa ? " bad" : "") + '">' + (j.sapaHit ? (j.sapaSmall ? "요건 해당·미적용" : "해당") : "해당 없음") + "</td></tr>" +
+      '<tr><th>산업재해조사표</th><td>사망 또는 3일 이상 휴업 → 발생일부터 1개월 이내 제출, 근로자대표 확인(시행규칙 제73조)</td><td class="c flag">' + (j.form30 ? (j.due30 ? K.kdate(j.due30) + "까지" : "대상") : j.offUnknown ? "휴업일수 확인" : "해당 없음") + "</td></tr>" +
+      '<tr><th>기록·보존</th><td>사업장 개요·인적사항, 일시·장소, 원인·과정, 재발방지 계획 기록(시행규칙 제72조)</td><td class="c">3년 보존</td></tr>';
+  }
+  function docReport(K) {
+    var s = K.st, i = s.info, j = J(K), A = acts(K).filter(function (a) { return !s.acts[a.k].d; });
+    var title = i.kind === "산업재해" ? "산업재해 발생 보고" : i.kind === "아차사고" ? "아차사고 보고" : "물적 사고 보고";
+    var h = K.head(title, siteLine(K) + (i.to ? " · 보고 대상: " + K.esc(i.to) : ""), "rep");
+    h += '<table class="t"><tr><th style="width:16%">보고일</th><td style="width:34%">' + K.esc(s.rep.date ? K.kdate(s.rep.date) : "") + '</td><th style="width:16%">작성자</th><td>' + K.esc(i.writer) + "</td></tr>" +
+      "<tr><th>발생 일시</th><td>" + K.esc(whenTxt(K)) + "</td><th>발생 장소</th><td>" + K.esc(i.place) + "</td></tr>" +
+      "<tr><th>당시 작업</th><td>" + K.esc(i.work) + "</td><th>발생 형태</th><td>" + K.esc(i.type) + (i.agent ? " / 기인물: " + K.esc(i.agent) : "") + "</td></tr>" +
+      (i.rel === "협력업체" ? '<tr><th>재해자 소속</th><td colspan="3">협력업체 ' + K.esc(i.partner) + "</td></tr>" : "") + "</table>";
+    if (i.kind === "산업재해") h += "<h3>재해자</h3>" + vicTable(K, true);
+    h += "<h3>사고 경위</h3>" + K.ed("info.course", null, "누가 · 무엇을 하다가 · 어떤 상태에서 · 어떻게 되었는지", "box");
+    h += "<h3>응급조치 · 현재 상태</h3>" + K.ed("info.aid", null, "응급조치, 119 신고·이송, 진단, 현재 상태", "box") + (i.hosp ? '<p class="note">이송 병원: ' + K.esc(i.hosp) + "</p>" : "");
+    h += '<h3>보고·판정 요약</h3><table class="t sm"><tr><th style="width:18%">구분</th><th>기준</th><th style="width:18%">결과</th></tr>' + judgeRows(K) + "</table>";
+    h += '<h3>앞으로 할 조치</h3><table class="t sm"><tr><th style="width:6%">No</th><th>조치</th><th style="width:22%">기한</th></tr>' + (A.length ? A.slice(0, 9).map(function (a, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(a.t) + '</td><td class="c">' + K.esc(a.due) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c">모든 조치를 완료했습니다.</td></tr>') + "</table>";
+    return K.sheet(h);
+  }
+  function docActs(K) {
+    var s = K.st, A = acts(K);
+    var h = K.head("사고 대응 조치표", siteLine(K) + (whenTxt(K) ? " · 발생 " + K.esc(whenTxt(K)) : "") + (s.info.place ? " · " + K.esc(s.info.place) : ""), "acts");
+    h += '<h3>1. 보고 대상 판정</h3><table class="t sm"><tr><th style="width:18%">구분</th><th>기준</th><th style="width:18%">결과</th></tr>' + judgeRows(K) + "</table>";
+    h += '<h3>2. 조치 이행 <small>완료 ' + A.filter(function (a) { return s.acts[a.k].d; }).length + "/" + A.length + '</small></h3><table class="t sm"><tr><th style="width:5%">No</th><th>조치</th><th style="width:20%">근거</th><th style="width:14%">기한</th><th style="width:15%">완료 일시</th><th style="width:10%">담당</th></tr>' +
+      A.map(function (a, n) { var st = s.acts[a.k]; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(a.t) + (a.sub ? '<br><span class="muted">' + K.esc(a.sub) + "</span>" : "") + "</td><td>" + K.esc(a.law) + '</td><td class="c' + (late(K, a) ? " bad flag" : "") + '">' + K.esc(a.due) + '</td><td class="c">' + (st.d ? "✓ " + K.esc(st.at) : "") + '</td><td class="c">' + K.esc(st.by) + "</td></tr>"; }).join("") + "</table>";
+    h += '<p class="note">기한이 \'권장\'인 항목은 법정 기한이 아니라 실무 권장입니다. 산업재해조사표 기한은 발생일 다음 달 같은 날로 계산했습니다(그달에 그날이 없으면 말일). 마지막 날이 휴일이면 관할 지방고용노동관서에 확인하세요.</p>';
+    return K.sheet(h);
+  }
+  function docRecord(K) {
+    var s = K.st, i = s.info, c = s.cause, P = s.plans.filter(function (p) { return p.t.trim(); });
+    var h = K.head(i.kind === "산업재해" ? "산업재해 조사 기록" : i.kind === "아차사고" ? "아차사고 조사 기록" : "사고 조사 기록", siteLine(K), "rec");
+    h += '<h3>1. 사업장의 개요 및 근로자의 인적사항</h3><table class="t sm"><tr><th style="width:16%">사업장명</th><td>' + K.esc(i.site) + '</td><th style="width:16%">부서·공정</th><td>' + K.esc(i.dept) + "</td></tr><tr><th>상시근로자 수</th><td>" + K.esc(i.n ? i.n + "명" : "") + "</td><th>도급 관계</th><td>" + (i.rel === "협력업체" ? "협력업체 근로자 재해 — " + K.esc(i.partner) : "자사 근로자") + "</td></tr></table>" + (i.kind === "산업재해" ? vicTable(K, true) : "");
+    h += '<h3>2. 재해 발생의 일시 및 장소</h3><table class="t sm"><tr><th style="width:16%">일시</th><td>' + K.esc(whenTxt(K)) + '</td><th style="width:16%">장소</th><td>' + K.esc(i.place) + "</td></tr><tr><th>당시 작업</th><td>" + K.esc(i.work) + "</td><th>발생 형태·기인물</th><td>" + K.esc([i.type, i.agent].filter(Boolean).join(" / ")) + "</td></tr></table>";
+    h += '<h3>3. 재해 발생의 원인 및 과정</h3><p class="note">발생 과정</p>' + K.ed("info.course", null, "발생 과정", "box") +
+      '<table class="t sm" style="margin-top:4px"><tr><th style="width:26%">구분</th><th>원인</th></tr>' +
+      [["직접 원인 — 불안전한 상태", "cause.state"], ["직접 원인 — 불안전한 행동", "cause.act"], ["간접 원인 — 기술적", "cause.tech"], ["간접 원인 — 교육적", "cause.edu"], ["간접 원인 — 관리적", "cause.mgmt"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + K.ed(r[1], null, "") + "</td></tr>"; }).join("") +
+      "<tr><th>목격자·관계자 진술</th><td>" + K.ed("cause.wit", null, "") + "</td></tr></table>";
+    h += '<h3>4. 재해 재발방지 계획</h3><table class="t sm"><tr><th style="width:5%">No</th><th>재발방지 대책</th><th style="width:15%">구분</th><th style="width:10%">담당</th><th style="width:12%">완료 예정일</th><th style="width:12%">완료일</th></tr>' +
+      (P.length ? P.map(function (p, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + "</td></tr>"; }).join("") : '<tr><td colspan="6" class="c muted">재발방지 대책 탭에서 넣으세요.</td></tr>') + "</table>";
+    if (c.hor.trim()) h += '<p class="note"><b>수평전개 대상:</b> ' + K.esc(c.hor) + "</p>";
+    h += '<p class="note">산업재해 기록은 3년간 보존합니다(산안법 제57조제2항·제164조). 산업재해조사표 사본을 보존하거나 요양신청서 사본에 재해 재발방지 계획을 첨부해 보존한 경우에는 이 기록을 갈음할 수 있습니다(시행규칙 제72조 단서).</p>';
+    return K.sheet(h);
+  }
+  function docPlan(K) {
+    var s = K.st, P = s.plans.filter(function (p) { return p.t.trim(); }), done = P.filter(function (p) { return p.done; }).length, today = K.today();
+    var h = K.head("재발방지 대책 이행 계획 · 점검표", siteLine(K) + (s.info.date ? " · " + K.kdate(s.info.date) + " " + K.esc(s.info.type || "") + " 사고" : ""), "plan");
+    h += '<table class="t kpi"><tr><td>대책<br><b>' + P.length + '</b>건</td><td>완료<br><b>' + done + '</b>건</td><td>진행·예정<br><b>' + (P.length - done) + '</b>건</td><td>기한 경과<br><b class="bad">' + P.filter(function (p) { return !p.done && p.due && p.due < today; }).length + "</b>건</td></tr></table>";
+    h += '<table class="t sm"><tr><th style="width:5%">No</th><th>재발방지 대책</th><th style="width:14%">구분</th><th style="width:10%">담당</th><th style="width:12%">완료 예정일</th><th style="width:12%">완료일</th><th style="width:12%">이행 확인</th></tr>' +
+      (P.length ? P.map(function (p, n) { var lt = !p.done && p.due && p.due < today; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c' + (lt ? " bad flag" : "") + '">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + '</td><td class="c">' + (p.done ? "완료" : lt ? "기한 경과" : "") + "</td></tr>"; }).join("") : '<tr><td colspan="7" class="c muted">대책을 넣으세요.</td></tr>') + "</table>";
+    h += "<h3>수평전개 대상</h3>" + K.ed("cause.hor", null, "같은 작업·같은 설비가 있는 다른 곳", "box");
+    h += '<h3>확인 <small>대책을 실행한 뒤 같은 위험이 남았는지 현장에서 확인합니다</small></h3><table class="t"><tr><th style="width:18%">확인일</th><td style="width:32%"></td><th style="width:18%">확인자</th><td></td></tr><tr><th>확인 결과</th><td colspan="3" style="height:16mm"></td></tr></table>';
+    return K.sheet(h);
+  }
+  function docShare(K) {
+    var s = K.st, sh = s.share, ppl = sh.ppl.filter(function (p) { return p.n.trim(); }), rows = Math.max(12, ppl.length + 2);
+    var h = K.head("사고 사례 공유 기록", siteLine(K), "share");
+    h += '<table class="t"><tr><th style="width:16%">일시</th><td style="width:34%">' + K.esc(sh.date ? K.kdw(sh.date) : "") + '</td><th style="width:16%">방법</th><td>' + K.esc(sh.how) + "</td></tr><tr><th>장소</th><td>" + K.esc(sh.place) + "</td><th>실시자</th><td>" + K.esc(sh.by) + "</td></tr></table>";
+    h += '<h3>공유 내용</h3><div class="box" style="min-height:40mm">' + K.nl(shareText(K)) + "</div>";
+    h += '<h3>참석자 확인 <small>' + ppl.length + '명</small></h3><table class="t sm"><tr><th style="width:7%">No</th><th style="width:30%">소속</th><th style="width:28%">성명</th><th>서명</th></tr>';
+    for (var n = 0; n < rows; n++) { var p = ppl[n] || { n: "", o: "" }; h += '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.o) + '</td><td class="c">' + K.esc(p.n) + '</td><td class="c sig">' + (p.n ? K.sigImg(p.n) : "") + "</td></tr>"; }
+    h += "</table>";
+    return K.sheet(h);
+  }
+
+  // ---------- 점검
+  function warnings(K) {
+    var s = K.st, i = s.info, j = J(K), w = [];
+    if (isBlank(s)) return [{ lv: "info", t: "사고 내용을 적으면 점검 결과가 나옵니다.", go: 0 }];
+    if (!i.date) w.push({ lv: "err", t: "발생일이 없습니다.", go: 0 });
+    if (!i.place.trim()) w.push({ lv: "err", t: "발생 장소가 없습니다.", go: 0 });
+    if (!i.type) w.push({ lv: "warn", t: "발생 형태를 고르세요(대책 예시·사례 연결에 씁니다).", go: 0 });
+    if (!i.course.trim()) w.push({ lv: "err", t: "사고 경위가 없습니다.", go: 0 });
+    if (j.acc && !j.v.length) w.push({ lv: "err", t: "산업재해인데 재해자가 없습니다.", go: 0 });
+    if (j.acc && j.noSt) w.push({ lv: "warn", t: "상태(사망·입원·통원 등)를 고르지 않은 재해자가 " + j.noSt + "명 있습니다.", go: 0 });
+    if (j.acc && j.offUnknown && !j.dead) w.push({ lv: "warn", t: "예상 휴업일수가 빈 재해자가 " + j.offUnknown + "명 — 산업재해조사표 대상 판정에 필요합니다.", go: 0 });
+    if (j.serious && !s.acts.moel.d) w.push({ lv: "err", t: "중대재해 — 관할 지방고용노동관서 보고를 완료로 표시하지 않았습니다(지체 없이, 법 제54조제2항).", go: 1 });
+    if (j.form30 && !s.acts.form30.d && j.left30 != null) w.push({ lv: j.left30 < 0 ? "err" : j.left30 <= 7 ? "warn" : "info", t: "산업재해조사표 제출 기한 " + K.kdate(j.due30) + (j.left30 < 0 ? " — " + (-j.left30) + "일 지남" : " — " + j.left30 + "일 남음") + ".", go: 1 });
+    if (!s.cause.state.trim() && !s.cause.act.trim()) w.push({ lv: "warn", t: "직접 원인(불안전한 상태·행동)이 비어 있습니다.", go: 2 });
+    else if (!s.cause.tech.trim() && !s.cause.edu.trim() && !s.cause.mgmt.trim()) w.push({ lv: "info", t: "간접 원인(기술적·교육적·관리적)을 적으면 대책이 사람 탓으로 끝나지 않습니다.", go: 2 });
+    var P = s.plans.filter(function (p) { return p.t.trim(); });
+    if (!P.length) w.push({ lv: i.kind === "산업재해" ? "err" : "warn", t: "재발방지 대책이 없습니다.", go: 3 });
+    else {
+      var nw = P.filter(function (p) { return !p.who.trim() || !p.due; }).length; if (nw) w.push({ lv: "warn", t: "담당이나 완료 예정일이 없는 대책 " + nw + "건.", go: 3 });
+      var lt = P.filter(function (p) { return !p.done && p.due && p.due < K.today(); }).length; if (lt) w.push({ lv: "warn", t: "완료 예정일이 지난 대책 " + lt + "건.", go: 3 });
+      if (P.every(function (p) { return p.mk === "교육·훈련" || p.mk === "보호구" || !p.mk; })) w.push({ lv: "warn", t: "대책이 교육·보호구뿐입니다 — 위험요인 제거나 설비(공학적) 대책을 먼저 검토하세요.", go: 3 });
+    }
+    if (!s.share.date) w.push({ lv: "info", t: "근로자 공유를 아직 하지 않았습니다(공유일 없음).", go: 4 });
+    var lk = leaksName(K); if (lk.length) w.push({ lv: "warn", t: "공유 문안에 재해자 이름이 들어 있습니다 — 개인정보는 빼고 공유하세요.", go: 4 });
+    if (j.sapaHit && j.sapaSmall) w.push({ lv: "info", t: "중대산업재해 요건에 해당하지만 상시근로자 5명 미만이면 중대재해처벌법이 적용되지 않습니다.", go: 1 });
+    return w;
+  }
+
+  // ---------- 예시(지어낸 사고 — 사람·회사 이름은 가짜)
+  function examples(K) {
+    var d0 = K.addDays(K.today(), -3), d1 = K.addDays(K.today(), -1), d2 = K.addDays(K.today(), -10), d3 = K.addDays(K.today(), -20);
+    function A(keys, at) { var a = {}; keys.forEach(function (k) { a[k] = { d: true, at: at, by: "안전관리자" }; }); return a; }
+    return [
+      { info: { kind: "산업재해", site: "가람물류 평택센터", dept: "출하팀", n: "86", writer: "안전관리자 한지원", to: "대표이사", date: d0, time: "14:20", place: "B동 출하장 3번 도크", work: "팔레트 상차(지게차)", type: "부딪힘", agent: "지게차(카운터밸런스 3톤)", course: "14:20경 B동 출하장에서 지게차가 팔레트를 싣고 후진하던 중, 뒤쪽에서 랩 포장을 하던 작업자의 왼쪽 다리를 부딪힘. 당시 유도자는 없었고 후진 경보음은 작동하지 않았음.", aid: "현장 응급처치 후 14:35 119로 이송, 왼쪽 정강이 골절 진단 — 입원 치료 중", hosp: "평택○○병원", rel: "자사", partner: "", occ3: false },
+        vic: [{ n: "오태준", o: "출하팀", job: "포장", injury: "왼쪽 정강이 골절", st: "입원", off: "45", m: "2" }],
+        acts: A(["stop", "aid", "keep", "boss"], K.kdate(d0).slice(6) + " 14:40"), cause: { state: "출하장에 보행 통로 표시가 없고, 지게차 후방 경보장치가 고장 난 상태", act: "유도자 없이 후진, 작업자가 지게차 동선 안에서 랩 작업", tech: "후방 감지 장치 없음", edu: "보행자 대상 지게차 동선 교육 미실시", mgmt: "상차 작업 때 유도자 배치 기준 없음, 장비 작업 전 점검 형식적", wit: "동료 지게차 운전원 — 후진 경보음이 나지 않는 것을 몰랐다고 진술", hor: "A동·C동 출하장, 같은 기종 지게차 4대" },
+        plans: [{ t: "출하장 보행 통로를 펜스로 분리하고 바닥 표시", mk: "공학적 대책", who: "시설팀 박정호", due: K.addDays(d0, 14), done: "" }, { t: "전 지게차 후방 감지기·경광등 설치, 경보장치 작동 점검을 작업시작 전 점검표에 추가", mk: "공학적 대책", who: "장비 담당 이창민", due: K.addDays(d0, 7), done: K.addDays(d0, 2) }, { t: "상차 작업 때 유도자 배치 기준 마련·게시", mk: "관리적 대책", who: "출하팀장", due: K.addDays(d0, 5), done: "" }, { t: "출하팀 전원 지게차 동선·사고 사례 교육", mk: "교육·훈련", who: "안전관리자", due: K.addDays(d0, 7), done: "" }],
+        share: { date: d1, how: "TBM", by: "출하팀장 김태수", place: "B동 출하장", text: "", ppl: [{ n: "윤서진", o: "출하팀" }, { n: "정하늘", o: "출하팀" }, { n: "박도윤", o: "출하팀" }, { n: "최민재", o: "출하팀(지게차)" }] }, rep: { date: d0 } },
+      { info: { kind: "아차사고", site: "다온식품 음성공장", dept: "포장2라인", n: "140", writer: "안전관리자 서윤아", to: "공장장", date: d1, time: "10:05", place: "포장2라인 컨베이어 끝단", work: "컨베이어 걸림 제품 제거", type: "끼임", agent: "벨트 컨베이어", course: "10:05경 컨베이어 끝단에 걸린 제품을 작업자가 운전 중인 상태에서 손으로 빼려다 장갑 끝이 벨트와 롤러 사이에 말려 들어감. 장갑을 바로 빼내 다치지는 않았음.", aid: "부상 없음. 라인 정지 후 상황 확인", hosp: "", rel: "자사", partner: "", occ3: false },
+        vic: [{ n: "임가은", o: "포장2라인", job: "포장", injury: "", st: "", off: "", m: "" }], acts: A(["keep", "boss"], K.kdate(d1).slice(6) + " 10:30"),
+        cause: { state: "끝단 롤러에 덮개가 없고, 비상정지 스위치가 작업 위치에서 멀리 있음", act: "운전을 멈추지 않고 손으로 걸린 제품 제거", tech: "", edu: "정비·청소 때 운전정지 원칙 교육 부족", mgmt: "라인 정지 시 생산 지연을 우려하는 분위기", wit: "", hor: "포장1·3라인 같은 구조 컨베이어" },
+        plans: [{ t: "끝단 롤러 끼임점 덮개 설치", mk: "공학적 대책", who: "설비팀", due: K.addDays(d1, 10), done: "" }, { t: "작업 위치 가까이 비상정지 스위치 추가", mk: "공학적 대책", who: "설비팀", due: K.addDays(d1, 14), done: "" }, { t: "걸림 제품 제거 때 운전정지·전용 밀대 사용 절차 게시", mk: "관리적 대책", who: "라인 반장", due: K.addDays(d1, 3), done: "" }],
+        share: { date: "", how: "TBM", by: "", place: "", text: "", ppl: [] }, rep: { date: d1 } },
+      { info: { kind: "산업재해", site: "한결환경 하수처리시설", dept: "운영팀", n: "48", writer: "안전보건관리담당자 문지호", to: "대표이사", date: d2, time: "09:40", place: "슬러지 저류조 집수정", work: "집수정 내부 청소", type: "산소결핍", agent: "집수정(황화수소)", course: "09:40경 집수정 내부 퇴적물 청소를 위해 작업자 1명이 사다리로 내려가다 쓰러졌고, 이를 구하려고 들어간 동료 1명도 쓰러짐. 작업 전 가스농도 측정과 환기를 하지 않았음.", aid: "외부 작업자가 119 신고, 소방대가 구조 후 2명 모두 병원 이송 — 의식 회복, 집중 치료 중", hosp: "○○대학교병원", rel: "자사", partner: "", occ3: false },
+        vic: [{ n: "강동훈", o: "운영팀", job: "설비 운영", injury: "황화수소 중독·저산소 뇌손상 의심", st: "입원", off: "180", m: "6" }, { n: "배승우", o: "운영팀", job: "설비 운영", injury: "황화수소 중독", st: "입원", off: "200", m: "7" }],
+        acts: A(["stop", "aid", "keep", "boss", "moel"], K.kdate(d2).slice(6) + " 10:30"), cause: { state: "집수정 내부에 황화수소가 고여 있었고 환기 설비가 없었음", act: "가스농도 측정·환기 없이 들어감, 보호구 없이 구조하려고 들어감", tech: "고정식 환기 설비·가스 경보기 없음", edu: "밀폐공간 특별교육·긴급구조훈련 미실시", mgmt: "밀폐공간 작업허가 절차가 있었으나 지켜지지 않음, 감시인 미배치", wit: "외부 작업자 — 두 번째 작업자가 마스크 없이 뛰어 들어갔다고 진술", hor: "1·2계열 집수정, 침전조 피트" },
+        plans: [{ t: "집수정 출입구 잠금, 작업허가 없이는 열 수 없게 관리", mk: "관리적 대책", who: "운영팀장", due: K.addDays(d2, 3), done: K.addDays(d2, 2) }, { t: "고정식 환기 설비·황화수소 경보기 설치", mk: "공학적 대책", who: "시설 담당", due: K.addDays(d2, 30), done: "" }, { t: "작업 전·중 산소·유해가스 농도 측정, 감시인 배치를 작업허가 필수 항목으로", mk: "관리적 대책", who: "안전보건관리담당자", due: K.addDays(d2, 7), done: "" }, { t: "송기마스크·삼각대 구조 장비 비치, 긴급구조훈련", mk: "교육·훈련", who: "운영팀장", due: K.addDays(d2, 21), done: "" }],
+        share: { date: K.addDays(d2, 3), how: "안전보건교육", by: "안전보건관리담당자", place: "교육장", text: "", ppl: [{ n: "고은비", o: "운영팀" }, { n: "남궁현", o: "운영팀" }, { n: "류시원", o: "시설팀" }] }, rep: { date: d2 } },
+      { info: { kind: "산업재해", site: "대명정밀 2공장", dept: "프레스반", n: "62", writer: "안전관리자 조은성", to: "공장장", date: d3, time: "16:10", place: "프레스 3호기", work: "금형 위치 조정", type: "끼임", agent: "기계식 프레스(80톤)", course: "16:10경 금형 위치를 조정하던 작업자가 안전블록 없이 금형 사이에 손을 넣고 있던 중 슬라이드가 내려와 오른손 검지·중지가 눌림.", aid: "응급처치 후 병원 이송, 손가락 골절·열상 수술", hosp: "○○정형외과", rel: "자사", partner: "", occ3: false },
+        vic: [{ n: "신재욱", o: "프레스반", job: "프레스 조작", injury: "오른손 검지·중지 골절·열상", st: "통원 치료", off: "40", m: "3" }],
+        acts: A(["stop", "aid", "keep", "boss", "rec"], K.kdate(d3).slice(6) + " 16:30"), cause: { state: "금형 조정 때 쓸 안전블록이 기계 옆에 없음, 기동 스위치 잠금 장치 없음", act: "운전 정지·안전블록 없이 금형 사이에 손을 넣음", tech: "", edu: "금형 교체·조정 절차 교육 미흡", mgmt: "금형 조정 작업 표준 없음", wit: "", hor: "프레스 1·2·4호기" },
+        plans: [{ t: "모든 프레스에 안전블록 비치·기동 스위치 잠금 장치 설치", mk: "공학적 대책", who: "설비 담당", due: K.addDays(d3, 10), done: K.addDays(d3, 8) }, { t: "금형 교체·조정 표준작업절차 마련(운전 정지·안전블록·잠금)", mk: "관리적 대책", who: "프레스반장", due: K.addDays(d3, 14), done: K.addDays(d3, 12) }, { t: "프레스반 전원 절차 교육", mk: "교육·훈련", who: "안전관리자", due: K.addDays(d3, 15), done: K.addDays(d3, 13) }],
+        share: { date: K.addDays(d3, 2), how: "TBM", by: "프레스반장", place: "프레스반", text: "", ppl: [{ n: "엄태호", o: "프레스반" }, { n: "구민철", o: "프레스반" }] }, rep: { date: d3 } }
+    ];
+  }
+
+  OSKit.start({
+    id: "os-accident", key: "safetake.os-accident.v1", list: "safetake.os-accident.list.v1",
+    clean: clean, isBlank: isBlank, warnings: warnings, examples: examples,
+    keep: function (s) { return { site: s.info.site, dept: s.info.dept, n: s.info.n, writer: s.info.writer, to: s.info.to }; },
+    restore: function (s, k, soft) { ["site", "dept", "n", "writer", "to"].forEach(function (x) { if (!soft || !s.info[x]) s.info[x] = k[x] || s.info[x]; }); },
+    card: function (K, s) {
+      var i = s.info, j = J(K, s);
+      return { label: i.kind || "사고", name: [i.place, i.work].filter(Boolean).join(" · ") + (i.type ? " — " + i.type : ""), empty: "사고 내용을 적으면 보고·조사·재발방지 서류가 만들어집니다",
+        meta: [i.date ? K.kdate(i.date) + (i.time ? " " + i.time : "") : "", i.site].filter(Boolean).join(" · "),
+        kpis: j.acc ? [["재해자", j.v.length + "명"], [j.serious ? "중대재해" : "중대재해", j.serious ? "해당" : "아님", j.serious], ["조사표", j.form30 ? (j.due30 ? K.kdate(j.due30).slice(6) + "까지" : "대상") : "-", j.form30 && !s.acts.form30.d]] : [["보고 대상", "아님"]] };
+    },
+    rows: { vic: { max: 30, make: vicRow }, plans: { max: 30, make: function (K) { return { t: "", mk: "", who: "", due: K.st.info.date ? K.addDays(K.st.info.date, 7) : "", done: "" }; } }, "share.ppl": { max: 60, make: function () { return { n: "", o: "" }; } } },
+    tabs: [
+      { t: "초기 보고서", s: "사고 내용", left: leftInfo, doc: docReport, st: function (K) { var i = K.st.info; return i.date && i.place && i.course.trim() ? [i.kind, "ok"] : ["필수 칸 확인", "warn"]; } },
+      { t: "판정·조치표", left: leftJudge, doc: docActs, st: function (K) { var A = acts(K), d = A.filter(function (a) { return K.st.acts[a.k].d; }).length, j = J(K), lt = A.some(function (a) { return late(K, a); }) || (j.serious && !K.st.acts.moel.d); return ["조치 " + d + "/" + A.length, lt ? "warn" : d === A.length ? "ok" : ""]; } },
+      { t: "조사 기록", left: leftCause, doc: docRecord, st: function (K) { var c = K.st.cause; return c.state.trim() || c.act.trim() ? ["원인 기록됨", "ok"] : ["원인 미기록", "warn"]; } },
+      { t: "재발방지 대책", left: leftPlan, doc: docPlan, st: function (K) { var P = K.st.plans.filter(function (p) { return p.t.trim(); }); return P.length ? ["대책 " + P.length + " · 완료 " + P.filter(function (p) { return p.done; }).length, P.some(function (p) { return !p.who || !p.due; }) ? "warn" : "ok"] : ["대책 0건", "warn"]; } },
+      { t: "근로자 공유", left: leftShare, doc: docShare, st: function (K) { var sh = K.st.share; return sh.date ? ["공유 " + K.kdate(sh.date).slice(6) + " · " + sh.ppl.filter(function (p) { return p.n.trim(); }).length + "명", leaksName(K).length ? "warn" : "ok"] : ["공유 전", ""]; } },
+      { t: "이어 쓰기", left: leftLinks, st: function (K) { var w = K.warnings().filter(function (x) { return x.lv === "err" || x.lv === "warn"; }).length; return [w ? "확인 " + w + "건" : "점검 완료", w ? "warn" : "ok"]; } }
+    ],
+    acts: {
+      ex: function (K) { var s = K.st, ex = PLAN_EX[s.info.type] || PLAN_EX["기타"], have = s.plans.map(function (p) { return p.t; }), n = 0;
+        ex.forEach(function (e) { if (have.indexOf(e[0]) < 0 && s.plans.length < 30) { s.plans.push({ t: e[0], mk: MK[e[1] - 0] || "", who: "", due: s.info.date ? K.addDays(s.info.date, e[1] === 1 ? 30 : 7) : "", done: "" }); n++; } });
+        s.ex = false; K.touch({ left: true }); K.toast(n ? "대책 예시 " + n + "건을 넣었습니다 — 현장에 맞게 고치고 담당을 정하세요." : "이미 들어 있습니다."); },
+      hor: function (K) { var s = K.st, add = [["같은 작업·같은 설비가 있는 다른 곳 수평전개 점검", 2], ["수시 위험성평가에 이 사고 위험요인·대책 반영", 2]], n = 0;
+        add.forEach(function (e) { if (!s.plans.some(function (p) { return p.t === e[0]; })) { s.plans.push({ t: e[0], mk: MK[e[1]], who: "", due: s.info.date ? K.addDays(s.info.date, 14) : "", done: "" }); n++; } });
+        s.ex = false; K.touch({ left: true }); K.toast(n ? n + "건을 넣었습니다." : "이미 들어 있습니다."); },
+      share: function (K) { if (K.st.share.text.trim() && !K.confirm("지금 문안을 지우고 자동 문안으로 바꿉니다.")) return; K.st.share.text = autoShare(K); K.touch({ left: true }); },
+      paste: function (K) {
+        var t = window.prompt("이름을 쉼표·줄바꿈으로 구분해 붙여 넣으세요(예: 홍길동, 김철수 또는 '홍길동 생산팀').", ""); if (!t) return;
+        var ppl = K.st.share.ppl, n = 0;
+        t.split(/[\n,;]+/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { if (ppl.length >= 60) return; var m = x.split(/\s+/); var nm = m.shift().slice(0, 40); if (!ppl.some(function (p) { return p.n === nm; })) { ppl.push({ n: nm, o: m.join(" ").slice(0, 60) }); n++; } });
+        K.touch({ left: true }); K.toast(n + "명을 넣었습니다.");
+      },
+      link: function (K, b) {
+        var r = links(K)[+b.dataset.n]; if (!r) return;
+        var s = K.st, i = s.info;
+        if (r.href) { K.sendTo(r.href); return; }
+        if (r.act === "toOS") {
+          var P = s.plans.filter(function (p) { return p.t.trim(); }), eng = P.filter(function (p) { return p.mk === "위험요인 제거·대체" || p.mk === "공학적 대책"; }), oth = P.filter(function (p) { return eng.indexOf(p) < 0; });
+          var base = (i.place ? i.place + " " : "") + (i.work || "작업") + " 중 " + (i.type || "사고") + " 발생(" + K.kdate(i.date) + ")";
+          var rows = [];
+          if (s.cause.state.trim() || !s.cause.act.trim()) rows.push({ type: TO_OS[i.type] || "기타", hazard: (s.cause.state.trim() || i.course.trim().split(/\n/)[0]).slice(0, 300) + " — " + base, measure: (eng.length ? eng : P).map(function (p) { return p.t; }).join(", ").slice(0, 700), why: "사고 대응 원스톱 — 불안전한 상태" });
+          if (s.cause.act.trim()) rows.push({ type: TO_OS[i.type] || "기타", hazard: s.cause.act.trim().slice(0, 300) + " — " + base, measure: (oth.length ? oth : P).map(function (p) { return p.t; }).join(", ").slice(0, 700), why: "사고 대응 원스톱 — 불안전한 행동" });
+          K.sendTo("../onestop/", "onestop", { from: "사고 대응 원스톱", kind: "수시", work: i.work, place: i.place, date: K.today(), site: [i.site, i.dept].filter(Boolean).join(" "), rows: rows });
+        } else if (r.act === "toImp") {
+          K.sendTo("../improve/", "improve", { from: "사고 대응 원스톱", site: i.site, items: s.plans.filter(function (p) { return p.t.trim() && !p.done; }).map(function (p) { return { place: i.place, found: (i.type || "사고") + " 재발방지 — " + (s.cause.state || i.work), basis: "", action: p.t, adate: p.due, aby: p.who, status: "조치 계획" }; }) });
+        } else if (r.act === "toSub") {
+          K.sendTo("../os-contractor/", "os-contractor", { from: "사고 대응 원스톱", work: i.work, place: i.place, partner: i.partner, site: i.site, risks: [{ type: TO_OS[i.type] || "기타", hazard: (s.cause.state || i.course).slice(0, 300), measure: s.plans.map(function (p) { return p.t; }).join(", ").slice(0, 700) }] });
+        }
+      }
+    },
+    onInput: function (K, path) {
+      var s = K.st;
+      if (path === "info.kind" && s.info.kind !== "산업재해") s.vic.forEach(function (v) { v.st = ""; v.off = ""; v.m = ""; });
+      if (path === "info.date" && !s.rep.date && s.info.date) s.rep.date = K.today();
+    },
+    handIn: function (K, d, st) {
+      var names = [];
+      if (typeof d.work === "string" && d.work) { st.info.work = d.work.slice(0, 300); names.push("당시 작업"); }
+      if (typeof d.place === "string" && d.place) { st.info.place = d.place.slice(0, 300); names.push("발생 장소"); }
+      if (typeof d.site === "string" && d.site) { st.info.site = d.site.slice(0, 300); names.push("사업장"); }
+      st.info.date = K.today(); st.rep.date = K.today();
+      return names.length ? { st: st, names: names } : null;
+    }
+  });
+})();
+</script>
+</body>
+</html>
