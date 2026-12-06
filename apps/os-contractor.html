@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>협력업체 작업 원스톱 — 도급 작업 하나로 정보 제공·혼재 조정·출입 교육·TBM 한 묶음 | SafePlum</title>
+<meta name="description" content="협력업체 작업 원스톱: 협력업체 작업 하나를 적으면 작업 개요·연락 체계, 안전·보건 정보 제공서, 혼재작업 확인·조정 기록, 출입 안전교육 기록, 작업 전 합동 TBM, 도급인 이행 점검표가 한 묶음으로 만들어집니다. 무료, 회원가입 없음.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../../assets/oskit.css">
+</head>
+<body class="v-form">
+<header class="os-top no-print">
+  <a href="../../">← SafePlum</a>
+  <div class="os-ttl"><h1>협력업체 작업 원스톱</h1><p>협력업체 작업 하나를 적으면 도급 안전서류가 한 묶음으로</p></div>
+  <p class="tb-status" id="status" role="status" aria-live="polite"></p>
+  <div class="os-acts">
+    <button type="button" class="btn" id="bEx" title="지어낸 협력업체 작업 예시로 서류 묶음 전체를 채웁니다">예시 채우기</button>
+    <button type="button" class="btn" id="bList">저장 목록</button>
+    <button type="button" class="btn" id="bNew">새로 작성</button>
+    <button type="button" class="btn btn-green" id="bPrint">인쇄 · PDF</button>
+  </div>
+</header>
+<nav class="os-steps no-print" id="steps" aria-label="작업 요약과 서류 묶음"></nav>
+<div class="mtabs no-print" role="tablist"><button type="button" role="tab" data-v="form" aria-selected="true">입력</button><button type="button" role="tab" data-v="prev" aria-selected="false">문서 보기</button></div>
+<main class="shell">
+  <section class="fpane no-print" id="fp" aria-label="입력"><div id="fpi"></div></section>
+  <section class="ppane" id="pp" aria-label="문서 미리보기"><div id="docs"></div></section>
+</main>
+<p class="os-note no-print">SafePlum 실무용 보조양식 — 도급인의 산업재해 예방조치(산안법 제63조~제65조, 시행령 제52조·제53조의2·제54조, 시행규칙 제79조~제83조)를 작업 단위로 챙기는 양식입니다. 근거 확인일 2026-12-04(국가법령정보센터 현행 본문). 이 안내는 인쇄되지 않습니다.</p>
+
+<script src="../../assets/docs.js"></script>
+<script src="../../assets/oskit.js"></script>
+<script>
+/* 협력업체 작업 원스톱(2026-12-04). 화면 엔진은 assets/oskit.js.
+   근거(data/lawtext 원문 대조): 산안법 제58조·제61조~제65조, 시행령 제52조·제53조의2·제54조, 시행규칙 제79조~제83조, 별표 5 제1호라목(특별교육 대상 작업),
+   중대재해처벌법 제5조·시행령 제4조제9호, 위험성평가 지침(고시 제2026-73호) 제5조. */
+(function () {
+  "use strict";
+  var EDU = /*@EDU_CONTENTS@*/null;
+  var SPN = {}; ((EDU && EDU.special) || []).forEach(function (x) { SPN[x.no] = x.name; });
+  // 혼재작업 위험(시행령 제53조의2 각 호)
+  var MIX = [["화재·폭발", "화재·폭발"], ["끼임", "동력 기계·설비 끼임"], ["충돌", "차량·건설기계·양중기 충돌"], ["추락", "근로자 추락"], ["낙하", "물체 낙하·날아옴"], ["넘어짐", "기계·기구 넘어짐·무너짐"], ["붕괴", "토사·구축물 붕괴"], ["질식", "산소결핍·유해가스 질식·중독"]];
+  // 작업 특성: 작업장 위험요인 문장, 필요한 허가·확인, 특별교육 후보(별표 5 제1호라목 번호), 혼재 위험, 정보 제공(법 제65조) 대상 여부
+  var FEAT = [
+    { k: "hot", n: "화기작업", d: "용접·용단·그라인더", perm: "화기작업 허가(화재감시자 배치 대상 확인)", sp: [38, 2, 3], mix: "화재·폭발",
+      r: [["화재", "용접·용단 불티가 주변 가연물에 튀어 화재", "작업 전 가연물 제거·방화포, 소화기 비치, 화재감시자 배치(대상 작업), 작업 후 잔불 확인"]] },
+    { k: "conf", n: "밀폐공간", d: "탱크·맨홀·집수조·피트(질식 위험)", perm: "밀폐공간 작업 허가(산소·유해가스 측정·감시인)", sp: [34], mix: "질식", l65: "질식 위험 장소 작업(시행령 제54조제1호)",
+      r: [["질식", "산소결핍·유해가스로 질식", "들어가기 전과 작업 중 산소·유해가스 농도 측정·기록, 환기, 감시인 배치, 송기마스크 착용, 구조 장비 비치"]] },
+    { k: "chem", n: "화학설비 개조·분해", d: "배관·탱크·반응기 개조·분해·해체·철거", perm: "설비 개방 전 내용물 제거·밸브 차단·잠금 확인", sp: [6, 7, 35], mix: "화재·폭발", l65: "화학설비 개조·분해·해체·철거(법 제65조제1항제1호)",
+      r: [["화학물질", "설비를 열 때 남아 있던 위험물질·유해물질이 새어 나와 노출되거나 불이 남", "내용물 배출·세척·퍼지, 밸브 차단·잠금·표지, 가스농도 측정, 보안경·화학물질용 장갑·방독마스크"]] },
+    { k: "inside", n: "화학설비 내부", d: "탱크·반응기·저장조 내부 작업", perm: "설비 내부 진입 허가(가스농도·감시인)", sp: [7, 34], mix: "질식", l65: "화학설비 내부 작업(법 제65조제1항제2호)",
+      r: [["질식", "설비 안에 남은 가스·증기로 질식·중독", "진입 전 퍼지·환기·가스농도 측정, 연결 배관 차단, 감시인 배치"]] },
+    { k: "dig", n: "굴착·붕괴 우려", d: "굴착·흙막이·무너질 우려가 있는 구조물 아래", perm: "굴착작업 계획서·흙막이 상태 확인", sp: [19, 20], mix: "붕괴", l65: "붕괴 위험 장소 작업(시행령 제54조제2호)",
+      r: [["무너짐", "굴착면·구조물이 무너져 작업자가 깔림", "굴착면 기울기·흙막이 확인, 비·용수 시 작업 중지 후 점검, 작업 반경 출입 통제"]] },
+    { k: "hi", n: "고소작업", d: "2m 이상·지붕·비계", perm: "고소작업 안전조치 확인(발판·난간·안전대)", sp: [26], mix: "추락",
+      r: [["추락", "작업발판 끝·개구부·지붕재에서 떨어짐", "작업발판·안전난간, 개구부 덮개, 안전대 부착설비에 안전대 체결, 약한 지붕재 위 발판"]] },
+    { k: "elec", n: "전기작업", d: "정전·활선·분전반", perm: "정전작업 확인(전원 차단·잠금·표지·검전)", sp: [17], mix: "",
+      r: [["감전", "충전부에 닿거나 다른 사람이 전원을 넣어 감전", "전원 차단·잠금장치·꼬리표, 검전기로 무전압 확인, 절연장갑"]] },
+    { k: "lift", n: "양중·중량물", d: "크레인·호이스트·인양", perm: "양중 작업 확인(신호수·줄걸이 점검)", sp: [14], mix: "낙하",
+      r: [["낙하", "인양물이 떨어져 아래 작업자가 맞음", "줄걸이 용구 점검·정격하중 확인, 신호수 지정, 인양물 아래 출입 금지"]] },
+    { k: "veh", n: "차량·장비 반입", d: "지게차·화물차·굴착기", perm: "장비 반입 확인(작업계획서·유도자)", sp: [13], mix: "충돌",
+      r: [["충돌", "반입 차량·장비와 작업자가 부딪힘", "운행 경로·보행 통로 분리, 유도자 배치, 제한속도, 후방 경보 확인"]] },
+    { k: "maint", n: "설비 정비·청소", d: "우리 설비 정비·청소·수리", perm: "운전 정지·전원 잠금(LOTO) 확인", sp: [], mix: "끼임",
+      r: [["끼임", "다른 사람이 설비를 가동해 정비 중인 작업자가 끼임", "운전 정지·전원 잠금·꼬리표, 기동 장치에 '정비 중' 표지, 재가동 전 인원 확인"]] },
+    { k: "demo", n: "해체·철거", d: "구조물·건물·설비 해체", perm: "해체 작업계획서·석면조사 결과 확인", sp: [29, 37], mix: "붕괴",
+      r: [["무너짐", "해체 중 남은 부분이 무너지거나 해체물이 떨어짐", "해체 순서·방법 계획, 작업구역 출입 통제, 낙하물 방지"]] }
+  ];
+  var FB = {}; FEAT.forEach(function (f) { FB[f.k] = f; });
+  // 안전 원스톱 작업 특성 이름 → 여기 특성
+  var FROM_OS = { "화기작업": "hot", "밀폐공간": "conf", "고소작업": "hi", "지붕 작업": "hi", "비계·거푸집": "hi", "전기작업": "elec", "중량물·양중": "lift", "지게차·차량": "veh", "정비·청소": "maint", "기계 운전": "maint", "굴착·토목": "dig", "해체·철거": "demo", "가스·인화성": "hot" };
+  // 도급인 이행 점검(법정 의무 · 근거)
+  var DUTY = [
+    ["fit", "산업재해 예방 조치 능력을 갖춘 수급인 선정(평가 기준·절차에 따라)", "산안법 제61조 · 중처법 시행령 제4조제9호가목"],
+    ["ban", "도급 금지 작업(도금, 수은·납·카드뮴 제련·주입·가공·가열, 허가대상물질 제조·사용)이 아닌지 확인", "산안법 제58조"],
+    ["chief", "안전보건총괄책임자 지정(관계수급인 근로자 포함 상시 100명 이상 — 선박·1차 금속·토사석 광업 50명 이상, 건설업 총공사금액 20억원 이상)", "산안법 제62조 · 시행령 제52조"],
+    ["council", "도급인·수급인 전원으로 협의체 구성, 매월 1회 이상 회의·기록 보존", "산안법 제64조제1항제1호 · 시행규칙 제79조"],
+    ["patrol", "작업장 순회점검(건설업·제조업 등 2일에 1회 이상, 그 밖의 사업 1주일에 1회 이상)", "산안법 제64조제1항제2호 · 시행규칙 제80조"],
+    ["edu", "수급인 근로자 안전보건교육 장소·자료 제공 지원, 특별교육 실시 확인", "산안법 제64조제1항제3호·제4호"],
+    ["drill", "발파, 화재·폭발, 토사·구축물 붕괴·지진 등에 대비한 경보체계 운영·대피 훈련", "산안법 제64조제1항제5호"],
+    ["welfare", "휴게·세면·목욕·세탁·탈의·수면 시설 장소 제공 또는 이용 협조", "산안법 제64조제1항제6호 · 시행규칙 제81조"],
+    ["mix", "같은 장소 작업의 시기·내용·안전보건조치 확인, 혼재 위험이 있으면 작업 시기·내용 조정", "산안법 제64조제1항제7호·제8호 · 시행령 제53조의2"],
+    ["joint", "도급인·수급인·근로자 합동 안전보건점검(건설업·선박 건조업 2개월에 1회 이상, 그 밖의 사업 분기 1회 이상)", "산안법 제64조제2항 · 시행규칙 제82조"],
+    ["info", "해당 작업이면 작업 시작 전 안전·보건 정보를 문서로 제공하고 조치 여부 확인", "산안법 제65조 · 시행규칙 제83조"],
+    ["fac", "도급인 사업장의 안전·보건 시설 설치 등 안전조치·보건조치", "산안법 제63조"],
+    ["sapa", "수급인 안전·보건 관리비용 기준(건설·조선은 공사·건조 기간 기준) 마련, 반기 1회 이상 점검", "중처법 시행령 제4조제9호나목·다목"]
+  ];
+  var DV = ["예", "아니오", "해당 없음"];
+
+  function pRow() { return { n: "", o: "", sp: "" }; }
+  function blank() {
+    var du = {}; DUTY.forEach(function (d) { du[d[0]] = ""; });
+    return { v: 1, info: { site: "", dept: "", mgr: "", mtel: "", ind: "제조업", n: "", partner: "", pboss: "", ptel: "", work: "", place: "", from: "", to: "", time: "", crew: "", detail: "", emerg: "" },
+      feat: [], risks: [], l65: { matl: "", caution: "", leak: "", given: "", by: "", recv: "" },
+      mix: { on: false, list: [], kinds: [], adj: "", date: "", by: "" },
+      edu: { date: "", time: "", by: "", place: "", ppl: [], extra: "" },
+      tbm: { date: "", time: "", leader: "", ok: [], note: "" }, duty: du, dnote: "" };
+  }
+  function clean(x) {
+    var S = function (v, m) { return typeof v === "string" ? v.slice(0, m || 300) : (typeof v === "number" && isFinite(v) ? String(v) : ""); }, dt = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : ""; };
+    var d = blank(), i = x.info || {};
+    Object.keys(d.info).forEach(function (k) { d.info[k] = S(i[k], k === "detail" || k === "emerg" ? 1500 : 300); });
+    d.info.ind = ["제조업", "선박 건조업", "건설업", "그 밖의 업종"].indexOf(i.ind) >= 0 ? i.ind : "제조업"; d.info.from = dt(i.from); d.info.to = dt(i.to);
+    d.feat = (Array.isArray(x.feat) ? x.feat : []).filter(function (k, n, a) { return FB[k] && a.indexOf(k) === n; });
+    d.risks = (Array.isArray(x.risks) ? x.risks : []).slice(0, 30).map(function (r) { r = r || {}; return { t: S(r.t, 20), h: S(r.h, 400), m: S(r.m, 600) }; });
+    var l = x.l65 || {}; Object.keys(d.l65).forEach(function (k) { d.l65[k] = S(l[k], 1500); }); d.l65.given = dt(l.given);
+    var m = x.mix || {}; d.mix.on = !!m.on; d.mix.adj = S(m.adj, 1500); d.mix.date = dt(m.date); d.mix.by = S(m.by, 60);
+    d.mix.kinds = (Array.isArray(m.kinds) ? m.kinds : []).filter(function (k) { return MIX.some(function (x) { return x[0] === k; }); });
+    d.mix.list = (Array.isArray(m.list) ? m.list : []).slice(0, 12).map(function (r) { r = r || {}; return { who: S(r.who, 60), work: S(r.work, 200), time: S(r.time, 60), place: S(r.place, 100) }; });
+    var e = x.edu || {}; d.edu = { date: dt(e.date), time: S(e.time, 20), by: S(e.by, 60), place: S(e.place, 100), extra: S(e.extra, 1500), ppl: (Array.isArray(e.ppl) ? e.ppl : []).slice(0, 60).map(function (p) { p = p || {}; return { n: S(p.n, 40), o: S(p.o, 60), sp: ["확인", "미확인", "해당 없음"].indexOf(p.sp) >= 0 ? p.sp : "" }; }) };
+    var t = x.tbm || {}; d.tbm = { date: dt(t.date), time: S(t.time, 20), leader: S(t.leader, 60), note: S(t.note, 1500), ok: (Array.isArray(t.ok) ? t.ok : []).slice(0, 30).map(function (v) { return S(v, 120); }) };
+    var du = x.duty || {}; DUTY.forEach(function (q) { d.duty[q[0]] = DV.indexOf(du[q[0]]) >= 0 ? du[q[0]] : ""; }); d.dnote = S(x.dnote, 1500);
+    return d;
+  }
+  function isBlank(s) { var i = s.info; return !i.work.trim() && !i.partner.trim() && !i.place.trim() && !s.risks.length; }
+  function feats(s) { return s.feat.map(function (k) { return FB[k]; }).filter(Boolean); }
+  function is65(s) { return feats(s).filter(function (f) { return f.l65; }); }
+  function perms(s) { return feats(s).map(function (f) { return f.perm; }).filter(Boolean); }
+  function spList(s) { var o = []; feats(s).forEach(function (f) { f.sp.forEach(function (n) { if (o.indexOf(n) < 0) o.push(n); }); }); return o.sort(function (a, b) { return a - b; }); }
+  function mixAuto(s) { var o = []; feats(s).forEach(function (f) { if (f.mix && o.indexOf(f.mix) < 0) o.push(f.mix); }); return o; }
+  function riskRows(s) { return s.risks.filter(function (r) { return r.h.trim(); }); }
+  function patrolCycle(s) { return s.info.ind === "그 밖의 업종" ? "1주일에 1회 이상" : "2일에 1회 이상"; }
+  function jointCycle(s) { return s.info.ind === "건설업" || s.info.ind === "선박 건조업" ? "2개월에 1회 이상" : "분기 1회 이상"; }
+  function ppl(s) { return s.edu.ppl.filter(function (p) { return p.n.trim(); }); }
+
+  // ---------- 입력
+  function leftInfo(K) {
+    var s = K.st, f = K.fld, h = "";
+    h += '<div class="card"><h2>협력업체 작업</h2><div class="grid2">' + f("작업명", "info.work", { req: true, ph: "예: 집수조 준설 및 펌프 교체" }) + f("작업 장소", "info.place", { req: true, ph: "예: 오폐수처리장 2번 집수조" }) +
+      f("작업 시작일", "info.from", { type: "date", req: true }) + f("작업 종료일", "info.to", { type: "date" }) + f("작업 시간", "info.time", { ph: "예: 08:30~17:00" }) + f("투입 인원(명)", "info.crew", { type: "num" }) +
+      f("작업 내용", "info.detail", { area: true, rows: 3, w: "w3", ph: "예: 진공흡입차로 퇴적 슬러지 제거 후 수중펌프 2대 교체(크레인 사용)" }) + "</div>" +
+      '<p class="hint" style="margin:10px 0 6px"><b>작업 특성</b> — 고르면 작업장 위험요인·필요한 허가·특별교육 후보·혼재 위험·정보 제공 대상이 정해집니다.</p>' + K.chips("feat", FEAT.map(function (x) { return [x.k, x.n, x.d]; })) + "</div>";
+    h += '<div class="card"><h2>협력업체(수급인)</h2><div class="grid2">' + f("업체명", "info.partner", { req: true }) + f("현장 책임자", "info.pboss") + f("연락처", "info.ptel", { type: "tel" }) + "</div></div>";
+    h += '<div class="card"><h2>우리 사업장(도급인)</h2><div class="grid2">' + f("사업장명", "info.site") + f("작업 관리 부서", "info.dept") + f("관리 담당자", "info.mgr") + f("연락처", "info.mtel", { type: "tel" }) +
+      f("업종(점검 주기용)", "info.ind", { sel: [["제조업", "제조업·토사석 광업·출판업·원료 재생업"], ["선박 건조업", "선박 및 보트 건조업"], ["건설업", "건설업"], ["그 밖의 업종", "그 밖의 업종"]] }) + f("상시근로자 수(관계수급인 포함)", "info.n", { type: "num" }) +
+      f("비상 연락·대피 방법", "info.emerg", { area: true, rows: 2, w: "w3", ph: "예: 비상 시 사이렌 → 정문 앞 집결, 연락 관리 담당자(010-…) → 119" }) + "</div></div>";
+    return h;
+  }
+  function leftInfoDoc(K) {
+    var s = K.st, f = K.fld, h = "", L = is65(s);
+    h += '<div class="card"><h2>안전·보건 정보 제공</h2>' + (L.length ? K.jd("bad", "작업 시작 전에 문서로 제공해야 하는 작업", "고른 작업 특성(" + K.esc(L.map(function (x) { return x.n; }).join(", ")) + ")은 도급인이 작업 시작 전까지 수급인에게 아래 세 가지를 적은 문서를 제공해야 합니다. 제공한 뒤에는 수급인 근로자가 그에 따른 조치를 받는지 확인합니다.", "산안법 제65조 · 시행규칙 제83조 · 시행령 제54조")
+      : K.jd("info", "법 제65조 정보 제공 대상 작업은 아닙니다", "그래도 작업장 위험을 문서로 알려 두면 출입 교육·TBM의 근거가 됩니다. 이 경우 문서 제목은 '작업장 위험정보 안내서'로 나옵니다.", "법 제65조 대상: 화학설비 개조·분해·해체·철거, 그 설비 내부 작업, 질식·붕괴 위험 작업")) +
+      f("1. 설비에서 다루는 위험물질·관리대상 유해물질 명칭과 유해성·위험성", "l65.matl", { area: true, rows: 3, w: "w3", ph: "예: 황화수소(독성 가스, 고농도 흡입 시 의식 소실), 차아염소산나트륨(피부 부식)" }) +
+      f("2. 유해·위험 작업의 안전·보건상 주의사항", "l65.caution", { area: true, rows: 3, w: "w3", ph: "비워 두면 작업장 위험요인 대책으로 채워 인쇄합니다" }) +
+      f("3. 유해·위험 물질 유출 등 사고 때 필요한 조치", "l65.leak", { area: true, rows: 3, w: "w3", ph: "예: 누출 시 작업 중지·바람 부는 쪽 반대로 대피, 관리 담당자 연락, 세안·샤워 설비 위치(○○)" }) +
+      '<div class="grid3" style="margin-top:8px">' + f("제공일", "l65.given", { type: "date" }) + f("제공자(도급인)", "l65.by") + f("수령자(수급인)", "l65.recv") + "</div></div>";
+    h += '<div class="card"><h2>작업장 위험요인 <span class="sp1"></span><button type="button" class="btn btn-sm" data-act="riskAuto">작업 특성으로 채우기</button><button type="button" class="btn btn-sm" data-add="risks">＋ 추가</button></h2><p class="hint">우리 사업장(도급인)이 협력업체에 알려 줄 위험과 대책입니다. 출입 교육·TBM 기록에도 그대로 들어갑니다.</p>' +
+      (s.risks.length ? s.risks.map(function (r, n) { return '<div class="rowc"><div class="rh">위험 ' + (n + 1) + '<span class="sp1"></span><button type="button" class="lnk red" data-del="risks" data-i="' + n + '">지우기</button></div>' + f("유해·위험요인", "risks." + n + ".h", { area: true, rows: 2, w: "w3" }) + f("대책", "risks." + n + ".m", { area: true, rows: 2, w: "w3" }) + "</div>"; }).join("") : '<div class="empty">작업 특성을 고르고 \'작업 특성으로 채우기\'를 누르세요.</div>') + "</div>";
+    return h;
+  }
+  function leftMix(K) {
+    var s = K.st, f = K.fld, h = "", auto = mixAuto(s);
+    h += '<div class="card"><h2>혼재작업</h2><p class="hint">같은 장소·시간에 우리 작업이나 다른 업체 작업이 함께 있으면, 도급인이 작업 시기·내용·안전보건조치를 확인하고 아래 위험이 있으면 시기·내용을 조정합니다.</p>' +
+      K.chk("이 작업과 같은 장소·시간에 다른 작업이 있습니다", "mix.on") + "</div>";
+    if (!s.mix.on) return h;
+    h += '<div class="card"><h2>함께 하는 작업 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="mix.list">＋ 추가</button></h2>' +
+      (s.mix.list.length ? s.mix.list.map(function (r, n) { return '<div class="rowc"><div class="rh">작업 ' + (n + 1) + '<span class="sp1"></span><button type="button" class="lnk red" data-del="mix.list" data-i="' + n + '">지우기</button></div><div class="grid2">' + f("작업 주체", "mix.list." + n + ".who", { ph: "예: 우리 설비팀 / ○○전기" }) + f("작업 내용", "mix.list." + n + ".work") + f("시간", "mix.list." + n + ".time") + f("위치", "mix.list." + n + ".place") + "</div></div>"; }).join("") : '<div class="empty">함께 하는 작업을 추가하세요.</div>') + "</div>";
+    h += '<div class="card"><h2>혼재로 생길 수 있는 위험 <small style="font-weight:400;color:#64748B">시행령 제53조의2</small></h2><p class="hint">점선은 작업 특성으로 짐작한 것입니다' + (auto.length ? "(" + K.esc(auto.join(", ")) + ")" : "") + ".</p>" + K.chips("mix.kinds", MIX) +
+      '<div class="grid2" style="margin-top:8px">' + f("조정 내용", "mix.adj", { area: true, rows: 3, w: "w3", ph: "예: 우리 설비팀 용접은 오전에만, 협력업체 준설은 오후로 분리 / 크레인 인양 중 하부 출입 통제는 협력업체 신호수가 맡음" }) + f("협의일", "mix.date", { type: "date" }) + f("협의 참석(도급인·수급인)", "mix.by") + "</div></div>";
+    return h;
+  }
+  function leftEdu(K) {
+    var s = K.st, f = K.fld, h = "", sp = spList(s);
+    h += '<div class="card"><h2>출입 안전교육</h2><p class="hint">도급인이 작업장 위험·비상 대피·허가 절차를 알리는 출입 교육입니다. 수급인의 채용 시 교육·특별교육은 수급인이 하고, 도급인은 장소·자료를 지원하고 특별교육 실시를 확인합니다(법 제64조제1항제3호·제4호).</p><div class="grid2">' +
+      f("교육일", "edu.date", { type: "date" }) + f("시간", "edu.time", { ph: "예: 08:00~08:30" }) + f("장소", "edu.place") + f("실시자", "edu.by") + f("추가로 알릴 것", "edu.extra", { area: true, rows: 2, w: "w3", ph: "예: 정수 시설 구역 흡연 금지, 화장실·휴게실 위치" }) + "</div></div>";
+    if (sp.length) h += '<div class="card"><h2>특별교육 해당 여부 확인</h2><p class="hint">고른 작업 특성으로 보면 아래 특별교육 대상 작업에 해당할 수 있습니다(시행규칙 별표 5 제1호라목). 해당하면 수급인이 교육했는지 이수 기록을 확인하세요.</p><ul class="tl">' +
+      sp.map(function (n) { return '<li style="grid-template-columns:30px 1fr"><b>' + n + "</b><span>" + K.esc(SPN[n] || "") + "</span></li>"; }).join("") + "</ul></div>";
+    h += '<div class="card"><h2>참석자(협력업체 근로자) <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="edu.ppl">＋</button><button type="button" class="btn btn-sm" data-act="paste">명단 붙여넣기</button></h2><p class="hint">\'서명\'은 휴대폰으로 바로 받아 기록에 넣습니다(이 기기에만 저장). 특별교육 칸은 해당 작업자만 고르세요.</p>' +
+      (s.edu.ppl.length ? s.edu.ppl.map(function (p, n) { var has = !!K.sigImg(p.n); return '<div class="wk" style="grid-template-columns:1fr 1fr 86px 58px 24px"><input data-k="edu.ppl.' + n + '.n" value="' + K.esc(p.n) + '" placeholder="성명" maxlength="40"><input data-k="edu.ppl.' + n + '.o" value="' + K.esc(p.o) + '" placeholder="소속" maxlength="60"><select data-k="edu.ppl.' + n + '.sp" aria-label="특별교육 이수 확인">' + K.opts([["", "특별교육"], "확인", "미확인", "해당 없음"], p.sp) + '</select><button type="button" class="sgb' + (has ? " on" : "") + '" data-sign="' + K.esc(p.n) + '">' + (has ? "서명됨" : "서명") + '</button><button type="button" data-del="edu.ppl" data-i="' + n + '" aria-label="지우기">×</button></div>'; }).join("") : '<div class="empty">참석자를 추가하거나 명단을 붙여 넣으세요.</div>') + "</div>";
+    return h;
+  }
+  function leftTbm(K) {
+    var s = K.st, f = K.fld, h = "", P = perms(s).concat(["작업 구역 출입 통제·표지", "보호구 착용 상태", "비상 연락·대피 경로 공유"]);
+    h += '<div class="card"><h2>작업 전 합동 TBM</h2><div class="grid3">' + f("일자", "tbm.date", { type: "date" }) + f("시각", "tbm.time", { type: "time" }) + f("진행", "tbm.leader", { ph: "도급인 관리 담당" }) + "</div></div>";
+    h += '<div class="card"><h2>작업 전 허가·확인 <span class="sp1"></span><span class="hint" style="margin:0">' + P.filter(function (p) { return s.tbm.ok.indexOf(p) >= 0; }).length + "/" + P.length + '</span></h2><p class="hint">확인한 항목을 누르세요. 작업 특성에 따라 필요한 허가가 자동으로 들어갑니다.</p>' + K.chips("tbm.ok", P) + "</div>";
+    h += '<div class="card"><h2>특이사항</h2>' + f("특이사항·근로자 의견", "tbm.note", { area: true, rows: 3, w: "w3" }) + "</div>";
+    return h;
+  }
+  function leftDuty(K) {
+    var s = K.st, h = '<div class="card"><h2>도급인 이행 점검</h2><p class="hint">이 작업 기준으로 도급인 의무를 점검합니다. 순회점검 ' + K.esc(patrolCycle(s)) + ", 합동점검 " + K.esc(jointCycle(s)) + "(업종: " + K.esc(s.info.ind) + ').</p><ul class="tl">';
+    h += DUTY.map(function (d) { var v = s.duty[d[0]]; return '<li style="grid-template-columns:1fr"><span>' + K.esc(d[1]) + "<small>" + K.esc(d[2]) + "</small></span>" + K.radio("duty." + d[0], DV) + "</li>"; }).join("") + "</ul></div>";
+    h += '<div class="card"><h2>메모</h2>' + K.fld("미흡 사항·조치 계획", "dnote", { area: true, rows: 3, w: "w3" }) + "</div>";
+    return h;
+  }
+  function links(K) {
+    var s = K.st, F = s.feat, o = [];
+    o.push({ g: "위험성평가", n: "안전 원스톱 — 이 작업 위험성평가·TBM", why: "도급인과 수급인 모두 위험성평가를 합니다(각각 또는 공동). 작업명·장소·작업장 위험요인을 채워 엽니다.", law: "위험성평가 지침 제5조", fill: true, act: "toOS" });
+    if (F.some(function (k) { return k === "hot" || k === "conf" || k === "inside" || k === "elec"; })) o.push({ g: "허가", n: "안전작업허가서", why: "화기·밀폐공간·정전 작업 허가서를 작성합니다.", href: "../permit/" });
+    if (F.indexOf("conf") >= 0 || F.indexOf("inside") >= 0) o.push({ g: "허가", n: "밀폐공간 가스농도 측정 기록", why: "진입 전·작업 중 산소·유해가스 농도를 기록합니다.", law: "안전보건규칙 제619조의2", href: "../confined/" });
+    var WP = { dig: ["wp-dig", "굴착작업 계획서"], lift: ["wp-heavy", "중량물 취급 작업계획서"], demo: ["wp-demolish", "구축물등 해체작업 계획서"], elec: ["wp-elec", "전기작업 계획서"], chem: ["wp-chem", "화학설비 사용 작업계획서"], veh: ["wp-forklift", "지게차 작업계획서"] };
+    F.forEach(function (k) { if (WP[k]) o.push({ g: "작업계획서", n: WP[k][1], why: "해당 작업이면 작업 전 작업계획서 작성 대상입니다(작업명·장소·일자 채움).", law: "안전보건규칙 제38조", fill: true, form: WP[k][0] }); });
+    o.push({ g: "도급 관리", n: "안전 및 보건에 관한 협의체 회의록", why: "도급인·수급인 전원 협의체를 매월 1회 이상 열고 기록합니다.", law: "시행규칙 제79조", href: "../council/" });
+    o.push({ g: "도급 관리", n: "도급사업 작업장 순회점검표", why: "순회점검 주기: " + patrolCycle(s) + ".", law: "시행규칙 제80조", href: "../patrol/" });
+    o.push({ g: "도급 관리", n: "도급사업 합동 안전·보건점검표", why: "합동점검 주기: " + jointCycle(s) + ".", law: "시행규칙 제82조", href: "../joint/" });
+    o.push({ g: "중대재해처벌법", n: "수급인 안전보건 수준 평가표", why: "도급·용역·위탁 받는 자의 산업재해 예방 조치 능력 평가 기준·절차.", law: "중처법 시행령 제4조제9호", href: "../forms/sapa-contractor/" });
+    o.push({ g: "사고", n: "사고 대응 원스톱", why: "협력업체 작업 중 사고·아차사고가 나면 보고·조사·재발방지 서류를 만듭니다.", fill: true, act: "toAcc" });
+    return o;
+  }
+  function leftLinks(K) {
+    var L = links(K), g = "", h = '<div class="card"><h2>작업 전 점검</h2>' + K.warnList(K.warnings()) + "</div>";
+    h += '<div class="card"><h2>이어 쓰기 <span class="sp1"></span><span class="hint" style="margin:0">' + L.length + '건</span></h2><p class="hint"><span class="lk-tag fill">내용 채움</span> 표시는 이 작업의 작업명·장소·일자·업체를 채운 채로 열립니다.</p>' +
+      L.map(function (r, n) { var hd = r.g !== g ? '<p class="ck-h">' + K.esc(r.g) + "</p>" : ""; g = r.g; return hd + '<div class="lk"><span class="nm">' + K.esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + K.esc(r.why) + (r.law ? "<small>" + K.esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-act="link" data-n="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>"; }).join("") + "</div>";
+    h += '<div class="card"><h2>다른 원스톱</h2><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-accident/">사고 대응 원스톱</a><a class="btn btn-sm" href="../os-newhire/">신규 근로자 배치 원스톱</a></div></div>';
+    return h;
+  }
+
+  // ---------- 문서
+  function siteLine(K) { var i = K.st.info; return [i.site, i.dept].filter(Boolean).map(K.esc).join(" · "); }
+  function period(K) { var i = K.st.info; return [i.from ? K.kdate(i.from) : "", i.to && i.to !== i.from ? K.kdate(i.to) : ""].filter(Boolean).join(" ~ ") + (i.time ? " (" + i.time + ")" : ""); }
+  function riskTable(K) {
+    var R = riskRows(K.st);
+    return '<table class="t sm"><tr><th style="width:5%">No</th><th style="width:42%">유해·위험요인</th><th>대책</th></tr>' + (R.length ? R.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.h) + "</td><td>" + K.esc(r.m) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c muted">정보 제공서 탭에서 위험요인을 넣으세요.</td></tr>') + "</table>";
+  }
+  function docOverview(K) {
+    var s = K.st, i = s.info, F = feats(s), sp = spList(s);
+    var h = K.head("도급 작업 개요 · 연락 체계", siteLine(K), "ov");
+    h += '<table class="t"><tr><th style="width:16%">작업명</th><td colspan="3">' + K.esc(i.work) + "</td></tr><tr><th>작업 장소</th><td colspan=\"3\">" + K.esc(i.place) + "</td></tr>" +
+      '<tr><th>작업 기간</th><td style="width:34%">' + K.esc(period(K)) + '</td><th style="width:16%">투입 인원</th><td>' + K.esc(i.crew ? i.crew + "명" : "") + "</td></tr>" +
+      '<tr><th>작업 내용</th><td colspan="3">' + K.ed("info.detail", null, "작업 내용") + "</td></tr></table>";
+    h += '<h3>연락 체계</h3><table class="t"><tr><th style="width:16%">구분</th><th>소속</th><th style="width:20%">담당</th><th style="width:22%">연락처</th></tr>' +
+      '<tr><th>도급인</th><td>' + K.esc([i.site, i.dept].filter(Boolean).join(" ")) + '</td><td class="c">' + K.esc(i.mgr) + '</td><td class="c">' + K.esc(i.mtel) + "</td></tr>" +
+      '<tr><th>수급인</th><td>' + K.esc(i.partner) + '</td><td class="c">' + K.esc(i.pboss) + '</td><td class="c">' + K.esc(i.ptel) + "</td></tr></table>";
+    h += '<h3>작업 특성과 필요한 확인</h3><table class="t sm"><tr><th style="width:20%">작업 특성</th><th>필요한 허가·확인</th><th style="width:30%">특별교육 해당 여부 확인</th></tr>' +
+      (F.length ? F.map(function (f) { return "<tr><td>" + K.esc(f.n) + "</td><td>" + K.esc(f.perm) + "</td><td>" + K.esc(f.sp.map(function (n) { return "제" + n + "호"; }).join(", ") || "-") + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c muted">작업 특성을 고르세요.</td></tr>') + "</table>";
+    if (sp.length) h += '<p class="note">특별교육 번호는 시행규칙 별표 5 제1호라목의 작업 번호입니다: ' + sp.map(function (n) { return n + ". " + K.esc((SPN[n] || "").replace(/\(.*$/, "")); }).join(" / ") + "</p>";
+    h += "<h3>비상 연락·대피</h3>" + K.ed("info.emerg", null, "비상 시 연락 순서·집결지·대피 경로", "box");
+    h += '<table class="t" style="margin-top:8px"><tr><th style="width:16%">도급인 확인</th><td style="width:34%;height:12mm"></td><th style="width:16%">수급인 확인</th><td></td></tr></table>';
+    return K.sheet(h);
+  }
+  function docInfo(K) {
+    var s = K.st, i = s.info, l = s.l65, L = is65(s), R = riskRows(s);
+    var caution = l.caution.trim() || R.map(function (r) { return "· " + r.m; }).join("\n");
+    var h = K.head(L.length ? "안전·보건 정보 제공서" : "작업장 위험정보 안내서", siteLine(K) + (i.partner ? " → " + K.esc(i.partner) : ""), "info");
+    h += '<table class="t"><tr><th style="width:16%">작업명</th><td>' + K.esc(i.work) + '</td><th style="width:16%">작업 장소</th><td>' + K.esc(i.place) + "</td></tr><tr><th>작업 기간</th><td>" + K.esc(period(K)) + "</td><th>해당 작업</th><td>" + (L.length ? K.esc(L.map(function (x) { return x.l65; }).join(", ")) : "법 제65조 대상 아님(참고 제공)") + "</td></tr></table>";
+    h += "<h3>1. 위험물질·관리대상 유해물질 명칭과 유해성·위험성</h3>" + K.ed("l65.matl", null, "해당 물질이 없으면 '해당 없음'", "box");
+    h += "<h3>2. 유해·위험 작업의 안전·보건상 주의사항</h3><div class=\"box\">" + K.nl(caution) + "</div>";
+    h += "<h3>3. 유해·위험 물질 유출 등 사고 때 필요한 조치</h3>" + K.ed("l65.leak", null, "누출·사고 때 조치, 연락처, 세안·샤워 설비 위치", "box");
+    h += "<h3>작업장 위험요인과 대책</h3>" + riskTable(K);
+    h += '<table class="t" style="margin-top:8px"><tr><th style="width:16%">제공일</th><td style="width:34%">' + K.esc(l.given ? K.kdate(l.given) : "") + '</td><th style="width:16%">제공자(도급인)</th><td>' + K.esc(l.by) + '</td></tr><tr><th>수령 확인(수급인)</th><td colspan="3" style="height:12mm">' + K.esc(l.recv) + (l.recv ? " " + K.sigImg(l.recv) : "") + "</td></tr></table>";
+    if (L.length) h += '<p class="note">산안법 제65조·시행규칙 제83조: 해당 도급작업이 시작되기 전까지 문서(전자문서 포함)로 제공하고, 수급인이 하도급하면 사본을 하수급인에게 제공합니다. 제공한 자는 수급인 근로자가 이 정보에 따른 조치를 받는지 확인합니다.</p>';
+    return K.sheet(h);
+  }
+  function docMix(K) {
+    var s = K.st, m = s.mix, i = s.info;
+    var h = K.head("혼재작업 확인 · 조정 기록", siteLine(K), "mix");
+    h += '<table class="t"><tr><th style="width:16%">기준 작업</th><td>' + K.esc(i.partner) + " — " + K.esc(i.work) + '</td><th style="width:16%">장소·기간</th><td>' + K.esc(i.place) + "<br>" + K.esc(period(K)) + "</td></tr></table>";
+    if (!m.on) { h += '<div class="box" style="min-height:20mm">같은 장소·시간에 함께 하는 다른 작업이 없음을 확인했습니다.</div>'; }
+    else {
+      h += '<h3>같은 장소에서 함께 하는 작업</h3><table class="t sm"><tr><th style="width:5%">No</th><th style="width:22%">작업 주체</th><th>작업 내용</th><th style="width:16%">시간</th><th style="width:18%">위치</th></tr>' +
+        (m.list.length ? m.list.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.who) + "</td><td>" + K.esc(r.work) + '</td><td class="c">' + K.esc(r.time) + "</td><td>" + K.esc(r.place) + "</td></tr>"; }).join("") : '<tr><td colspan="5" class="c muted">함께 하는 작업을 넣으세요.</td></tr>') + "</table>";
+      h += '<h3>혼재로 생길 수 있는 위험 <small>시행령 제53조의2</small></h3><div class="chkl">' + MIX.map(function (x) { return "<span>" + (m.kinds.indexOf(x[0]) >= 0 ? "■" : "□") + " " + K.esc(x[1]) + "</span>"; }).join("") + "</div>";
+      h += "<h3>조정 내용(작업 시기·내용·안전보건조치)</h3>" + K.ed("mix.adj", null, "조정한 작업 시간·구역·신호·감시 방법", "box");
+      h += '<table class="t" style="margin-top:6px"><tr><th style="width:16%">협의일</th><td style="width:34%">' + K.esc(m.date ? K.kdate(m.date) : "") + '</td><th style="width:16%">협의 참석</th><td>' + K.esc(m.by) + "</td></tr></table>";
+    }
+    h += '<p class="note">도급인은 같은 장소에서 이루어지는 관계수급인 등의 작업 시기·내용, 안전·보건조치를 확인하고, 혼재로 화재·폭발 등 위험이 생길 우려가 있으면 작업 시기·내용을 조정합니다(산안법 제64조제1항제7호·제8호).</p>';
+    return K.sheet(h);
+  }
+  function eduItems(K) {
+    var s = K.st, o = ["작업장 위험요인과 대책(아래 표)", "비상 연락·대피 방법과 집결지", "출입 통제 구역·통행로", "착용할 보호구"];
+    if (perms(s).length) o.push("작업 전 허가·확인 절차: " + perms(s).join(", "));
+    o.push("작업 중지 기준 — 위험하면 바로 멈추고 알리기", "사고·아차사고 보고 방법");
+    if (s.edu.extra.trim()) o.push(s.edu.extra.trim());
+    return o;
+  }
+  function docEdu(K) {
+    var s = K.st, e = s.edu, P = ppl(s), rows = Math.max(10, P.length + 2), sp = spList(s);
+    var h = K.head("협력업체 근로자 출입 안전교육 기록", siteLine(K), "edu");
+    h += '<table class="t"><tr><th style="width:16%">교육 일시</th><td style="width:34%">' + K.esc((e.date ? K.kdw(e.date) : "") + (e.time ? " " + e.time : "")) + '</td><th style="width:16%">장소</th><td>' + K.esc(e.place) + "</td></tr><tr><th>업체·작업</th><td>" + K.esc(s.info.partner) + " / " + K.esc(s.info.work) + "</td><th>실시자</th><td>" + K.esc(e.by) + "</td></tr></table>";
+    h += '<h3>교육 내용</h3><div class="box">' + eduItems(K).map(function (x, n) { return (n + 1) + ". " + K.esc(x); }).join("<br>") + "</div>";
+    h += "<h3>작업장 위험요인과 대책</h3>" + riskTable(K);
+    h += '<h3>참석자 확인 <small>' + P.length + "명" + (sp.length ? " · 특별교육: 수급인 실시 여부 확인" : "") + '</small></h3><table class="t sm"><tr><th style="width:6%">No</th><th style="width:26%">소속</th><th style="width:20%">성명</th>' + (sp.length ? '<th style="width:16%">특별교육 확인</th>' : "") + "<th>서명</th></tr>";
+    for (var n = 0; n < rows; n++) { var p = P[n] || { n: "", o: "", sp: "" }; h += '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.o) + '</td><td class="c">' + K.esc(p.n) + "</td>" + (sp.length ? '<td class="c">' + K.esc(p.sp) + "</td>" : "") + '<td class="c sig">' + (p.n ? K.sigImg(p.n) : "") + "</td></tr>"; }
+    h += "</table><p class=\"note\">이 교육은 도급인이 작업장 위험을 알리는 교육입니다. 수급인 근로자의 채용 시 교육·특별교육은 수급인이 실시하며, 도급인은 교육 장소·자료 제공을 지원하고 특별교육 실시를 확인합니다(산안법 제64조제1항제3호·제4호).</p>";
+    return K.sheet(h);
+  }
+  function docTbm(K) {
+    var s = K.st, t = s.tbm, P = perms(s).concat(["작업 구역 출입 통제·표지", "보호구 착용 상태", "비상 연락·대피 경로 공유"]), W = ppl(s), rows = Math.max(8, W.length + 1);
+    var h = K.head("작업 전 합동 안전점검 · TBM 기록", siteLine(K), "tbm");
+    h += '<table class="t"><tr><th style="width:16%">일시</th><td style="width:34%">' + K.esc((t.date ? K.kdw(t.date) : "") + (t.time ? " " + t.time : "")) + '</td><th style="width:16%">진행</th><td>' + K.esc(t.leader) + "</td></tr><tr><th>작업</th><td>" + K.esc(s.info.partner) + " — " + K.esc(s.info.work) + "</td><th>장소</th><td>" + K.esc(s.info.place) + "</td></tr></table>";
+    h += '<h3>작업 전 허가·확인</h3><table class="t sm"><tr><th style="width:6%">No</th><th>항목</th><th style="width:14%">확인</th></tr>' + P.map(function (p, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p) + '</td><td class="c">' + (t.ok.indexOf(p) >= 0 ? "확인" : "") + "</td></tr>"; }).join("") + "</table>";
+    h += "<h3>오늘 위험요인과 대책</h3>" + riskTable(K);
+    if (s.mix.on) h += "<h3>혼재작업 조정 사항</h3><div class=\"box\" style=\"min-height:10mm\">" + K.nl(s.mix.adj || "") + "</div>";
+    h += "<h3>특이사항·근로자 의견</h3>" + K.ed("tbm.note", null, "", "box");
+    h += '<h3>참석자</h3><table class="t sm"><tr><th style="width:6%">No</th><th style="width:30%">소속</th><th style="width:24%">성명</th><th>서명</th></tr>';
+    for (var n = 0; n < rows; n++) { var p = W[n] || { n: "", o: "" }; h += '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.o) + '</td><td class="c">' + K.esc(p.n) + '</td><td class="c sig">' + (p.n ? K.sigImg(p.n) : "") + "</td></tr>"; }
+    return K.sheet(h + "</table>");
+  }
+  function docDuty(K) {
+    var s = K.st, c = { "예": 0, "아니오": 0, "해당 없음": 0, "": 0 }; DUTY.forEach(function (d) { c[s.duty[d[0]]]++; });
+    var h = K.head("도급 안전보건 이행 점검표", siteLine(K) + (s.info.partner ? " · " + K.esc(s.info.partner) + " / " + K.esc(s.info.work) : ""), "duty");
+    h += '<table class="t kpi"><tr><td>이행<br><b>' + c["예"] + '</b></td><td>미흡<br><b class="bad">' + c["아니오"] + "</b></td><td>해당 없음<br><b>" + c["해당 없음"] + "</b></td><td>미점검<br><b>" + c[""] + "</b></td></tr></table>";
+    h += '<table class="t sm"><tr><th style="width:5%">No</th><th>점검 항목</th><th style="width:27%">근거</th><th style="width:11%">결과</th></tr>' +
+      DUTY.map(function (d, n) { var v = s.duty[d[0]]; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(d[1]) + "</td><td>" + K.esc(d[2]) + '</td><td class="c' + (v === "아니오" ? " bad flag" : "") + '">' + K.esc(v) + "</td></tr>"; }).join("") + "</table>";
+    h += "<h3>미흡 사항·조치 계획</h3>" + K.ed("dnote", null, "", "box");
+    return K.sheet(h);
+  }
+
+  // ---------- 점검
+  function warnings(K) {
+    var s = K.st, i = s.info, w = [];
+    if (isBlank(s)) return [{ lv: "info", t: "협력업체 작업을 적으면 점검 결과가 나옵니다.", go: 0 }];
+    if (!i.work.trim()) w.push({ lv: "err", t: "작업명이 없습니다.", go: 0 });
+    if (!i.partner.trim()) w.push({ lv: "err", t: "협력업체명이 없습니다.", go: 0 });
+    if (!i.from) w.push({ lv: "err", t: "작업 시작일이 없습니다.", go: 0 });
+    if (i.from && i.to && i.to < i.from) w.push({ lv: "err", t: "작업 종료일이 시작일보다 빠릅니다.", go: 0 });
+    if (!s.feat.length) w.push({ lv: "warn", t: "작업 특성을 하나도 고르지 않았습니다(허가·특별교육·혼재 위험 판단에 씁니다).", go: 0 });
+    var L = is65(s);
+    if (L.length && !s.l65.given) w.push({ lv: "err", t: "법 제65조 정보 제공 대상 작업인데 제공일이 없습니다 — 작업 시작 전까지 문서로 제공합니다.", go: 1 });
+    if (L.length && s.l65.given && i.from && s.l65.given > i.from) w.push({ lv: "err", t: "정보 제공일이 작업 시작일보다 늦습니다.", go: 1 });
+    if (L.length && !s.l65.matl.trim()) w.push({ lv: "warn", t: "정보 제공서 1항(위험물질·유해물질 명칭과 유해성)이 비어 있습니다 — 없으면 '해당 없음'이라고 적으세요.", go: 1 });
+    if (L.length && !s.l65.leak.trim()) w.push({ lv: "warn", t: "정보 제공서 3항(유출 등 사고 때 조치)이 비어 있습니다.", go: 1 });
+    if (!riskRows(s).length) w.push({ lv: "warn", t: "작업장 위험요인이 없습니다.", go: 1 });
+    if (s.mix.on && !s.mix.adj.trim()) w.push({ lv: "warn", t: "혼재작업이 있는데 조정 내용이 없습니다.", go: 2 });
+    if (s.mix.on && !s.mix.list.length) w.push({ lv: "warn", t: "혼재작업이 있다고 했지만 함께 하는 작업을 넣지 않았습니다.", go: 2 });
+    var P = ppl(s);
+    if (!P.length) w.push({ lv: "warn", t: "출입 교육 참석자가 없습니다.", go: 3 });
+    else if (!s.edu.date) w.push({ lv: "warn", t: "출입 교육일이 없습니다.", go: 3 });
+    if (spList(s).length && P.some(function (p) { return p.sp === "미확인"; })) w.push({ lv: "warn", t: "특별교육 이수를 확인하지 못한 작업자가 " + P.filter(function (p) { return p.sp === "미확인"; }).length + "명 있습니다 — 해당 작업이면 교육 후 투입합니다.", go: 3 });
+    var PM = perms(s), nok = PM.filter(function (p) { return s.tbm.ok.indexOf(p) < 0; });
+    if (nok.length) w.push({ lv: "warn", t: "작업 전 허가·확인이 끝나지 않았습니다: " + nok.join(", ") + ".", go: 4 });
+    var no = DUTY.filter(function (d) { return s.duty[d[0]] === "아니오"; });
+    if (no.length) w.push({ lv: "warn", t: "도급인 이행 미흡 " + no.length + "건: " + no.map(function (d) { return d[1].split("(")[0]; }).join(" / ").slice(0, 160) + ".", go: 5 });
+    var un = DUTY.filter(function (d) { return !s.duty[d[0]]; }).length;
+    if (un) w.push({ lv: "info", t: "도급인 이행 점검 미점검 " + un + "건.", go: 5 });
+    return w;
+  }
+
+  // ---------- 예시(지어낸 업체·사람)
+  function examples(K) {
+    var d0 = K.addDays(K.today(), 2), d1 = K.addDays(K.today(), 5), g0 = K.today();
+    function R(keys) { var o = []; keys.forEach(function (k) { FB[k].r.forEach(function (r) { o.push({ t: r[0], h: r[1], m: r[2] }); }); }); return o; }
+    var du1 = { fit: "예", ban: "해당 없음", chief: "해당 없음", council: "예", patrol: "예", edu: "예", drill: "아니오", welfare: "예", mix: "예", joint: "예", info: "예", fac: "예", sapa: "" };
+    return [
+      { info: { site: "누리식품 진천공장", dept: "환경설비팀", mgr: "환경설비팀 오세훈", mtel: "010-0000-1111", ind: "제조업", n: "180", partner: "청솔환경개발", pboss: "현장소장 김도현", ptel: "010-0000-2222", work: "2번 집수조 준설 및 수중펌프 교체", place: "오폐수처리장 2번 집수조", from: d0, to: d1, time: "08:30~17:00", crew: "5", detail: "진공흡입차로 집수조 바닥 슬러지를 제거한 뒤 수중펌프 2대를 이동식 크레인으로 교체", emerg: "비상 시 사이렌 → 처리장 정문 집결, 관리 담당 오세훈(010-0000-1111) 연락 후 119" },
+        feat: ["conf", "lift", "veh"], risks: R(["conf", "lift", "veh"]), l65: { matl: "황화수소(독성 가스 — 고농도 흡입 시 의식 소실), 암모니아(자극성)", caution: "", leak: "가스 경보 시 즉시 작업 중지·지상으로 대피, 감시인은 들어가지 말고 관리 담당·119 연락. 송기마스크·삼각대 구조 장비는 집수조 옆 보관함", given: g0, by: "환경설비팀 오세훈", recv: "김도현" },
+        mix: { on: true, list: [{ who: "우리 환경설비팀", work: "1번 집수조 송풍기 점검", time: "오전", place: "1번 집수조(인접)" }], kinds: ["충돌", "낙하", "질식"], adj: "크레인 인양 중 1번 집수조 쪽 통행 금지(협력업체 신호수 통제), 송풍기 점검은 인양 시간 피해 10시 이전 완료", date: g0, by: "오세훈, 김도현" },
+        edu: { date: d0, time: "08:00~08:30", by: "환경설비팀 오세훈", place: "처리장 회의실", extra: "처리장 내 흡연 금지, 화장실·휴게실은 관리동 1층", ppl: [{ n: "김도현", o: "청솔환경개발", sp: "확인" }, { n: "박태양", o: "청솔환경개발", sp: "확인" }, { n: "이준기", o: "청솔환경개발", sp: "확인" }, { n: "정우람", o: "청솔환경개발(크레인)", sp: "확인" }, { n: "한성민", o: "청솔환경개발(흡입차)", sp: "해당 없음" }] },
+        tbm: { date: d0, time: "08:30", leader: "오세훈", ok: [], note: "" }, duty: du1, dnote: "경보·대피 훈련은 이번 달 안에 협력업체와 합동으로 실시 예정" },
+      { info: { site: "한빛정밀 1공장", dept: "공무팀", mgr: "공무팀 유지훈", mtel: "010-0000-3333", ind: "제조업", n: "95", partner: "대성지붕", pboss: "대표 장민호", ptel: "010-0000-4444", work: "창고동 지붕 슬레이트 보수·채광창 교체", place: "자재창고동 지붕", from: d0, to: K.addDays(d0, 3), time: "08:00~17:00", crew: "4", detail: "노후 슬레이트 일부 교체, 채광창 6장 교체, 물받이 용접 보수", emerg: "비상 시 공무팀 유지훈 연락, 창고동 앞 주차장 집결" },
+        feat: ["hi", "hot"], risks: R(["hi", "hot"]).concat([{ t: "추락", h: "채광창·슬레이트를 밟아 지붕재가 깨지면서 떨어짐", m: "채광창 덮개, 폭 30cm 이상 발판, 추락방호망 설치" }]), l65: { matl: "", caution: "", leak: "", given: "", by: "", recv: "" },
+        mix: { on: false, list: [], kinds: [], adj: "", date: "", by: "" }, edu: { date: d0, time: "07:40~08:00", by: "공무팀 유지훈", place: "창고동 앞", extra: "창고 내부 지게차 운행 중 — 출입 시 유도자와 함께", ppl: [{ n: "장민호", o: "대성지붕", sp: "" }, { n: "문재석", o: "대성지붕", sp: "확인" }, { n: "윤기철", o: "대성지붕", sp: "미확인" }] },
+        tbm: { date: d0, time: "08:00", leader: "유지훈", ok: ["고소작업 안전조치 확인(발판·난간·안전대)"], note: "" }, duty: { fit: "예", ban: "해당 없음", chief: "해당 없음", council: "예", patrol: "예", edu: "예", drill: "", welfare: "예", mix: "해당 없음", joint: "", info: "해당 없음", fac: "예", sapa: "" }, dnote: "" }
+    ];
+  }
+
+  OSKit.start({
+    id: "os-contractor", key: "safetake.os-contractor.v1", list: "safetake.os-contractor.list.v1",
+    clean: clean, isBlank: isBlank, warnings: warnings, examples: examples,
+    keep: function (s) { return { site: s.info.site, dept: s.info.dept, mgr: s.info.mgr, mtel: s.info.mtel, ind: s.info.ind, n: s.info.n }; },
+    restore: function (s, k, soft) { ["site", "dept", "mgr", "mtel", "ind", "n"].forEach(function (x) { if (!soft || !s.info[x]) s.info[x] = k[x] || s.info[x]; }); },
+    card: function (K, s) {
+      var i = s.info;
+      return { label: "협력업체 작업", name: [i.partner, i.work].filter(Boolean).join(" — "), empty: "협력업체 작업을 적으면 도급 안전서류가 만들어집니다",
+        meta: [i.place, i.from ? K.kdate(i.from) + (i.to && i.to !== i.from ? " ~ " + K.kdate(i.to) : "") : ""].filter(Boolean).join(" · "),
+        kpis: [["인원", (i.crew || "-") + "명"], ["정보 제공", is65(s).length ? (s.l65.given ? "완료" : "필요") : "대상 아님", is65(s).length && !s.l65.given], ["혼재", s.mix.on ? "있음" : "없음", s.mix.on && !s.mix.adj.trim()]] };
+    },
+    rows: { risks: { max: 30, make: function () { return { t: "", h: "", m: "" }; } }, "mix.list": { max: 12, make: function () { return { who: "", work: "", time: "", place: "" }; } }, "edu.ppl": { max: 60, make: function (K) { return { n: "", o: K.st.info.partner, sp: "" }; } } },
+    tabs: [
+      { t: "작업 개요", left: leftInfo, doc: docOverview, st: function (K) { var i = K.st.info; return i.work && i.partner && i.from ? [K.st.feat.length + "개 특성", "ok"] : ["필수 칸 확인", "warn"]; } },
+      { t: "정보 제공서", left: leftInfoDoc, doc: docInfo, st: function (K) { var L = is65(K.st); return L.length ? (K.st.l65.given ? ["제공 " + K.kdate(K.st.l65.given).slice(6), "ok"] : ["제공 필요", "warn"]) : ["위험 " + riskRows(K.st).length + "건", riskRows(K.st).length ? "ok" : ""]; } },
+      { t: "혼재작업 조정", left: leftMix, doc: docMix, st: function (K) { var m = K.st.mix; return m.on ? (m.adj.trim() ? ["조정함", "ok"] : ["조정 필요", "warn"]) : ["혼재 없음", "ok"]; } },
+      { t: "출입 교육", left: leftEdu, doc: docEdu, st: function (K) { var n = ppl(K.st).length; return [n + "명", n && K.st.edu.date ? "ok" : "warn"]; } },
+      { t: "작업 전 TBM", left: leftTbm, doc: docTbm, st: function (K) { var P = perms(K.st), d = P.filter(function (p) { return K.st.tbm.ok.indexOf(p) >= 0; }).length; return ["허가 " + d + "/" + P.length, d < P.length ? "warn" : "ok"]; } },
+      { t: "도급인 이행", left: leftDuty, doc: docDuty, st: function (K) { var no = DUTY.filter(function (d) { return K.st.duty[d[0]] === "아니오"; }).length, un = DUTY.filter(function (d) { return !K.st.duty[d[0]]; }).length; return [no ? "미흡 " + no : un ? "미점검 " + un : "점검 완료", no ? "warn" : un ? "" : "ok"]; } },
+      { t: "이어 쓰기", left: leftLinks, st: function (K) { var w = K.warnings().filter(function (x) { return x.lv === "err" || x.lv === "warn"; }).length; return [w ? "확인 " + w + "건" : "점검 완료", w ? "warn" : "ok"]; } }
+    ],
+    acts: {
+      riskAuto: function (K) { var s = K.st, n = 0; if (!s.feat.length) { K.toast("작업 특성을 먼저 고르세요(작업 개요 탭)."); return; }
+        feats(s).forEach(function (f) { f.r.forEach(function (r) { if (!s.risks.some(function (x) { return x.h === r[1]; }) && s.risks.length < 30) { s.risks.push({ t: r[0], h: r[1], m: r[2] }); n++; } }); });
+        s.ex = false; K.touch({ left: true }); K.toast(n ? n + "건을 넣었습니다 — 우리 사업장에 맞게 고치세요." : "이미 들어 있습니다."); },
+      paste: function (K) {
+        var t = window.prompt("이름을 쉼표·줄바꿈으로 구분해 붙여 넣으세요(예: 홍길동, 김철수).", ""); if (!t) return;
+        var P = K.st.edu.ppl, n = 0;
+        t.split(/[\n,;]+/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { if (P.length >= 60) return; var nm = x.split(/\s+/)[0].slice(0, 40); if (!P.some(function (p) { return p.n === nm; })) { P.push({ n: nm, o: K.st.info.partner, sp: "" }); n++; } });
+        K.touch({ left: true }); K.toast(n + "명을 넣었습니다.");
+      },
+      link: function (K, b) {
+        var r = links(K)[+b.dataset.n], s = K.st, i = s.info; if (!r) return;
+        var base = { from: "협력업체 작업 원스톱", work: i.work, place: i.place, date: i.from || K.today(), time: i.time, leader: i.pboss, crew: i.crew ? i.crew + "명" : "", site: [i.site, i.dept].filter(Boolean).join(" ") };
+        if (r.href) { K.sendTo(r.href); return; }
+        if (r.form) { K.sendTo("../forms/" + r.form + "/", "form:" + r.form, base); return; }
+        if (r.act === "toOS") { base.kind = "수시"; base.rows = riskRows(s).map(function (x) { return { type: x.t, hazard: x.h + (i.partner ? " (협력업체 " + i.partner + " 작업)" : ""), measure: x.m, why: "협력업체 작업 원스톱 — 작업장 위험요인", level: "중" }; }); K.sendTo("../onestop/", "onestop", base); return; }
+        if (r.act === "toAcc") { K.sendTo("../os-accident/", "os-accident", base); return; }
+      }
+    },
+    onInput: function (K, path) {
+      var s = K.st;
+      if (path === "feat") { mixAuto(s).forEach(function (k) { if (s.mix.on && s.mix.kinds.indexOf(k) < 0) s.mix.kinds.push(k); }); }
+      if (path === "mix.on" && s.mix.on) { mixAuto(s).forEach(function (k) { if (s.mix.kinds.indexOf(k) < 0) s.mix.kinds.push(k); }); if (!s.mix.list.length) s.mix.list.push({ who: "", work: "", time: "", place: "" }); }
+      if (path === "info.from") { if (!s.edu.date) s.edu.date = s.info.from; if (!s.tbm.date) s.tbm.date = s.info.from; }
+    },
+    handIn: function (K, d, st) {
+      var names = [], sv = function (v, n) { return typeof v === "string" ? v.slice(0, n || 300) : ""; };
+      if (sv(d.work)) { st.info.work = sv(d.work); names.push("작업명"); }
+      if (sv(d.place)) { st.info.place = sv(d.place); names.push("작업 장소"); }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) { st.info.from = d.date; st.edu.date = d.date; st.tbm.date = d.date; names.push("작업일"); }
+      if (sv(d.time)) st.info.time = sv(d.time, 40);
+      if (sv(d.site)) st.info.site = sv(d.site);
+      if (sv(d.partner)) { st.info.partner = sv(d.partner); names.push("협력업체"); }
+      if (Array.isArray(d.feat)) d.feat.forEach(function (n) { var k = FROM_OS[n]; if (k && st.feat.indexOf(k) < 0) st.feat.push(k); });
+      if (st.feat.length) names.push("작업 특성 " + st.feat.length + "개");
+      if (Array.isArray(d.risks)) { st.risks = d.risks.slice(0, 20).map(function (r) { r = r || {}; return { t: sv(r.type, 20), h: sv(r.hazard, 400), m: sv(r.measure, 600) }; }).filter(function (r) { return r.h; }); if (st.risks.length) names.push("위험요인 " + st.risks.length + "건"); }
+      if (Array.isArray(d.workers)) { st.edu.ppl = d.workers.slice(0, 60).map(function (w) { w = w || {}; return { n: sv(w.n, 40), o: sv(w.o, 60), sp: "" }; }).filter(function (p) { return p.n; }); if (st.edu.ppl.length) names.push("작업자 " + st.edu.ppl.length + "명"); }
+      return names.length ? { st: st, names: names } : null;
+    }
+  });
+})();
+</script>
+</body>
+</html>
