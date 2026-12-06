@@ -193,6 +193,42 @@
         if (!done.length) { api.say("오늘 순회점검·위험성평가는 이미 들어가 있습니다"); return; }
         api.commit(done.join(", ") + "을 넣었습니다");
       }
+      // 2026-12-07 같은 날짜 산업안전보건위원회 회의록(committee 작성기)·안전보건협의체 회의록(council 작성기) → '회의·위원회·협의체 참석' 표
+      function snapsOf(key) {
+        var s = lget(P + key, null); if (!s || typeof s !== "object") return [];
+        return [s].concat((Array.isArray(s.history) ? s.history : []).map(function (h) { return h && h.snap; })).filter(function (x) { return x && x.formData && typeof x.formData === "object"; });
+      }
+      function clip(t, n) { t = S(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+      function agendaOf(list, tk) {
+        var a = (Array.isArray(list) ? list : []).filter(function (x) { return x && (S(x.content).trim() || S(x.result).trim()); })
+          .map(function (x) { return clip(x[tk], 30) + " — " + clip(S(x.result).trim() || S(x.content), 60); });
+        return a.length ? a.slice(0, 4).join(" / ") + (a.length > 4 ? " 외 " + (a.length - 4) + "건" : "") : "";
+      }
+      function meetRows(date) {
+        var out = [], seen = {};
+        function add(mid, row) { if (seen[mid]) return; seen[mid] = 1; out.push(row); }
+        snapsOf("committee.v1").forEach(function (sn) {
+          var f = sn.formData; if (dayKey(f.datetime) !== date) return;
+          var body = S(f.bodyName).trim(); if (!/위원회/.test(body)) body = "산업안전보건위원회";
+          add("c" + (S(f.mid) || S(f.datetime)), [body + " " + (f.year ? f.year + "년 " : "") + (f.quarter ? f.quarter + "분기 " : "") + (S(f.type).trim() || "정기") + "회의",
+            S(f.datetime).slice(11, 16), "참석", agendaOf(sn.items, "title") || "회의록 참고(안건 " + ((sn.items || []).length || 0) + "건)"]);
+        });
+        snapsOf("council.v1").forEach(function (sn) {
+          var f = sn.formData; if (dayKey(f.datetime) !== date) return;
+          add("h" + (S(f.mid) || S(f.datetime)), ["안전보건협의체 " + (f.month ? f.month + "월 " : "") + (S(f.type).trim() || "정기") + "회의" + (S(f.siteName).trim() ? " (" + clip(f.siteName, 20) + ")" : ""),
+            S(f.datetime).slice(11, 16), "참석", agendaOf(sn.topics, "label") || "회의록 참고(협의 사항 " + ((sn.topics || []).length || 0) + "건)"]);
+        });
+        return out;
+      }
+      function importMeet() {
+        var st = api.get(), date = docDate(st, "") || ymd(new Date()), mr = meetRows(date);
+        if (!mr.length) { api.say(md(date) + "에 저장된 위원회·협의체 회의록이 없습니다 — 산보위 회의록·협의체 회의록 작성기에서 같은 날짜로 쓰면 가져올 수 있습니다"); return; }
+        var have = rowsOf(st, "meet").map(function (r) { return [r[0], r[1], r[2], r[3]]; }).filter(function (r) { return r.some(function (c) { return S(c).trim(); }); }), seen = {};
+        have.forEach(function (r) { seen[norm(r[0])] = 1; });
+        var fresh = mr.filter(function (r) { return !seen[norm(r[0])]; });
+        if (!fresh.length) { api.say("오늘 회의는 이미 들어가 있습니다"); return; }
+        api.setTable("meet", have.concat(fresh)); api.commit("회의 " + fresh.length + "건을 '회의·위원회·협의체 참석' 표에 넣었습니다");
+      }
       var view = null;   // 달력에 보이는 달(처음에는 문서 날짜의 달)
       function draw() {
         var st = api.get(), d = view || pd(docDate(st, "")) || new Date(), y = d.getFullYear(), m = d.getMonth();
@@ -208,10 +244,12 @@
         }
         var tbmN = role === "safety" ? tbmRows(docDate(st, "") || todayS).length : 0;
         var inspN = role === "safety" ? patrolRows(docDate(st, "") || todayS).length + riskLines(docDate(st, "") || todayS).length : 0;
+        var meetN = meetRows(docDate(st, "") || todayS).length;
         box.innerHTML = '<div class="wl-h"><b>업무일지 이어 쓰기</b><span>매일 같은 내용을 다시 적지 않게 지난 일지와 TBM 일지에서 가져옵니다(이 브라우저에 저장된 것만)</span></div>' +
           '<div class="wl-btns"><button type="button" class="btn btn-sm" data-wl="carry" title="지금 문서(또는 가장 최근 보관 일지)를 보관하고, 내일 계획·미조치 지적을 옮긴 새 일지를 만듭니다">이어서 새 일지 쓰기</button>' +
           (role === "safety" ? '<button type="button" class="btn btn-sm btn-ghost" data-wl="tbm">오늘 TBM 가져오기' + (tbmN ? " <b>" + tbmN + "</b>" : "") + "</button>" +
-            '<button type="button" class="btn btn-sm btn-ghost" data-wl="insp" title="같은 날짜 순회점검일지의 지적사항과 위험성평가 실시 기록을 가져옵니다">오늘 점검·평가 가져오기' + (inspN ? " <b>" + inspN + "</b>" : "") + "</button>" : "") + "</div>" +
+            '<button type="button" class="btn btn-sm btn-ghost" data-wl="insp" title="같은 날짜 순회점검일지의 지적사항과 위험성평가 실시 기록을 가져옵니다">오늘 점검·평가 가져오기' + (inspN ? " <b>" + inspN + "</b>" : "") + "</button>" : "") +
+          '<button type="button" class="btn btn-sm btn-ghost" data-wl="mtg" title="같은 날짜로 저장된 산업안전보건위원회·안전보건협의체 회의록을 회의 참석 표에 넣습니다">오늘 회의록 가져오기' + (meetN ? " <b>" + meetN + "</b>" : "") + "</button></div>" +
           (api.isOn("tmr") ? "" : '<p class="wl-note muted">\'내일 작업 계획\' 칸을 켜 두면 다음 날 이어 쓸 때 금일 작업으로 옮겨집니다. <button type="button" class="linkbtn" data-wl="tmr">내일 작업 계획 칸 켜기</button></p>') +
           (api.isOn("meet") ? "" : '<p class="wl-note muted">위원회·협의체 회의에 참석한 날은 \'회의·위원회·협의체 참석\' 칸에 적어 두면 월간 일지의 실적·법정 주기업무에 모아집니다. <button type="button" class="linkbtn" data-wl="meet">회의 칸 켜기</button></p>') +
           '<div class="wl-cal"><p class="wl-ct"><button type="button" class="linkbtn" data-mv="-1" aria-label="이전 달">◀</button> <b>' + y + "년 " + (m + 1) + '월</b> <button type="button" class="linkbtn" data-mv="1" aria-label="다음 달">▶</button> 작성 ' + n + "일" + (work ? " · 지난 평일 " + work + "일 중" : "") + ' <span class="muted">— 파란 칸을 누르면 그날 일지를 엽니다</span></p><div class="wl-g">' + cells + "</div></div>";
@@ -221,11 +259,12 @@
         var b = ev.target.closest("[data-wl],[data-open],[data-mv]"); if (!b) return;
         if (b.dataset.mv) { var cd = view || pd(docDate(api.get(), "")) || new Date(); view = new Date(cd.getFullYear(), cd.getMonth() + +b.dataset.mv, 1); draw(); return; }
         if (b.dataset.open) { if (api.openHist(+b.dataset.open)) { view = null; draw(); } return; }
-        if (b.dataset.wl === "carry") carry(); else if (b.dataset.wl === "tbm") importTbm(); else if (b.dataset.wl === "insp") { importInsp(); draw(); }
+        if (b.dataset.wl === "carry") carry(); else if (b.dataset.wl === "tbm") importTbm(); else if (b.dataset.wl === "insp") { importInsp(); draw(); } else if (b.dataset.wl === "mtg") { importMeet(); draw(); }
         else if (b.dataset.wl === "tmr") { api.show(["tmr"]); api.say("'내일 작업 계획' 칸을 켰습니다 — 문서 아래쪽에 있습니다"); draw(); }
         else if (b.dataset.wl === "meet") { api.show(["meet"]); api.say("'회의·위원회·협의체 참석' 칸을 켰습니다 — 문서 아래쪽에 있습니다"); draw(); }
       });
       document.addEventListener("click", function (ev) { if (ev.target.closest("#fArchive,#fHist,#fClear")) setTimeout(draw, 50); });
+      document.addEventListener("change", function (ev) { if (ev.target.closest && ev.target.closest('[data-k="f.date"]')) { view = null; setTimeout(draw, 50); } });   // 일자를 바꾸면 가져올 건수·달력 다시
       draw();
       return;
     }
