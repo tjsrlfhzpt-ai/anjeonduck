@@ -166,6 +166,21 @@ end $$;
 drop trigger if exists comments_ai on public.comments;
 create trigger comments_ai after insert on public.comments for each row execute function public.comments_after_insert();
 
+-- 2026-12-06: 같은 회원이 동시에 보낸 글·댓글이 30초·10초 제한을 함께 통과하지 않게, 기존 검사(posts_bi·comments_bi)보다 먼저 회원별 잠금
+create or replace function public.rate_lock() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null then
+    perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || auth.uid()::text, 0));
+  end if;
+  return new;
+end $$;
+revoke all on function public.rate_lock() from public, anon, authenticated;
+drop trigger if exists posts_a_rate_lock on public.posts;
+create trigger posts_a_rate_lock before insert on public.posts for each row execute function public.rate_lock();
+drop trigger if exists comments_a_rate_lock on public.comments;
+create trigger comments_a_rate_lock before insert on public.comments for each row execute function public.rate_lock();
+
 -- ------------------------------------------------------------ 행 수준 보안(RLS)
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
@@ -383,8 +398,17 @@ values ('post-images', 'post-images', true, 1048576, array['image/jpeg'])
 on conflict (id) do update set public = true, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg'];
 
 drop policy if exists "post_images_insert" on storage.objects;
-create policy "post_images_insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text);
+-- 2026-12-06: verify_on_write.sql 을 실행한 DB(is_verified 있음)에서는 다시 실행해도 '인증 회원만' 조건이 빠지지 않게
+do $$ begin
+  if to_regprocedure('public.is_verified(uuid)') is not null then
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
+                  and (public.is_verified(auth.uid()) or public.is_admin()))$p$;
+  else
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+  end if;
+end $$;
 drop policy if exists "post_images_select_own" on storage.objects;
 create policy "post_images_select_own" on storage.objects for select to authenticated
   using (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text);

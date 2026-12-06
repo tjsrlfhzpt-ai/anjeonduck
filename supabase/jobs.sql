@@ -102,8 +102,17 @@ values ('post-images', 'post-images', true, 1048576, array['image/jpeg'])
 on conflict (id) do update set public = true, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg'];
 
 drop policy if exists "post_images_insert" on storage.objects;
-create policy "post_images_insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text);
+-- 2026-12-06: verify_on_write.sql 을 실행한 DB(is_verified 있음)에서는 다시 실행해도 '인증 회원만' 조건이 빠지지 않게
+do $$ begin
+  if to_regprocedure('public.is_verified(uuid)') is not null then
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
+                  and (public.is_verified(auth.uid()) or public.is_admin()))$p$;
+  else
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+  end if;
+end $$;
 drop policy if exists "post_images_select_own" on storage.objects;
 create policy "post_images_select_own" on storage.objects for select to authenticated
   using (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text);

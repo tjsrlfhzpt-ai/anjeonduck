@@ -248,6 +248,20 @@
       im.src = u;
     });
   }
+  // 2026-12-06 탈퇴 직전: 남아 있는 내 글에 붙지 않은 사진(올리다 만 것·지운 글의 사진)은 지운다. 남는 글의 사진은 글과 함께 둔다.
+  // Supabase 는 SQL 로 저장소 파일을 지우지 못하게 막아 두어, 본인 권한으로 화면에서 지운다. 실패해도 탈퇴는 진행한다.
+  function cleanMyPhotos() {
+    if (!ME || !ME.id) return Promise.resolve();
+    var st = sb.storage.from(IMG_BUCKET);
+    return Promise.all([st.list(ME.id, { limit: 1000 }), sb.from("posts").select("meta").eq("author_id", ME.id).is("deleted_at", null).limit(1000)]).then(function (r) {
+      if (r[0].error || r[1].error) return null;
+      var used = {};
+      (r[1].data || []).forEach(function (p) { ((p.meta && p.meta.images) || []).forEach(function (x) { used[x] = 1; }); });
+      var del = (r[0].data || []).filter(function (f) { return f && f.name && f.id; }).map(function (f) { return ME.id + "/" + f.name; }).filter(function (x) { return !used[x]; });
+      return del.length ? st.remove(del) : null;
+    }).catch(function () { return null; });
+  }
+
   function upload(file) {
     return shrink(file).then(function (blob) {
       var path = ME.id + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + ".jpg";
@@ -684,10 +698,10 @@
           (function () { var bi = window.ADoc && ADoc.backupInfo && ADoc.backupInfo(); return bi ? h("p", { class: "hint" }, bi.at ? "마지막 백업: " + ADoc.backupWhen(bi.at) + (bi.changed ? " · 그 뒤 고친 작성기 " + bi.changed + "개" : "") : "이 브라우저에서는 아직 백업한 적이 없습니다.") : null; })(),
           h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", "data-mydata": "" }, "백업 받기 · 불러오기"))),
         h("div", { class: "cm-form cm-danger" }, h("h3", { class: "h-sm" }, "회원 탈퇴"),
-          h("p", { class: "hint" }, "탈퇴하면 계정과 이메일이 바로 삭제되며 되돌릴 수 없습니다. 쓴 글과 댓글은 지워지지 않고 작성자가 '탈퇴한 회원'으로 바뀝니다. 지우고 싶은 글은 탈퇴 전에 직접 삭제하세요."), o3,
+          h("p", { class: "hint" }, "탈퇴하면 계정과 이메일이 바로 삭제되며 되돌릴 수 없습니다. 쓴 글과 댓글은 지워지지 않고 작성자가 '탈퇴한 회원'으로 바뀝니다(글에 붙인 사진도 함께 남고, 글에 붙지 않은 사진은 지웁니다). 지우고 싶은 글은 탈퇴 전에 직접 삭제하세요."), o3,
           h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", onclick: function () {
             if (window.prompt("탈퇴하려면 '탈퇴'라고 입력하세요.") !== "탈퇴") return;
-            sb.rpc("delete_my_account").then(function (r) { if (r.error) return result(o3, msg(r.error)); sb.auth.signOut().then(function () { location.href = url(""); }, function () { location.href = url(""); }); });
+            cleanMyPhotos().then(function () { return sb.rpc("delete_my_account"); }).then(function (r) { if (r.error) return result(o3, msg(r.error)); sb.auth.signOut().then(function () { location.href = url(""); }, function () { location.href = url(""); }); });
           } }, "회원 탈퇴"))),
         h("p", { class: "btns" }, h("a", { class: "btn", href: url("") }, "게시판으로"))));
     }
