@@ -178,6 +178,15 @@
   .wk button.sgb { color: #1D4ED8; font-size: 12.5px; font-weight: 700; border: 1px solid #BFDBFE; border-radius: 7px; background: #EFF6FF; height: 34px; padding: 0 4px; }
   .wk button.sgb.on { color: #065F46; border-color: #A7F3D0; background: #ECFDF5; }
   .phs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0 0; }
+  .fxs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fxs figure { margin: 0; position: relative; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #F8FAFC; }
+  .fxs img { display: block; width: 100%; height: 96px; object-fit: cover; }
+  .fxs figcaption { position: absolute; left: 4px; top: 4px; background: rgba(15,23,42,.75); color: #fff; font-size: 11.5px; border-radius: 5px; padding: 1px 6px; }
+  .fxs button { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 6px; background: rgba(15,23,42,.75); color: #fff; font-size: 12px; padding: 3px 7px; cursor: pointer; }
+  .fxe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 96px; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 8px; justify-content: center; }
+  .fxe span { width: 100%; text-align: center; font-size: 12.5px; color: #64748B; font-weight: 700; }
+  .page .fxt img { display: block; max-width: 100%; max-height: 42mm; margin: 0 auto; object-fit: contain; }
+  .page .fxt tr { page-break-inside: avoid; break-inside: avoid; }
   .phs figure { margin: 0; position: relative; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #F8FAFC; }
   .phs img { display: block; width: 100%; height: 90px; object-fit: cover; }
   .phs button { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 6px; background: rgba(15,23,42,.75); color: #fff; font-size: 12px; padding: 3px 7px; cursor: pointer; }
@@ -1054,21 +1063,37 @@
   function isBlank(s) { return (!s.info.work.trim() && !s.rows.length) || !!s.ex; }
   // ---------- 서명·TBM 활동 사진(2026-12-03) — 이 기기 브라우저의 사진 저장소(IndexedDB, assets/docs.js)에만 둔다. 문서 id별로 묶음
   var IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/;
-  var MEDIA = { id: "", sig: {}, ph: [], ok: !!(window.ADoc && ADoc.listPhotos) };
+  var MEDIA = { id: "", sig: {}, ph: [], fx: {}, ok: !!(window.ADoc && ADoc.listPhotos) };   // fx(2026-12-06): 감소대책 개선 전·후 사진 { 요인 id: { b, a } }
   function mdoc(s, kind) { return "onestop:" + s.id + ":" + kind; }
   function loadMedia(force) {
     if (!MEDIA.ok) return;
     if (!force && MEDIA.id === ST.id) return;
     var id = ST.id; MEDIA.id = id;
-    if (!force) { MEDIA.sig = {}; MEDIA.ph = []; }
-    Promise.all([ADoc.listPhotos(mdoc(ST, "sig")), ADoc.listPhotos(mdoc(ST, "tbm"))]).then(function (r) {
+    if (!force) { MEDIA.sig = {}; MEDIA.ph = []; MEDIA.fx = {}; }
+    Promise.all([ADoc.listPhotos(mdoc(ST, "sig")), ADoc.listPhotos(mdoc(ST, "tbm")), ADoc.listPhotos(mdoc(ST, "fix"))]).then(function (r) {
       if (MEDIA.id !== id) return;
       var sg = {}; r[0].forEach(function (p) { if (p.rel && IMG_RE.test(p.data || "")) sg[p.rel] = p.data; });
-      MEDIA.sig = sg; MEDIA.ph = r[1].filter(function (p) { return IMG_RE.test(p.data || ""); });
-      if (STEP === 1) renderLeft(); renderDocs();
-    }).catch(function () { MEDIA.ok = false; if (STEP === 1) renderLeft(); });
+      var fx = {}; r[2].forEach(function (p) { var m = /^([\w-]+):([ab])$/.exec(p.rel || ""); if (m && IMG_RE.test(p.data || "")) { (fx[m[1]] = fx[m[1]] || {})[m[2]] = p; } });
+      MEDIA.sig = sg; MEDIA.ph = r[1].filter(function (p) { return IMG_RE.test(p.data || ""); }); MEDIA.fx = fx;
+      if (STEP === 0 || STEP === 1) renderLeft(); renderDocs();
+    }).catch(function () { MEDIA.ok = false; if (STEP === 0 || STEP === 1) renderLeft(); });
   }
-  function clearMedia(s) { if (MEDIA.ok && s && s.id && s.id !== ST.id) { ADoc.clearPhotos(mdoc(s, "sig")); ADoc.clearPhotos(mdoc(s, "tbm")); } }
+  function clearMedia(s) { if (MEDIA.ok && s && s.id && s.id !== ST.id) { ADoc.clearPhotos(mdoc(s, "sig")); ADoc.clearPhotos(mdoc(s, "tbm")); ADoc.clearPhotos(mdoc(s, "fix")); } }
+  // 감소대책 개선 전(b)·후(a) 사진 — 요인마다 한 장씩. 새 사진을 넣으면 같은 칸의 이전 사진은 지운다
+  function addFixPhoto(key, files) {
+    var m = /^([\w-]+):([ab])$/.exec(key || ""); files = [].slice.call(files || []);
+    if (!m || !files.length) return;
+    if (!MEDIA.ok) { toast("이 브라우저에서는 사진 저장을 쓸 수 없습니다."); return; }
+    var old = MEDIA.fx[m[1]] && MEDIA.fx[m[1]][m[2]];
+    ST.ex = false;
+    (old ? ADoc.delPhoto(old.id) : Promise.resolve()).then(function () { return ADoc.addFiles(mdoc(ST, "fix"), files.slice(0, 1), key); }).then(function () { loadMedia(true); }).catch(function () { toast("사진을 저장하지 못했습니다(브라우저 저장 공간 확인)."); });
+  }
+  function fixSlot(r, k) {
+    var p = MEDIA.fx[r.id] && MEDIA.fx[r.id][k], lb = k === "b" ? "개선 전" : "개선 후";
+    if (p) return '<figure><img src="' + esc(p.data) + '" alt="' + lb + ' 사진"><figcaption>' + lb + '</figcaption><button type="button" data-phdel="' + esc(p.id) + '">삭제</button></figure>';
+    return '<div class="fxe"><span>' + lb + '</span><label class="btn btn-sm"><input type="file" accept="image/*" hidden data-fxph="' + r.id + ":" + k + '">사진</label><label class="btn btn-sm"><input type="file" accept="image/*" capture="environment" hidden data-fxph="' + r.id + ":" + k + '">찍기</label></div>';
+  }
+  function fixPhotoRows() { return ST.rows.map(function (r, n) { return { r: r, n: n + 1, f: MEDIA.fx[r.id] || {} }; }).filter(function (x) { return x.f.b || x.f.a; }); }
   function signWorker(n) {
     var w = ST.tbm.workers[n]; if (!w) return;
     var nm = w.n.trim(); if (!nm) { toast("성명을 먼저 적으세요."); return; }
@@ -1169,6 +1194,7 @@
       '<div class="grid3" style="margin-top:8px"><label class="fld"><span>담당자</span><input data-r="' + r.id + '" data-f="owner" value="' + esc(r.owner) + '"></label>' +
       '<label class="fld"><span>개선 예정일</span><input type="date" data-r="' + r.id + '" data-f="due" value="' + esc(r.due) + '"></label>' +
       '<label class="fld"><span>완료일</span><input type="date" data-r="' + r.id + '" data-f="done" value="' + esc(r.done) + '"></label></div>' +
+      (MEDIA.ok ? '<div class="fxp"><p class="hint" style="margin:8px 0 4px"><b>개선 전·후 사진</b> 이행 증빙 — 위험성평가표 끝에 함께 인쇄됩니다(이 기기에만 저장)</p><div class="fxs">' + fixSlot(r, "b") + fixSlot(r, "a") + "</div></div>" : "") +
       '<details class="sub"><summary>정석 양식 칸(분류·원인·법적기준·비고)</summary><div class="grid2" style="margin-top:6px">' +
       '<label class="fld"><span>분류</span><input data-r="' + r.id + '" data-f="cat" value="' + esc(r.cat) + '"></label>' +
       '<label class="fld"><span>원인</span><input data-r="' + r.id + '" data-f="cause" value="' + esc(r.cause) + '"></label>' +
@@ -1461,6 +1487,10 @@
     h += '<table class="t sm"><colgroup>' + cols + "</colgroup><thead>" + hd + "</thead><tbody>" + body + "</tbody></table>";
     if (ST.cases.length) h += '<div class="keep"><table class="t sm" style="margin-top:2mm"><colgroup><col style="width:14%"><col style="width:50%"><col style="width:36%"></colgroup><tr><th colspan="3" class="l">참고 사고사례 — 고용노동부 중대재해 사고백서(유사 작업 사망사고)</th></tr><tr><th>연도·업종·유형</th><th>사고 개요</th><th>사고백서 예방대책</th></tr>' +
       ST.cases.map(function (c) { return '<tr><td class="c">' + esc(caseLabel(c)) + '</td><td class="l">' + esc(c.t) + '</td><td class="l">' + esc(c.m.slice(0, 3).join(" / ")) + "</td></tr>"; }).join("") + "</table></div>";
+    var fps = fixPhotoRows();
+    if (fps.length) h += '<table class="t sm fxt" style="margin-top:2mm"><colgroup><col style="width:5%"><col style="width:31%"><col style="width:32%"><col style="width:32%"></colgroup><thead><tr><th colspan="4" class="l">감소대책 이행 사진 — 개선 전 · 개선 후</th></tr><tr><th>No</th><th>유해·위험요인 / 감소대책</th><th>개선 전</th><th>개선 후</th></tr></thead><tbody>' +
+      fps.map(function (x) { var ph = function (p) { return p ? '<img src="' + esc(p.data) + '" alt="">' : '<span class="muted">사진 없음</span>'; };
+        return '<tr><td class="c">' + x.n + '</td><td class="l">' + esc(x.r.hazard) + '<div class="muted">→ ' + esc(x.r.measure) + (x.r.done ? " (완료 " + esc(md(x.r.done)) + ")" : x.r.st ? " (" + esc(x.r.st) + ")" : "") + '</div></td><td class="c">' + ph(x.f.b) + '</td><td class="c">' + ph(x.f.a) + "</td></tr>"; }).join("") + "</tbody></table>";
     h += '<div class="legend">위험성 기준(' + esc(m.name) + "): " + m.cuts.map(function (c, n) { return '<span class="L' + c[3] + '">' + esc(c[1]) + bandTxt(m, n) + "</span>" + esc(c[2]); }).join(" ") + " · 감소대책 우선순위: 제거·대체 → 공학적 → 관리적 → 보호구</div>";
     return '<div class="page land">' + sheet(h) + "</div>";
   }
@@ -1589,7 +1619,8 @@
         var stc = r.st === "완료" ? "완료 " + esc(md(r.done)) : (r.due ? "예정 " + esc(md(r.due)) : "<span class=\"bad\">기한 없음</span>") + (r.st ? "<br>" + esc(r.st) : "") + (overdue(r) ? '<br><span class="bad flag">기한 경과</span>' : "");
         return '<tr><td class="c">' + (n + 1) + '</td><td class="l">' + esc(r.hazard) + "</td>" + lvCell2(score(r)) + '<td class="l">' + esc(r.measure) + (r.mk ? ' <span class="muted">[' + esc(r.mk) + "]</span>" : "") + (r.st !== "완료" && r.tmp ? '<div class="muted">잠정 조치: ' + esc(r.tmp) + "</div>" : "") + "</td>" +
           (score(r, true) ? lvCell2(score(r, true)) : '<td class="c bad">미평가</td>') + '<td class="c">' + esc(r.owner) + '</td><td class="c">' + stc + "</td></tr>";
-      }).join("") : '<tr><td colspan="7" class="c muted">' + (rows.length ? "허용 불가 요인 없음 — 현재 조치 유지" : "평가한 요인 없음") + "</td></tr>") + "</table>" + (allBad.length > top.length ? '<p class="note">외 ' + (allBad.length - top.length) + "건은 첨부 위험성평가표 참고</p>" : "");
+      }).join("") : '<tr><td colspan="7" class="c muted">' + (rows.length ? "허용 불가 요인 없음 — 현재 조치 유지" : "평가한 요인 없음") + "</td></tr>") + "</table>" + (allBad.length > top.length ? '<p class="note">외 ' + (allBad.length - top.length) + "건은 첨부 위험성평가표 참고</p>" : "") +
+      (fixPhotoRows().length ? '<p class="note">감소대책 이행 사진(개선 전·후) ' + fixPhotoRows().length + "건 — 첨부 위험성평가표 끝 참고</p>" : "");
     // 5 공유·점검
     h += "<h3>5. 근로자 공유(TBM) 및 작업 전 점검 결과</h3><table class=\"t\"><colgroup><col style=\"width:15%\"><col style=\"width:35%\"><col style=\"width:15%\"><col style=\"width:35%\"></colgroup>" +
       "<tr><th>TBM</th><td>" + esc(kdate(tbmDate())) + " " + esc(ST.tbm.time) + " · 진행 " + esc(leader()) + "<br>참석 " + workersN() + "명 · 전달 위험요인 " + tbmRows().length + " / " + rows.length + "건</td><th>체크리스트</th><td>" + (ST.check.blank ? "현장 수기 점검(별지)" : cs.n + "항목 — 양호 " + cs.ok + " · 불량 " + cs.bad + (cs.none ? " · 미점검 " + cs.none : "")) + "</td></tr>" +
@@ -1667,6 +1698,7 @@
   function onField(ev) {
     var t = ev.target;
     if (t.dataset.tbmph) { if (ev.type === "change") { addTbmPhotos(t.files); t.value = ""; } return; }
+    if (t.dataset.fxph) { if (ev.type === "change") { addFixPhoto(t.dataset.fxph, t.files); t.value = ""; } return; }
     if (ST.ex && ev.type === "input") ST.ex = false;
     if (t.dataset.k) {
       var k = t.dataset.k, v = t.type === "checkbox" ? t.checked : t.value;
