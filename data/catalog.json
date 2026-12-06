@@ -305,8 +305,8 @@
     {
      "name": "안전관리계획서 (건설기술 진흥법)",
      "basis": "건설기술 진흥법",
-     "status": "planned",
-     "link": "",
+     "status": "ok",
+     "link": "csp/",
      "note": ""
     }
    ]
@@ -616,8 +616,8 @@
     {
      "name": "소방안전관리자 선임기준",
      "basis": "화재예방법 제24조",
-     "status": "planned",
-     "link": "",
+     "status": "ok",
+     "link": "fire-manager/",
      "note": ""
     }
    ]
