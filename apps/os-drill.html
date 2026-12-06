@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>훈련 원스톱 — 비상대응·소방·밀폐공간 구조·누출·지진·응급처치 훈련 서류 한 묶음 | SafePlum</title>
+<meta name="description" content="훈련 원스톱: 훈련 종류와 상황을 고르면 연간 훈련 계획표, 훈련 계획서, 시나리오·역할표, 현장 진행 기록(스톱워치), 평가·개선 계획, 참석자 서명부가 한 묶음으로 만들어집니다. 비상대응·대피, 소방, 밀폐공간 긴급구조, 화학물질 누출, 지진, 응급처치(심폐소생술) 훈련. 무료, 회원가입 없음.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="../../assets/oskit.css">
+<style>
+  .clk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .clk .tm { font: 800 30px/1 ui-monospace, Menlo, Consolas, monospace; color: #1E3A8A; letter-spacing: .5px; min-width: 120px; }
+  .clk .tm.on { color: #B42318; }
+  .stp { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; border: 1px solid #DCE3EC; border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; background: #fff; }
+  .stp.done { background: #F8FAFC; }
+  .stp .sa { font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+  .stp .sa small { display: block; font-weight: 400; color: #64748B; font-size: 11.5px; }
+  .stp .rec { min-width: 92px; min-height: 44px; font-size: 14px; }
+  .stp .res { grid-column: 1 / 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+  .stp .res b.late { color: #B42318; } .stp .res b.ok { color: #166534; }
+  .stp .res input { flex: 1; min-width: 120px; border: 1px solid #CBD5E1; border-radius: 7px; padding: 6px 8px; font-size: 12.5px; }
+  .yr td, .yr th { font-size: 12.5px; }
+</style>
+</head>
+<body class="v-form">
+<header class="os-top no-print">
+  <a href="../../">← SafePlum</a>
+  <div class="os-ttl"><h1>훈련 원스톱</h1><p>훈련 하나를 고르면 계획부터 결과·개선까지 서류가 한 묶음으로</p></div>
+  <p class="tb-status" id="status" role="status" aria-live="polite"></p>
+  <div class="os-acts">
+    <button type="button" class="btn" id="bEx" title="지어낸 훈련 예시로 서류 묶음 전체를 채웁니다">예시 채우기</button>
+    <button type="button" class="btn" id="bList">저장 목록</button>
+    <button type="button" class="btn" id="bNew">새로 작성</button>
+    <button type="button" class="btn btn-green" id="bPrint">인쇄 · PDF</button>
+  </div>
+</header>
+<nav class="os-steps no-print" id="steps" aria-label="훈련 요약과 서류 묶음"></nav>
+<div class="mtabs no-print" role="tablist"><button type="button" role="tab" data-v="form" aria-selected="true">입력</button><button type="button" role="tab" data-v="prev" aria-selected="false">문서 보기</button></div>
+<main class="shell">
+  <section class="fpane no-print" id="fp" aria-label="입력"><div id="fpi"></div></section>
+  <section class="ppane" id="pp" aria-label="문서 미리보기"><div id="docs"></div></section>
+</main>
+<p class="os-note no-print">SafePlum 실무용 보조양식 — 훈련 근거: 중대재해처벌법 시행령 제4조제8호(대응 매뉴얼 반기 1회 이상 점검), 안전보건규칙 제640조(밀폐공간 긴급구조훈련 6개월 1회), 화재의 예방 및 안전관리에 관한 법률 제37조(소방훈련·교육), 산안법 제64조제1항제5호(도급 시 경보·대피 훈련). 근거 확인일 2026-12-07. 이 안내는 인쇄되지 않습니다.</p>
+
+<script src="../../assets/docs.js"></script>
+<script src="../../assets/oskit.js"></script>
+<script>
+/* 훈련 원스톱(2026-12-07). 화면 엔진은 assets/oskit.js.
+   근거(data/lawtext 원문 대조): 중대재해처벌법 시행령 제4조제8호, 안전보건규칙 제19조·제434조·제438조·제640조, 산안법 제64조제1항제5호.
+   소방훈련은 화재예방법 제37조·같은 법 시행규칙 제36조(서식 작성기 drill-fire 와 같은 근거) — 대상물 등급별 세부는 관할 소방서 확인으로 안내.
+   기존 결과 기록 서식(forms: drill-emergency·drill-fire·drill-confined)은 그대로 두고 '채워서 열기'로 잇는다. */
+(function () {
+  "use strict";
+  // 훈련 종류: 근거·주기(개월, 0 = 법정 주기 없음 → 권장 12)·역할·진행 단계(목표 경과 분, 행동, 담당)·확인 항목·준비물
+  var DR = {
+    emerg: { n: "비상대응·대피", d: "중대산업재해 대응 매뉴얼(작업중지·대피, 구호, 추가 피해방지)", law: "중대재해처벌법 시행령 제4조제8호", cyc: 6, cycT: "반기 1회 이상 매뉴얼 이행 점검(중처법 시행령 제4조제8호)", form: "drill-emergency",
+      kinds: ["끼임·협착", "떨어짐", "화재", "폭발", "유해물질 누출", "질식·중독(밀폐공간)", "감전", "무너짐(붕괴)", "부딪힘(지게차 등)", "급성 질환(심정지·뇌졸중)"],
+      roles: [["총괄책임자", "비상 상황 판단, 작업중지·대피 결정, 경영책임자 보고"], ["통제반", "상황 전파·비상연락망 가동, 119 신고, 진행 시간 기록"], ["초기대응반", "설비 비상정지·전원 차단, 초기 진압, 위험원 격리"], ["구조구호반", "부상자 구조·응급처치, 병원 이송 지원"], ["대피유도반", "대피 유도, 집결지 인원 확인, 출입 통제"]],
+      steps: [[1, "사고 발견 — 설비 비상정지, 주변에 큰 소리로 알림", "최초 발견자"], [2, "비상벨·방송으로 상황 전파, 관리감독자 보고", "통제반"], [3, "작업중지·대피 지시, 위험 구역 출입 통제", "총괄책임자"], [3, "119 신고(주소·상황·부상자 수·진입로)", "통제반"], [4, "부상자 구조·응급처치(심폐소생술·AED·지혈)", "구조구호반"], [5, "위험원 격리(전원 차단·밸브 잠금·초기 진압)", "초기대응반"], [8, "집결지 인원 확인, 미확인자 보고", "대피유도반"], [10, "119 도착 시 유도·인계(사고 내용·조치)", "통제반"], [15, "경영책임자 보고, 2차 피해 방지·현장 보존", "총괄책임자"]],
+      chk: [["상황 전파", ["비상벨·방송이 작동해 모든 작업자에게 전달되었다", "비상연락망이 최신이고 현장에 게시되어 있다"]], ["작업중지·대피", ["위험 구역 작업이 즉시 중지되었다", "정해진 대피 경로로 집결지까지 이동했다", "집결지에서 인원을 확인하고 보고했다"]], ["구호", ["119 신고 때 주소·상황·부상자 수를 정확히 말했다", "응급처치(심폐소생술·AED·지혈)를 할 수 있는 사람이 있었다"]], ["추가 피해방지", ["위험원(전원·밸브·설비)을 격리했다", "출입 통제와 현장 보존을 했다"]], ["매뉴얼", ["대응 매뉴얼대로 진행되었다(다르면 매뉴얼 개정 필요)"]]],
+      gear: "비상벨·방송, 무전기, 들것, 구급함, 자동심장충격기(AED), 소화기, 출입통제 테이프" },
+    fire: { n: "소방(화재)", d: "통보·초기 소화·피난, 소방안전교육", law: "화재의 예방 및 안전관리에 관한 법률 제37조 · 같은 법 시행규칙 제36조", cyc: 12, cycT: "연 1회 이상 — 소방안전관리대상물 등급별 세부(소방서 합동 등)는 관할 소방서 확인", form: "drill-fire",
+      kinds: ["창고·자재 보관 구역 발화", "생산 설비 발화", "전기실·분전반 발화", "주방·식당 발화", "사무실 발화"],
+      roles: [["자위소방대장", "화재 상황 판단, 피난 결정, 소방대 도착 시 인계"], ["비상연락반", "119 신고, 비상방송, 관계자 연락"], ["초기소화반", "소화기·옥내소화전으로 초기 소화"], ["피난유도반", "피난 유도, 집결지 인원 확인"], ["응급구조반", "부상자 응급처치·이송 지원"]],
+      steps: [[0.5, "화재 발견 — '불이야' 외치고 비상벨 누름", "최초 발견자"], [1, "119 신고(주소·발화 장소·요구조자)", "비상연락반"], [2, "소화기·옥내소화전으로 초기 소화(불이 천장에 닿으면 중단·대피)", "초기소화반"], [3, "비상방송, 계단으로 피난 유도(엘리베이터 금지)", "피난유도반"], [5, "방화문 닫힘 확인, 전기·가스 차단", "자위소방대"], [8, "집결지 인원 확인·미확인자 보고", "피난유도반"], [10, "소방대 도착 시 발화 위치·요구조자 인계", "자위소방대장"]],
+      chk: [["통보", ["화재 발견자가 비상벨·방송으로 즉시 알렸다", "119 신고(주소·발화 장소·상황)를 정확하게 했다"]], ["초기 소화", ["가까운 소화기·옥내소화전으로 초기 소화를 했다", "참여자가 소화기 위치와 사용법을 알고 있었다"]], ["피난", ["피난 유도 담당이 정해진 경로로 유도했다", "엘리베이터를 쓰지 않고 계단으로 대피했다", "비상구·피난 통로에 물건이 쌓여 있지 않았다", "집결지에서 인원을 확인하고 보고했다"]], ["소방시설", ["수신기·비상방송·경보설비가 정상 작동했다", "유도등·비상조명등이 정상 점등되었다", "방화문이 닫힌 상태로 유지되었다"]]],
+      gear: "소화기(훈련용), 옥내소화전, 비상방송, 무전기, 연막(모의), 구급함" },
+    confined: { n: "밀폐공간 긴급구조", d: "비상연락·구조장비·공기호흡기 착용·응급처치", law: "산업안전보건기준에 관한 규칙 제640조", cyc: 6, cycT: "6개월에 1회 이상, 결과 기록·보존(안전보건규칙 제640조)", form: "drill-confined",
+      kinds: ["맨홀·하수도", "탱크·저장조", "정화조·오수처리시설", "지하 피트·암거", "사일로·호퍼", "냉동·냉장 창고"],
+      roles: [["구조 지휘자", "구조 판단·지휘, 진입 허가"], ["감시인", "이상 발견·비상연락, 내부 작업자 상태 확인"], ["구조자", "공기호흡기·송기마스크 착용 후 구출(단독 진입 금지)"], ["측정·환기 담당", "산소·유해가스 측정, 환기 설비 가동"], ["응급처치 담당", "심폐소생술·AED, 119 인계"]],
+      steps: [[0.5, "감시인이 이상 발견 — 내부 작업자 호출·상태 확인", "감시인"], [1, "비상연락(무전·전화), 관리감독자·119 신고", "감시인"], [3, "구조자 공기호흡기·송기마스크 착용, 안전대·구명줄 체결", "구조자"], [4, "산소·유해가스 측정, 환기 설비 가동", "측정·환기 담당"], [8, "삼각대·윈치로 구출(호흡용 보호구 없이 진입 금지)", "구조자"], [10, "심폐소생술·AED", "응급처치 담당"], [15, "119 인계·병원 이송, 출입 금지 게시", "구조 지휘자"]],
+      chk: [["비상연락체계 운영", ["감시인이 이상을 발견하고 즉시 비상연락(무전·전화)을 했다", "비상연락망(관리감독자·119·지정 병원)이 최신이고 현장에 게시되어 있다"]], ["구조용 장비 사용", ["삼각대·윈치·구조용 로프를 설치하고 작동해 보았다", "구조자가 안전대와 구명밧줄을 착용했다"]], ["공기호흡기·송기마스크 착용", ["공기호흡기 또는 송기마스크를 정해진 시간 안에 착용했다", "착용 전 공기 잔량과 면체 밀착을 확인했다", "구조자가 호흡용 보호구 없이 들어가지 않았다"]], ["응급처치", ["구출 후 심폐소생술과 AED 사용을 실습했다", "119 신고와 병원 이송 절차를 확인했다"]], ["측정·환기", ["산소·유해가스 농도를 측정하고 환기 설비를 가동했다"]]],
+      gear: "공기호흡기·송기마스크, 삼각대·윈치, 구조용 로프·안전대, 산소·유해가스 측정기, 송풍기, AED, 무전기" },
+    chem: { n: "화학물질 누출", d: "누출 경보·대피·차단·세척·방제", law: "안전보건규칙 제434조(경보설비 등)·제438조(사고 시의 대피 등)", cyc: 0, cycT: "법정 주기 없음 — 연 1회 이상 권장", form: "drill-emergency",
+      kinds: ["염산·황산 등 산 누출", "가성소다 등 알칼리 누출", "암모니아·염소 등 가스 누출", "유기용제 누출", "차아염소산나트륨 등 약품 누출"],
+      roles: [["총괄책임자", "대피 범위 결정, 관계기관 신고 판단"], ["통제반", "경보·방송, 119·관계기관 신고"], ["차단·방제반", "보호구 착용 후 누출원 차단, 흡착·중화"], ["대피유도반", "바람 반대 방향으로 대피 유도, 인원 확인"], ["응급처치반", "노출자 세척·세안, 응급처치"]],
+      steps: [[0.5, "누출 발견 — 경보, 주변에 알리고 접근 금지", "최초 발견자"], [1, "대피 지시(바람 반대 방향·물질에 따라 높은 곳/낮은 곳)", "총괄책임자"], [2, "119 신고(물질명·누출량·위치)", "통제반"], [3, "보호구 착용 후 긴급차단밸브 등으로 누출원 차단", "차단·방제반"], [5, "누출물 확산 방지(흡착포·방류벽·중화제)", "차단·방제반"], [5, "노출자 긴급 세척·세안, 응급처치", "응급처치반"], [8, "집결지 인원 확인", "대피유도반"], [15, "오염 구역 출입 통제·농도 측정, 물질안전보건자료 확인", "총괄책임자"]],
+      chk: [["경보·대피", ["경보설비·경보용 기구가 작동했다", "바람 방향을 고려해 대피했다", "집결지에서 인원을 확인했다"]], ["차단", ["긴급차단장치 위치를 알고 조작할 수 있었다", "보호구(화학물질용 보호복·방독마스크·장갑)를 착용한 뒤 접근했다"]], ["세척·방제", ["긴급 세척시설·세안설비가 작동했다", "흡착포·중화제 등 방제 물품이 비치되어 있었다"]], ["정보", ["누출 물질의 물질안전보건자료(MSDS)를 바로 확인할 수 있었다"]]],
+      gear: "화학물질용 보호복·방독마스크·장갑, 흡착포·중화제, 긴급 세척·세안설비, 가스 측정기, 무전기" },
+    quake: { n: "지진·대피", d: "몸 보호·설비 정지·대피·인원 확인", law: "산안법 제64조제1항제5호(도급 시 지진 등 대비 경보·대피 훈련)", cyc: 0, cycT: "법정 주기 없음 — 연 1회 이상 권장(도급 작업장은 법 제64조제1항제5호)", form: "drill-emergency",
+      kinds: ["근무 중 지진(실내)", "생산 설비 가동 중 지진", "야간·교대 근무 중 지진"],
+      roles: [["총괄책임자", "대피 결정, 피해 확인·보고"], ["설비 정지 담당", "설비 정지, 전기·가스 차단"], ["대피유도반", "계단 대피 유도, 집결지 인원 확인"], ["응급처치반", "부상자 응급처치"], ["점검반", "건물·설비 피해 확인, 재진입 판단 지원"]],
+      steps: [[0, "흔들림 감지 — 몸 보호(책상 아래·머리 보호), 창문·선반에서 떨어지기", "전원"], [1, "흔들림 멈춘 뒤 설비 정지, 전기·가스 차단", "설비 정지 담당"], [3, "계단으로 대피(엘리베이터 금지), 낙하물 주의", "대피유도반"], [6, "넓은 집결지에서 인원 확인", "대피유도반"], [10, "부상자 응급처치, 피해 상황 보고", "응급처치반"], [20, "건물·설비 안전 확인 전 재진입 금지", "총괄책임자"]],
+      chk: [["대응", ["흔들림 때 몸을 보호하는 자세를 취했다", "흔들림이 멈춘 뒤 설비를 정지하고 전기·가스를 차단했다"]], ["대피", ["엘리베이터를 쓰지 않고 계단으로 대피했다", "건물·담장에서 떨어진 집결지로 이동했다", "집결지에서 인원을 확인했다"]], ["대비", ["선반·랙·적재물이 넘어지지 않게 고정되어 있다", "비상 연락과 재진입 판단 절차가 정해져 있다"]]],
+      gear: "비상방송, 무전기, 구급함, 안전모, 손전등" },
+    aid: { n: "응급처치(심폐소생술)", d: "쓰러진 사람 발견 → 119·AED → 가슴압박", law: "", cyc: 0, cycT: "법정 주기 없음 — 연 1회 이상 권장", form: "drill-emergency",
+      kinds: ["작업장 내 심정지", "온열질환 의심 쓰러짐", "추락·끼임 후 의식 없음"],
+      roles: [["최초 발견자", "반응 확인, 도움 요청"], ["신고자", "119 신고(지목받은 사람)"], ["AED 담당", "AED 가져와 패드 부착"], ["가슴압박 1·2", "가슴압박, 2분마다 교대"], ["안내자", "구급대 진입로 안내"]],
+      steps: [[0, "쓰러진 사람 발견 — 어깨 두드리며 반응·호흡 확인", "최초 발견자"], [0.5, "사람을 지목해 119 신고·AED 요청", "최초 발견자"], [1, "가슴압박 시작(가슴 중앙, 분당 100~120회, 약 5cm)", "가슴압박 1"], [3, "AED 도착 — 전원 켜고 패드 부착, 안내에 따름", "AED 담당"], [5, "2분마다 교대하며 가슴압박 계속", "가슴압박 1·2"], [8, "구급대 진입로 안내·인계", "안내자"]],
+      chk: [["신고·요청", ["반응·호흡을 확인했다", "사람을 지목해 119 신고와 AED를 요청했다"]], ["가슴압박", ["가슴압박 위치·깊이·속도가 맞았다", "2분마다 교대해 압박이 끊기지 않았다"]], ["AED", ["AED 위치를 알고 바로 가져왔다", "패드 위치를 맞게 붙이고 음성 안내에 따랐다"]]],
+      gear: "CPR 실습 인형, 훈련용 AED, 구급함" }
+  };
+  var DK = ["emerg", "fire", "confined", "chem", "quake", "aid"];
+  var RES = ["적합", "미흡", "해당없음"];
+
+  function yearBlank() { var y = {}; DK.forEach(function (k) { y[k] = { on: k === "emerg" || k === "fire", last: "" }; }); return y; }
+  function stepsOf(k) { return DR[k].steps.map(function (s) { return { t: String(s[0]), a: s[1], who: s[2], at: "", r: "", m: "" }; }); }
+  function rolesOf(k) { return DR[k].roles.map(function (r) { return { r: r[0], job: r[1], who: "" }; }); }
+  function blank() {
+    return { v: 1, info: { k: "emerg", kind: "", name: "", site: "", dept: "", date: "", time: "", place: "", lead: "", timer: "", n: "", scope: "전 직원", with: "자체 훈련", aim: "", safe: "", gear: "" },
+      roles: rolesOf("emerg"), steps: stepsOf("emerg"), run: { start: 0, end: 0 }, chk: {}, fixes: [], eval: "", ppl: [], year: yearBlank() };
+  }
+  function clean(x) {
+    var S = function (v, m) { return typeof v === "string" ? v.slice(0, m || 300) : (typeof v === "number" && isFinite(v) ? String(v) : ""); }, dt = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : ""; };
+    var d = blank(), i = x.info || {};
+    d.info.k = DR[i.k] ? i.k : "emerg";
+    ["kind", "name", "site", "dept", "time", "place", "lead", "timer", "n"].forEach(function (k) { d.info[k] = S(i[k]); });
+    ["aim", "safe", "gear"].forEach(function (k) { d.info[k] = S(i[k], 1500); });
+    d.info.date = dt(i.date); d.info.scope = ["전 직원", "일부 부서", "도급인·수급인 합동"].indexOf(i.scope) >= 0 ? i.scope : "전 직원"; d.info.with = ["자체 훈련", "소방서 합동 훈련", "외부 기관 참관"].indexOf(i.with) >= 0 ? i.with : "자체 훈련";
+    if (Array.isArray(x.roles)) d.roles = x.roles.slice(0, 15).map(function (r) { r = r || {}; return { r: S(r.r, 40), job: S(r.job, 300), who: S(r.who, 80) }; }); else d.roles = rolesOf(d.info.k);
+    if (Array.isArray(x.steps)) d.steps = x.steps.slice(0, 20).map(function (s) { s = s || {}; return { t: S(s.t, 6), a: S(s.a, 300), who: S(s.who, 40), at: /^\d{1,5}$/.test(String(s.at)) ? String(s.at) : "", r: RES.indexOf(s.r) >= 0 ? s.r : "", m: S(s.m, 200) }; }); else d.steps = stepsOf(d.info.k);
+    var r = x.run || {}; d.run = { start: +r.start > 0 ? +r.start : 0, end: +r.end > 0 ? +r.end : 0 };
+    var c = x.chk || {}; Object.keys(c).forEach(function (kk) { if (/^\d{1,2}\.\d{1,2}$/.test(kk) && RES.indexOf(c[kk]) >= 0) d.chk[kk] = c[kk]; });
+    d.fixes = (Array.isArray(x.fixes) ? x.fixes : []).slice(0, 20).map(function (f) { f = f || {}; return { p: S(f.p, 300), m: S(f.m, 400), who: S(f.who, 40), due: dt(f.due), done: dt(f.done) }; });
+    d.eval = S(x.eval, 2000);
+    d.ppl = (Array.isArray(x.ppl) ? x.ppl : []).slice(0, 80).map(function (p) { p = p || {}; return { n: S(p.n, 40), o: S(p.o, 60), role: S(p.role, 40) }; });
+    var y = x.year || {}; DK.forEach(function (k) { var o = y[k] || {}; d.year[k] = { on: typeof o.on === "boolean" ? o.on : d.year[k].on, last: dt(o.last) }; });
+    return d;
+  }
+  function isBlank(s) { var i = s.info; return !i.date && !i.place.trim() && !i.name.trim() && !s.ppl.length && !s.steps.some(function (x) { return x.at; }); }
+  function D(s) { return DR[s.info.k]; }
+  function cur(s) { return D(s).chk; }
+  function chkCount(s) { var c = { "적합": 0, "미흡": 0, "해당없음": 0, n: 0 }; cur(s).forEach(function (g, gi) { g[1].forEach(function (t, ti) { c.n++; var v = s.chk[gi + "." + ti]; if (v) c[v]++; }); }); return c; }
+  function fmt(sec) { sec = Math.max(0, Math.round(+sec || 0)); return Math.floor(sec / 60) + "분 " + ("0" + (sec % 60)).slice(-2) + "초"; }
+  function late(st) { return st.at !== "" && +st.at > parseFloat(st.t) * 60; }
+  function title(K, s) { var i = s.info; return i.name.trim() || ((i.date ? i.date.slice(0, 4) + "년 " : "") + (i.kind ? i.kind + " " : "") + D(s).n + " 훈련"); }
+  function nextDue(K, k, last) { var c = DR[k].cyc || 12; return last ? K.addMonths(last, c) : ""; }
+  function syncYear(s) { var i = s.info; if (i.date && s.year[i.k]) { s.year[i.k].on = true; if (!s.year[i.k].last || s.year[i.k].last < i.date) s.year[i.k].last = i.date; } }
+
+  // ---------- 입력
+  function leftPlan(K) {
+    var s = K.st, i = s.info, f = K.fld, d = D(s), h = "";
+    h += '<div class="card"><h2>훈련 종류</h2>' + K.radio("info.k", DK.map(function (k) { return [k, DR[k].n]; })) +
+      '<p class="hint" style="margin-top:8px">' + K.esc(d.d) + "<br><b>주기</b> " + K.esc(d.cycT) + (d.law ? "<br><b>근거</b> " + K.esc(d.law) : "") + "</p>" +
+      '<p class="hint" style="margin:6px 0"><b>훈련 상황</b> — 고르면 훈련명·목적이 채워집니다.</p>' + K.radio("info.kind", d.kinds) + "</div>";
+    h += '<div class="card"><h2>훈련 개요</h2><div class="grid2">' + f("훈련명", "info.name", { w: "w3", ph: title(K, s) }) + f("훈련일", "info.date", { type: "date", req: true }) + f("훈련 시간", "info.time", { ph: "예: 14:00~14:40" }) +
+      f("훈련 장소", "info.place", { req: true, ph: "예: 2공장 프레스 라인" }) + f("훈련 총괄(소속·성명)", "info.lead") + f("시간 측정자", "info.timer") + f("참여 인원", "info.n", { ph: "예: 42명(협력업체 12명 포함)" }) +
+      f("참여 범위", "info.scope", { sel: ["전 직원", "일부 부서", "도급인·수급인 합동"] }) + f("실시 방법", "info.with", { sel: ["자체 훈련", "소방서 합동 훈련", "외부 기관 참관"] }) +
+      f("사업장", "info.site") + f("주관 부서", "info.dept") + "</div></div>";
+    h += '<div class="card"><h2>목적·준비</h2>' + f("훈련 목적", "info.aim", { area: true, rows: 2, w: "w3", ph: autoAim(K, s) }) +
+      f("준비물·기자재", "info.gear", { area: true, rows: 2, w: "w3", ph: d.gear }) +
+      f("훈련 중 안전대책", "info.safe", { area: true, rows: 3, w: "w3", ph: autoSafe(s) }) + "</div>";
+    return h;
+  }
+  function autoAim(K, s) { var i = s.info, d = D(s); return (i.kind ? i.kind + " 상황을 가정해 " : "") + d.d + " 절차를 실제로 해 보고, 목표 시간 안에 대응하는지 확인해 미흡한 점을 고친다."; }
+  function autoSafe(s) { var k = s.info.k; return k === "confined" ? "실제 밀폐공간에 들어가지 않는다(모의 장소 사용), 구조 실습은 산소·유해가스 측정 후 지상·개방된 곳에서, 공기호흡기 잔량 확인" : k === "fire" ? "실제 불은 피우지 않는다(연막·표지 사용), 소화기 방사 실습은 지정 장소에서, 계단 대피 때 뛰지 않기" : k === "chem" ? "실제 물질은 쓰지 않는다(물·표지로 모의), 설비 밸브는 조작 시늉만, 긴급 세척·세안설비 작동만 확인" : k === "aid" ? "실습 인형·훈련용 AED만 사용, 실제 사람에게 가슴압박 금지" : "실제 설비는 운전 정지 상태에서 진행, 대피 때 뛰지 않기, 훈련 상황임을 사전에 알리고 방송 첫머리에 '훈련 상황' 표시"; }
+  function leftScn(K) {
+    var s = K.st, f = K.fld, h = "";
+    h += '<div class="card"><h2>진행 단계 <span class="sp1"></span><button type="button" class="btn btn-sm" data-act="resetSteps">기본 단계로</button><button type="button" class="btn btn-sm" data-add="steps">＋</button></h2><p class="hint">시작 신호부터 몇 분 안에 끝내야 하는지 목표를 정합니다. 현장 기록 탭에서 실제 걸린 시간과 비교합니다.</p>' +
+      s.steps.map(function (x, n) { return '<div class="rowc"><div class="rh">단계 ' + (n + 1) + '<span class="sp1"></span><button type="button" class="lnk red" data-del="steps" data-i="' + n + '">지우기</button></div><div class="grid3">' + f("목표(분 안에)", "steps." + n + ".t", { type: "num" }) + f("담당", "steps." + n + ".who", { w: "w2" }) + "</div>" + f("상황·행동", "steps." + n + ".a", { area: true, rows: 2, w: "w3" }) + "</div>"; }).join("") + "</div>";
+    h += '<div class="card"><h2>역할 분담 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="roles">＋</button></h2>' +
+      s.roles.map(function (r, n) { return '<div class="rowc"><div class="rh">' + K.esc(r.r || "역할 " + (n + 1)) + '<span class="sp1"></span><button type="button" class="lnk red" data-del="roles" data-i="' + n + '">지우기</button></div><div class="grid2">' + f("역할", "roles." + n + ".r") + f("담당자(소속·성명)", "roles." + n + ".who") + f("임무", "roles." + n + ".job", { w: "w3" }) + "</div></div>"; }).join("") + "</div>";
+    return h;
+  }
+  function leftRun(K) {
+    var s = K.st, r = s.run, on = r.start && !r.end, h = "";
+    var el = r.start ? Math.round(((r.end || Date.now()) - r.start) / 1000) : 0;
+    h += '<div class="card"><h2>현장 기록</h2><p class="hint">훈련 시작 신호와 함께 <b>시작</b>을 누르고, 단계가 끝날 때마다 <b>완료</b>를 누르면 걸린 시간이 기록됩니다. 휴대폰에서 쓰기 좋게 만들었습니다(기록은 이 기기에 저장).</p>' +
+      '<div class="clk"><span class="tm' + (on ? " on" : "") + '" id="clk">' + (r.start ? fmt(el) : "0분 00초") + "</span>" +
+      (!r.start ? '<button type="button" class="btn btn-pri" data-act="start">훈련 시작</button>' : on ? '<button type="button" class="btn btn-red" data-act="stop">훈련 종료</button>' : '<span class="hint" style="margin:0">종료 — 총 ' + fmt(el) + "</span>") +
+      (r.start ? '<button type="button" class="btn btn-sm" data-act="resetRun">기록 지우기</button>' : "") + "</div></div>";
+    h += '<div class="card"><h2>단계별 완료</h2>' + s.steps.map(function (x, n) {
+      var done = x.at !== "", lt = late(x);
+      return '<div class="stp' + (done ? " done" : "") + '"><span class="sa">' + (n + 1) + ". " + K.esc(x.a) + "<small>" + K.esc(x.who) + " · 목표 " + K.esc(x.t) + "분 안</small></span>" +
+        (done ? '<button type="button" class="btn btn-sm" data-act="undo" data-i="' + n + '">취소</button>' : '<button type="button" class="btn btn-pri rec" data-act="rec" data-i="' + n + '"' + (on ? "" : " disabled") + ">완료</button>") +
+        (done ? '<span class="res">실제 <b class="' + (lt ? "late" : "ok") + '">' + fmt(x.at) + "</b>" + (lt ? " (목표보다 " + fmt(+x.at - parseFloat(x.t) * 60) + " 늦음)" : "") + "<select data-k=\"steps." + n + '.r" aria-label="판정">' + K.opts([["", "판정"]].concat(RES), x.r) + '</select><input data-k="steps.' + n + '.m" value="' + K.esc(x.m) + '" placeholder="메모(문제점)" maxlength="200"></span>' : "") + "</div>";
+    }).join("") + "</div>";
+    if (!r.start) h += '<div class="card"><h2>시간을 나중에 적기</h2><p class="hint">스톱워치 없이 진행했으면 단계별 실제 시간을 \'분:초\'로 적으세요(예: 2:30).</p>' + s.steps.map(function (x, n) { return '<div class="wk" style="grid-template-columns:1fr 90px"><span style="font-size:12.5px;align-self:center">' + (n + 1) + ". " + K.esc(x.a.slice(0, 40)) + '</span><input data-act-in="manual" data-i="' + n + '" value="' + (x.at !== "" ? Math.floor(x.at / 60) + ":" + ("0" + (x.at % 60)).slice(-2) : "") + '" placeholder="분:초" maxlength="6" inputmode="numeric"></div>'; }).join("") + '<p class="hint">입력 후 Enter.</p></div>';
+    return h;
+  }
+  function leftEval(K) {
+    var s = K.st, f = K.fld, h = "", c = chkCount(s);
+    h += '<div class="card"><h2>확인 항목 <span class="sp1"></span><span class="hint" style="margin:0">적합 ' + c["적합"] + " · 미흡 " + c["미흡"] + " / " + c.n + '</span></h2><p class="hint">미흡으로 고르면 아래 개선 계획에 한 줄이 생깁니다.</p>' +
+      cur(s).map(function (g, gi) { return '<p class="ck-h">' + K.esc(g[0]) + "</p>" + g[1].map(function (t, ti) { var kk = gi + "." + ti, v = s.chk[kk] || ""; return '<div class="stp" style="grid-template-columns:1fr"><span class="sa" style="font-weight:500">' + K.esc(t) + '</span><div class="tg">' + RES.map(function (o) { return '<button type="button" data-act="chk" data-c="' + kk + '" data-v="' + o + '" aria-pressed="' + (v === o) + '"' + (v === o ? "" : ' class="off"') + ">" + o + "</button>"; }).join("") + "</div></div>"; }).join(""); }).join("") + "</div>";
+    h += '<div class="card"><h2>개선 계획 <span class="sp1"></span><button type="button" class="btn btn-sm" data-act="fixAuto">미흡·지연에서 채우기</button><button type="button" class="btn btn-sm" data-add="fixes">＋</button></h2>' +
+      (s.fixes.length ? s.fixes.map(function (x, n) { return '<div class="rowc"><div class="rh">개선 ' + (n + 1) + (x.done ? ' <span class="pill" style="background:#DCFCE7;color:#166534">완료</span>' : "") + '<span class="sp1"></span><button type="button" class="lnk red" data-del="fixes" data-i="' + n + '">지우기</button></div>' + f("미흡 사항", "fixes." + n + ".p", { area: true, rows: 2, w: "w3" }) + f("개선 내용", "fixes." + n + ".m", { area: true, rows: 2, w: "w3" }) + '<div class="grid3">' + f("담당", "fixes." + n + ".who") + f("기한", "fixes." + n + ".due", { type: "date" }) + f("완료일", "fixes." + n + ".done", { type: "date" }) + "</div></div>"; }).join("") : '<div class="empty">미흡 항목이나 목표 시간을 넘긴 단계가 있으면 \'미흡·지연에서 채우기\'를 누르세요.</div>') + "</div>";
+    h += '<div class="card"><h2>총평</h2>' + f("총평·다음 훈련 반영 사항", "eval", { area: true, rows: 4, w: "w3", ph: "예: 119 신고까지 4분 20초로 목표보다 늦음 — 통제반 연락 순서 단순화, 다음 훈련은 야간 근무조 대상" }) + "</div>";
+    return h;
+  }
+  function leftPpl(K) {
+    var s = K.st, h = "";
+    h += '<div class="card"><h2>참석자 <span class="sp1"></span><button type="button" class="btn btn-sm" data-add="ppl">＋</button><button type="button" class="btn btn-sm" data-act="paste">명단 붙여넣기</button><button type="button" class="btn btn-sm" data-act="fromRoles">역할 담당자 넣기</button></h2><p class="hint">\'서명\'은 휴대폰으로 바로 받아 서명부에 넣습니다(이 기기에만 저장). 비워 두면 빈 서명부가 인쇄됩니다.</p>' +
+      (s.ppl.length ? s.ppl.map(function (p, n) { var has = !!K.sigImg(p.n); return '<div class="wk" style="grid-template-columns:1fr 1fr 1fr 58px 24px"><input data-k="ppl.' + n + '.n" value="' + K.esc(p.n) + '" placeholder="성명" maxlength="40"><input data-k="ppl.' + n + '.o" value="' + K.esc(p.o) + '" placeholder="소속" maxlength="60"><input data-k="ppl.' + n + '.role" value="' + K.esc(p.role) + '" placeholder="역할" maxlength="40"><button type="button" class="sgb' + (has ? " on" : "") + '" data-sign="' + K.esc(p.n) + '">' + (has ? "서명됨" : "서명") + '</button><button type="button" data-del="ppl" data-i="' + n + '" aria-label="지우기">×</button></div>'; }).join("") : '<div class="empty">참석자를 추가하세요.</div>') + "</div>";
+    return h;
+  }
+  function leftYear(K) {
+    var s = K.st, today = K.today(), h = '<div class="card"><h2>연간 훈련 계획</h2><p class="hint">우리 사업장에 해당하는 훈련을 켜고 최근 실시일을 적으면 다음 예정일과 기한을 계산합니다. 이 원스톱에서 훈련일을 적으면 해당 훈련의 최근 실시일이 자동으로 바뀝니다. 새로 작성해도 이 표는 그대로 이어집니다.</p>';
+    h += DK.map(function (k) {
+      var y = s.year[k], nx = nextDue(K, k, y.last), lt = y.on && nx && nx < today, soon = y.on && nx && !lt && K.diffDays(today, nx) <= 30;
+      return '<div class="rowc"><div class="rh"><label class="chk" style="margin:0"><input type="checkbox" data-k="year.' + k + '.on"' + (y.on ? " checked" : "") + "><span>" + K.esc(DR[k].n) + '</span></label><span class="sp1"></span>' + (y.on ? (lt ? '<span class="pill" style="background:#FEE2E2;color:#991B1B">기한 지남</span>' : soon ? '<span class="pill" style="background:#FEF3C7;color:#92400E">30일 안</span>' : !y.last ? '<span class="pill">실시 기록 없음</span>' : "") : "") + "</div>" +
+        (y.on ? '<div class="grid2">' + K.fld("최근 실시일", "year." + k + ".last", { type: "date" }) + '<label class="fld"><span>다음 예정일</span><input value="' + K.esc(nx ? K.kdate(nx) : "-") + '" disabled></label></div><p class="hint" style="margin:4px 0 0">' + K.esc(DR[k].cycT) + "</p>" : "") + "</div>";
+    }).join("") + "</div>";
+    return h;
+  }
+  function links(K) {
+    var s = K.st, i = s.info, o = [], d = D(s);
+    o.push({ g: "결과 기록 서식", n: (d.form === "drill-fire" ? "소방훈련·교육 실시 기록" : d.form === "drill-confined" ? "밀폐공간 긴급구조훈련 기록" : "비상대응·대피 훈련 결과 기록") + " 서식", why: "같은 훈련을 서식 작성기 양식으로도 남깁니다(사업장·일자·장소·시간·지휘자·인원 채움).", law: d.law, fill: true, form: d.form });
+    o.push({ g: "매뉴얼", n: "중대산업재해 대응 매뉴얼", why: "훈련에서 나온 개선 사항을 매뉴얼에 반영합니다. 매뉴얼에 따라 조치하는지 반기 1회 이상 점검합니다.", law: "중대재해처벌법 시행령 제4조제8호", href: "../forms/sapa-emergency/" });
+    o.push({ g: "매뉴얼", n: "작업중지 및 대피 운영 규정(예시)", why: "작업중지·대피 기준과 절차를 규정으로 정해 둡니다.", law: "산안법 제51조·제52조·제54조", href: "../forms/bylaw-stopwork/" });
+    if (s.fixes.some(function (x) { return x.p.trim() && !x.done; })) o.push({ g: "개선 증빙", n: "개선 전·후 사진대지", why: "끝나지 않은 개선 사항을 지적사항으로 넘겨 개선 전·후 사진을 남깁니다.", fill: true, act: "toImp" });
+    o.push({ g: "다른 원스톱", n: "사고 대응 원스톱", why: "실제 사고가 났을 때 보고 판정·조사·재발방지 서류를 만듭니다.", href: "../os-accident/" });
+    if (i.scope === "도급인·수급인 합동") o.push({ g: "다른 원스톱", n: "협력업체 작업 원스톱", why: "도급인은 발파, 화재·폭발, 토사·구축물 붕괴, 지진 등에 대비한 경보체계 운영과 대피 훈련을 해야 합니다(도급인 이행 점검표에 기록).", law: "산안법 제64조제1항제5호", href: "../os-contractor/" });
+    o.push({ g: "기록", n: "안전관리자 업무일지", why: "오늘 훈련 실시를 업무일지에 남깁니다.", href: "../forms/log-safety/" });
+    return o;
+  }
+  function leftLinks(K) {
+    var L = links(K), g = "", h = '<div class="card"><h2>훈련 점검</h2>' + K.warnList(K.warnings()) + "</div>";
+    h += '<div class="card"><h2>이어 쓰기</h2>' + L.map(function (r, n) { var hd = r.g !== g ? '<p class="ck-h">' + K.esc(r.g) + "</p>" : ""; g = r.g; return hd + '<div class="lk"><span class="nm">' + K.esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + K.esc(r.why) + (r.law ? "<small>" + K.esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-act="link" data-n="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>"; }).join("") + "</div>";
+    h += '<div class="card"><h2>다른 원스톱</h2><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-accident/">사고 대응 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a><a class="btn btn-sm" href="../os-newhire/">신규 근로자 배치 원스톱</a></div></div>';
+    return h;
+  }
+
+  // ---------- 문서
+  function siteLine(K) { var i = K.st.info; return [i.site, i.dept].filter(Boolean).map(K.esc).join(" · "); }
+  function whenTxt(K) { var i = K.st.info; return (i.date ? K.kdw(i.date) : "") + (i.time ? " " + i.time : ""); }
+  function ovTable(K) {
+    var s = K.st, i = s.info, d = D(s);
+    return '<table class="t"><tr><th style="width:16%">훈련 종류</th><td style="width:34%">' + K.esc(d.n) + (i.kind ? " — " + K.esc(i.kind) : "") + '</td><th style="width:16%">일시</th><td>' + K.esc(whenTxt(K)) + "</td></tr>" +
+      "<tr><th>장소</th><td>" + K.esc(i.place) + "</td><th>참여</th><td>" + K.esc([i.scope, i.n].filter(Boolean).join(" · ")) + "</td></tr>" +
+      "<tr><th>훈련 총괄</th><td>" + K.esc(i.lead) + "</td><th>실시 방법</th><td>" + K.esc(i.with) + "</td></tr></table>";
+  }
+  function docYear(K) {
+    var s = K.st, today = K.today();
+    var h = K.head("연간 훈련 계획 · 실적표", siteLine(K), "year");
+    h += '<table class="t sm yr"><tr><th style="width:5%">No</th><th style="width:17%">훈련</th><th>근거·주기</th><th style="width:12%">최근 실시일</th><th style="width:12%">다음 예정일</th><th style="width:11%">상태</th></tr>' +
+      DK.filter(function (k) { return s.year[k].on; }).map(function (k, n) { var y = s.year[k], nx = nextDue(K, k, y.last), lt = nx && nx < today; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(DR[k].n) + "</td><td>" + K.esc((DR[k].law ? DR[k].law + " — " : "") + DR[k].cycT) + '</td><td class="c">' + K.esc(y.last ? K.kdate(y.last) : "") + '</td><td class="c' + (lt ? " bad flag" : "") + '">' + K.esc(nx ? K.kdate(nx) : "계획 필요") + '</td><td class="c">' + (lt ? "기한 지남" : !y.last ? "실시 기록 없음" : "정상") + "</td></tr>"; }).join("") + "</table>";
+    h += '<p class="note">다음 예정일은 최근 실시일에 주기를 더한 날입니다(법정 주기가 없는 훈련은 12개월로 계산한 권장일). 소방훈련 주기·소방서 합동 여부는 소방안전관리대상물 등급에 따라 다를 수 있으니 관할 소방서에 확인하세요.</p>';
+    return K.sheet(h);
+  }
+  function docPlan(K) {
+    var s = K.st, i = s.info, d = D(s);
+    var h = K.head(title(K, s) + " 계획서", siteLine(K), "plan");
+    h += ovTable(K);
+    h += "<h3>1. 목적</h3><div class=\"box\" style=\"min-height:0\">" + K.nl(i.aim.trim() || autoAim(K, s)) + "</div>";
+    if (d.law) h += "<h3>2. 근거</h3><div class=\"box\" style=\"min-height:0\">" + K.esc(d.law) + " — " + K.esc(d.cycT) + (i.scope === "도급인·수급인 합동" ? "<br>산안법 제64조제1항제5호(도급인의 경보체계 운영·대피 훈련)" : "") + "</div>";
+    h += "<h3>" + (d.law ? 3 : 2) + '. 훈련 상황과 역할</h3><div class="box" style="min-height:0">' + K.esc(s.steps.length + "단계 — " + s.steps.map(function (x) { return x.a.split(/[—,(]/)[0].trim(); }).slice(0, 5).join(" → ") + (s.steps.length > 5 ? " → …" : "")) + "<br>역할 " + s.roles.length + "개: " + K.esc(s.roles.map(function (r) { return r.r + (r.who ? "(" + r.who + ")" : ""); }).join(", ")) + "<br>세부 내용은 붙임 '시나리오·역할표'</div>";
+    h += "<h3>" + (d.law ? 5 : 4) + ". 준비물</h3><div class=\"box\" style=\"min-height:0\">" + K.nl(i.gear.trim() || d.gear) + "</div>";
+    h += "<h3>" + (d.law ? 6 : 5) + ". 훈련 중 안전대책</h3><div class=\"box\" style=\"min-height:0\">" + K.nl(i.safe.trim() || autoSafe(s)) + "</div>";
+    h += "<h3>" + (d.law ? 7 : 6) + ". 평가 방법</h3><div class=\"box\" style=\"min-height:0\">단계별 목표 시간과 실제 걸린 시간 비교(시간 측정자: " + K.esc(i.timer || "　　") + "), 확인 항목 " + chkCount(s).n + "개 적합·미흡 판정, 미흡 사항은 담당·기한을 정해 개선</div>";
+    return K.sheet(h);
+  }
+  // 시나리오·역할표: 평가자가 종이에 실제 시간을 적을 수 있게 빈 칸을 둔다
+  function docScn(K) {
+    var s = K.st;
+    var h = K.head("시나리오 · 역할표", siteLine(K) + " · " + K.esc(title(K, s)), "");
+    h += '<table class="t sm"><tr><th style="width:5%">No</th><th>상황·행동</th><th style="width:14%">담당</th><th style="width:10%">목표</th><th style="width:12%">실제 시간</th><th style="width:10%">판정</th></tr>' +
+      s.steps.map(function (x, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(x.a) + '</td><td class="c">' + K.esc(x.who) + '</td><td class="c">' + K.esc(x.t) + '분 안</td><td style="height:9mm"></td><td></td></tr>'; }).join("") + "</table>";
+    h += '<h3>역할 분담</h3><table class="t sm"><tr><th style="width:18%">역할</th><th>임무</th><th style="width:24%">담당자</th></tr>' + s.roles.map(function (r) { return "<tr><td>" + K.esc(r.r) + "</td><td>" + K.esc(r.job) + '</td><td class="c">' + K.esc(r.who) + "</td></tr>"; }).join("") + "</table>";
+    h += '<p class="note">실제 시간은 훈련 시작 신호부터 그 단계가 끝날 때까지 걸린 시간을 적습니다. 화면의 \'현장 기록\' 탭을 쓰면 자동으로 기록됩니다.</p>';
+    return K.sheet(h);
+  }
+  function docRun(K) {
+    var s = K.st, r = s.run, el = r.start ? Math.round(((r.end || Date.now()) - r.start) / 1000) : null, lt = s.steps.filter(late).length;
+    var h = K.head("훈련 진행 기록", siteLine(K), "run");
+    h += ovTable(K);
+    h += '<table class="t kpi"><tr><td>총 소요<br><b>' + (el != null ? fmt(el) : "-") + "</b></td><td>완료 단계<br><b>" + s.steps.filter(function (x) { return x.at !== ""; }).length + "/" + s.steps.length + '</b></td><td>목표 초과<br><b class="bad">' + lt + "</b></td><td>시작 시각<br><b>" + (r.start ? new Date(r.start).toTimeString().slice(0, 5) : "-") + "</b></td></tr></table>";
+    h += '<table class="t sm"><tr><th style="width:5%">No</th><th>상황·행동</th><th style="width:13%">담당</th><th style="width:10%">목표</th><th style="width:12%">실제</th><th style="width:8%">판정</th><th style="width:18%">메모</th></tr>' +
+      s.steps.map(function (x, n) { var l = late(x); return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(x.a) + '</td><td class="c">' + K.esc(x.who) + '</td><td class="c">' + K.esc(x.t) + '분</td><td class="c' + (l ? " bad flag" : "") + '">' + (x.at !== "" ? fmt(x.at) : "") + '</td><td class="c">' + K.esc(x.r) + "</td><td>" + K.esc(x.m) + "</td></tr>"; }).join("") + "</table>";
+    h += '<p class="note">시간은 훈련 시작 신호부터 그 단계가 끝날 때까지 걸린 시간입니다. 시간 측정자: ' + K.esc(s.info.timer) + "</p>";
+    return K.sheet(h);
+  }
+  function docEval(K) {
+    var s = K.st, c = chkCount(s), F = s.fixes.filter(function (x) { return x.p.trim() || x.m.trim(); });
+    var h = K.head("훈련 평가 · 개선 계획", siteLine(K) + " · " + K.esc(title(K, s)), "eval");
+    h += '<table class="t kpi"><tr><td>적합<br><b>' + c["적합"] + '</b></td><td>미흡<br><b class="bad">' + c["미흡"] + "</b></td><td>해당없음<br><b>" + c["해당없음"] + "</b></td><td>미평가<br><b>" + (c.n - c["적합"] - c["미흡"] - c["해당없음"]) + "</b></td></tr></table>";
+    h += '<h3>1. 확인 항목</h3><table class="t sm"><tr><th style="width:18%">구분</th><th>확인 항목</th><th style="width:11%">판정</th></tr>';
+    cur(s).forEach(function (g, gi) { g[1].forEach(function (t, ti) { var v = s.chk[gi + "." + ti] || ""; h += (ti === 0 ? '<tr><td rowspan="' + g[1].length + '">' + K.esc(g[0]) + "</td>" : "<tr>") + "<td>" + K.esc(t) + '</td><td class="c' + (v === "미흡" ? " bad flag" : "") + '">' + K.esc(v) + "</td></tr>"; }); });
+    h += '</table><h3>2. 미흡 사항 및 개선 계획</h3><table class="t sm"><tr><th style="width:5%">No</th><th style="width:30%">미흡 사항</th><th>개선 내용</th><th style="width:10%">담당</th><th style="width:11%">기한</th><th style="width:11%">완료</th></tr>' +
+      (F.length ? F.map(function (x, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(x.p) + "</td><td>" + K.esc(x.m) + '</td><td class="c">' + K.esc(x.who) + '</td><td class="c">' + K.esc(x.due ? K.kdate(x.due) : "") + '</td><td class="c">' + K.esc(x.done ? K.kdate(x.done) : "") + "</td></tr>"; }).join("") : '<tr><td colspan="6" class="c muted">미흡 사항 없음</td></tr>') + "</table>";
+    h += "<h3>3. 총평</h3>" + K.ed("eval", null, "총평·다음 훈련 반영 사항", "box");
+    return K.sheet(h);
+  }
+  function docPpl(K) {
+    var s = K.st, P = s.ppl.filter(function (p) { return p.n.trim(); }), rows = Math.max(15, P.length + 2);
+    var h = K.head("훈련 참석자 서명부", siteLine(K) + " · " + K.esc(title(K, s)) + (s.info.date ? " · " + K.kdate(s.info.date) : ""), "");
+    h += '<table class="t sm"><tr><th style="width:6%">No</th><th style="width:28%">소속</th><th style="width:18%">역할</th><th style="width:18%">성명</th><th>서명</th></tr>';
+    for (var n = 0; n < rows; n++) { var p = P[n] || { n: "", o: "", role: "" }; h += '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.o) + '</td><td class="c">' + K.esc(p.role) + '</td><td class="c">' + K.esc(p.n) + '</td><td class="c sig">' + (p.n ? K.sigImg(p.n) : "") + "</td></tr>"; }
+    return K.sheet(h + "</table>");
+  }
+
+  // ---------- 점검
+  function warnings(K) {
+    var s = K.st, i = s.info, w = [], today = K.today();
+    DK.forEach(function (k) { var y = s.year[k], nx = nextDue(K, k, y.last); if (y.on && nx && nx < today && !(i.k === k && i.date && i.date >= today)) w.push({ lv: DR[k].cyc ? "warn" : "info", t: DR[k].n + " 훈련 예정일(" + K.kdate(nx) + ")이 지났습니다" + (DR[k].cyc ? "" : "(권장 주기)") + ".", go: 5 }); });
+    if (isBlank(s)) { w.push({ lv: "info", t: "훈련 종류와 훈련일을 고르면 점검 결과가 나옵니다.", go: 0 }); return w; }
+    if (!i.date) w.push({ lv: "err", t: "훈련일이 없습니다.", go: 0 });
+    if (!i.place.trim()) w.push({ lv: "err", t: "훈련 장소가 없습니다.", go: 0 });
+    if (!s.steps.length) w.push({ lv: "err", t: "진행 단계가 없습니다.", go: 1 });
+    if (s.roles.some(function (r) { return r.r.trim() && !r.who.trim(); })) w.push({ lv: "warn", t: "담당자를 정하지 않은 역할이 " + s.roles.filter(function (r) { return r.r.trim() && !r.who.trim(); }).length + "개 있습니다.", go: 1 });
+    var done = i.date && i.date <= today;
+    if (done && !s.steps.some(function (x) { return x.at !== ""; })) w.push({ lv: "warn", t: "훈련일이 지났는데 단계별 실제 시간 기록이 없습니다.", go: 2 });
+    var lt = s.steps.filter(late);
+    if (lt.length && !s.fixes.length) w.push({ lv: "warn", t: "목표 시간을 넘긴 단계가 " + lt.length + "개인데 개선 계획이 없습니다.", go: 3 });
+    var c = chkCount(s);
+    if (done && c["적합"] + c["미흡"] + c["해당없음"] === 0) w.push({ lv: "warn", t: "확인 항목을 하나도 판정하지 않았습니다.", go: 3 });
+    if (c["미흡"] && !s.fixes.length) w.push({ lv: "warn", t: "미흡 항목 " + c["미흡"] + "개에 대한 개선 계획이 없습니다.", go: 3 });
+    var nw = s.fixes.filter(function (x) { return x.p.trim() && (!x.who.trim() || !x.due); }).length; if (nw) w.push({ lv: "warn", t: "담당·기한이 없는 개선 사항 " + nw + "건.", go: 3 });
+    if (done && !s.ppl.some(function (p) { return p.n.trim(); })) w.push({ lv: "info", t: "참석자가 없습니다 — 빈 서명부로 인쇄됩니다.", go: 4 });
+    if (i.k === "confined") w.push({ lv: "info", t: "밀폐공간 긴급구조훈련은 결과를 기록해 보존해야 합니다(제640조) — 이 묶음을 인쇄하거나 '결과 기록 서식'으로도 남기세요.", go: 6 });
+    return w;
+  }
+
+  // ---------- 예시(지어낸 사업장·사람)
+  function ex(K, k, kind, place, extra) {
+    var s = blank(), d0 = K.addDays(K.today(), -2);
+    s.info = Object.assign(s.info, { k: k, kind: kind, site: "한빛식품 음성공장", dept: "안전환경팀", date: d0, time: "14:00~14:40", place: place, lead: "공장장 이도윤", timer: "안전환경팀 송하린", n: "38명", scope: "전 직원", with: "자체 훈련" }, extra || {});
+    s.roles = rolesOf(k); var names = ["이도윤", "송하린", "박지수", "최윤호", "정다은"]; s.roles.forEach(function (r, n) { r.who = (n === 0 ? "공장장 " : "") + names[n % names.length]; });
+    s.steps = stepsOf(k); var start = Date.now() - 3 * 86400000;
+    s.steps.forEach(function (x, n) { var base = parseFloat(x.t) * 60; x.at = String(Math.round(base * (n === 3 ? 1.4 : 0.6 + 0.08 * n))); x.r = n === 3 ? "미흡" : "적합"; if (n === 3) x.m = "연락 순서 혼선"; });
+    s.run = { start: start, end: start + (parseFloat(s.steps[s.steps.length - 1].t) * 60 + 40) * 1000 };
+    DR[k].chk.forEach(function (g, gi) { g[1].forEach(function (t, ti) { s.chk[gi + "." + ti] = gi === 0 && ti === 1 ? "미흡" : "적합"; }); });
+    s.fixes = [{ p: DR[k].chk[0][1][1], m: "비상연락망 갱신·현장 게시, 분기마다 연락 시험", who: "안전환경팀", due: K.addDays(d0, 14), done: "" }, { p: s.steps[3].a + " — 목표 시간 초과", m: "담당 1명 지정, 신고 문구 카드 비치", who: "통제반", due: K.addDays(d0, 7), done: "" }];
+    s.eval = "전체적으로 목표 시간 안에 진행했으나 4단계가 늦었음. 다음 훈련은 야간 교대조 대상으로 실시.";
+    s.ppl = [{ n: "김하준", o: "생산1팀", role: "초기대응" }, { n: "윤서아", o: "생산2팀", role: "대피유도" }, { n: "강민혁", o: "설비팀", role: "" }, { n: "오지안", o: "품질팀", role: "" }, { n: "임채원", o: "물류팀", role: "구조구호" }];
+    s.year = yearBlank(); s.year.emerg = { on: true, last: k === "emerg" ? d0 : K.addDays(d0, -150) }; s.year.fire = { on: true, last: k === "fire" ? d0 : K.addDays(d0, -300) }; s.year.confined = { on: true, last: k === "confined" ? d0 : K.addDays(d0, -200) }; s.year.aid = { on: k === "aid", last: k === "aid" ? d0 : "" };
+    return s;
+  }
+  function examples(K) {
+    return [ex(K, "emerg", "끼임·협착", "2공장 포장 라인"), ex(K, "fire", "창고·자재 보관 구역 발화", "자재창고동", { with: "소방서 합동 훈련" }), ex(K, "confined", "정화조·오수처리시설", "오폐수처리장 집수조(모의)"), ex(K, "chem", "차아염소산나트륨 등 약품 누출", "약품 저장실"), ex(K, "aid", "작업장 내 심정지", "본관 1층 로비")];
+  }
+
+  // 스톱워치 표시(1초마다 숫자만 바꾼다 — 화면 전체를 다시 그리지 않음)
+  setInterval(function () { var el = document.getElementById("clk"), s = window.SPOneStopKit && SPOneStopKit.state(); if (!el || !s || !s.run.start || s.run.end) return; el.textContent = fmt((Date.now() - s.run.start) / 1000); }, 1000);
+
+  OSKit.start({
+    id: "os-drill", key: "safetake.os-drill.v1", list: "safetake.os-drill.list.v1",
+    clean: clean, isBlank: isBlank, warnings: warnings, examples: examples,
+    keep: function (s) { return { site: s.info.site, dept: s.info.dept, lead: s.info.lead, year: JSON.parse(JSON.stringify(s.year)) }; },
+    restore: function (s, k, soft) { ["site", "dept", "lead"].forEach(function (x) { if (!soft || !s.info[x]) s.info[x] = k[x] || s.info[x]; }); if (k.year) DK.forEach(function (kk) { if (k.year[kk]) s.year[kk] = { on: !!k.year[kk].on, last: /^\d{4}-\d{2}-\d{2}$/.test(k.year[kk].last || "") ? k.year[kk].last : "" }; }); },
+    card: function (K, s) {
+      var i = s.info, c = chkCount(s), lt = s.steps.filter(late).length;
+      return { label: DR[i.k].n + " 훈련", name: isBlank(s) ? "" : title(K, s), empty: "훈련 종류와 날짜를 고르면 계획부터 결과까지 서류가 만들어집니다",
+        meta: [i.date ? K.kdate(i.date) : "", i.place].filter(Boolean).join(" · "), kpis: [["단계", s.steps.filter(function (x) { return x.at !== ""; }).length + "/" + s.steps.length], ["목표 초과", lt + "", lt > 0], ["미흡", c["미흡"] + "", c["미흡"] > 0 && !s.fixes.length]] };
+    },
+    rows: { steps: { max: 20, make: function () { return { t: "5", a: "", who: "", at: "", r: "", m: "" }; } }, roles: { max: 15, make: function () { return { r: "", job: "", who: "" }; } }, fixes: { max: 20, make: function (K) { return { p: "", m: "", who: "", due: K.st.info.date ? K.addDays(K.st.info.date, 14) : "", done: "" }; } }, ppl: { max: 80, make: function () { return { n: "", o: "", role: "" }; } } },
+    tabs: [
+      { t: "훈련 계획서", left: leftPlan, doc: docPlan, st: function (K) { var i = K.st.info; return i.date && i.place ? [DR[i.k].n, "ok"] : ["필수 칸 확인", "warn"]; } },
+      { t: "시나리오·역할", left: leftScn, doc: docScn, st: function (K) { var s = K.st, nw = s.roles.filter(function (r) { return r.r.trim() && !r.who.trim(); }).length; return [s.steps.length + "단계 · 역할 " + s.roles.length, nw ? "warn" : "ok"]; } },
+      { t: "현장 기록", left: leftRun, doc: docRun, st: function (K) { var s = K.st, d = s.steps.filter(function (x) { return x.at !== ""; }).length; return [s.run.start && !s.run.end ? "진행 중" : d + "/" + s.steps.length + " 기록", s.steps.some(late) ? "warn" : d ? "ok" : ""]; } },
+      { t: "평가·개선", left: leftEval, doc: docEval, st: function (K) { var c = chkCount(K.st); return ["미흡 " + c["미흡"] + " · 개선 " + K.st.fixes.length, c["미흡"] && !K.st.fixes.length ? "warn" : c["적합"] ? "ok" : ""]; } },
+      { t: "참석자 서명부", left: leftPpl, doc: docPpl, st: function (K) { var n = K.st.ppl.filter(function (p) { return p.n.trim(); }).length; return [n + "명", n ? "ok" : ""]; } },
+      { t: "연간 훈련 계획", left: leftYear, doc: docYear, st: function (K) { var s = K.st, t = K.today(), lt = DK.filter(function (k) { var nx = nextDue(K, k, s.year[k].last); return s.year[k].on && nx && nx < t; }).length; return [lt ? "기한 지남 " + lt : DK.filter(function (k) { return s.year[k].on; }).length + "종 관리", lt ? "warn" : "ok"]; } },
+      { t: "이어 쓰기", left: leftLinks, st: function (K) { var w = K.warnings().filter(function (x) { return x.lv === "err" || x.lv === "warn"; }).length; return [w ? "확인 " + w + "건" : "점검 완료", w ? "warn" : "ok"]; } }
+    ],
+    acts: {
+      start: function (K) { var s = K.st; if (s.steps.some(function (x) { return x.at !== ""; }) && !K.confirm("이미 적은 시간 기록을 지우고 새로 시작합니다.")) return; s.steps.forEach(function (x) { x.at = ""; x.r = ""; }); s.run = { start: Date.now(), end: 0 }; if (!s.info.date) s.info.date = K.today(); s.ex = false; K.touch({ left: true }); K.toast("훈련 시작 — 단계가 끝날 때마다 '완료'를 누르세요."); },
+      stop: function (K) { var s = K.st; s.run.end = Date.now(); s.ex = false; K.touch({ left: true }); K.toast("훈련 종료 — 총 " + fmt((s.run.end - s.run.start) / 1000)); },
+      resetRun: function (K) { if (!K.confirm("스톱워치와 단계별 시간 기록을 지웁니다.")) return; var s = K.st; s.run = { start: 0, end: 0 }; s.steps.forEach(function (x) { x.at = ""; x.r = ""; }); K.touch({ left: true }); },
+      rec: function (K, b) { var s = K.st, x = s.steps[+b.dataset.i]; if (!x || !s.run.start) return; x.at = String(Math.round(((s.run.end || Date.now()) - s.run.start) / 1000)); if (!x.r) x.r = late(x) ? "미흡" : "적합"; s.ex = false; K.touch({ left: true }); },
+      undo: function (K, b) { var x = K.st.steps[+b.dataset.i]; if (!x) return; x.at = ""; x.r = ""; K.touch({ left: true }); },
+      manualIn: function (K, el) { var x = K.st.steps[+el.dataset.i], m = /^(\d{1,3})(?::(\d{1,2}))?$/.exec(String(el.value).trim()); if (!x) return; if (!String(el.value).trim()) { x.at = ""; x.r = ""; } else if (!m || +(m[2] || 0) > 59) { K.toast("분:초 형식으로 적으세요(예: 2:30)."); return; } else { x.at = String(+m[1] * 60 + +(m[2] || 0)); if (!x.r) x.r = late(x) ? "미흡" : "적합"; } K.st.ex = false; K.touch({ left: true }); },
+      resetSteps: function (K) { var s = K.st; if (s.steps.some(function (x) { return x.at !== "" || x.m; }) && !K.confirm("단계와 기록을 '" + D(s).n + "' 기본 단계로 바꿉니다.")) return; s.steps = stepsOf(s.info.k); s.run = { start: 0, end: 0 }; K.touch({ left: true }); },
+      chk: function (K, b) { var s = K.st, kk = b.dataset.c; s.chk[kk] = s.chk[kk] === b.dataset.v ? undefined : b.dataset.v; if (!s.chk[kk]) delete s.chk[kk]; s.ex = false; K.touch({ left: true }); },
+      fixAuto: function (K) {
+        var s = K.st, n = 0, have = s.fixes.map(function (x) { return x.p; }), due = s.info.date ? K.addDays(s.info.date, 14) : "";
+        cur(s).forEach(function (g, gi) { g[1].forEach(function (t, ti) { if (s.chk[gi + "." + ti] === "미흡" && have.indexOf(t) < 0 && s.fixes.length < 20) { s.fixes.push({ p: t, m: "", who: "", due: due, done: "" }); n++; } }); });
+        s.steps.forEach(function (x) { var p = x.a + " — 목표 " + x.t + "분, 실제 " + fmt(x.at); if (late(x) && !have.some(function (h) { return h.indexOf(x.a) === 0; }) && s.fixes.length < 20) { s.fixes.push({ p: p + (x.m ? " (" + x.m + ")" : ""), m: "", who: x.who, due: due, done: "" }); n++; } });
+        s.ex = false; K.touch({ left: true }); K.toast(n ? n + "건을 넣었습니다 — 개선 내용과 담당을 적으세요." : "미흡 항목이나 목표를 넘긴 단계가 없습니다.");
+      },
+      paste: function (K) { var t = window.prompt("이름을 쉼표·줄바꿈으로 구분해 붙여 넣으세요(예: 홍길동 생산팀, 김철수 설비팀).", ""); if (!t) return; var P = K.st.ppl, n = 0; t.split(/[\n,;]+/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { if (P.length >= 80) return; var m = x.split(/\s+/), nm = m.shift().slice(0, 40); if (!P.some(function (p) { return p.n === nm; })) { P.push({ n: nm, o: m.join(" ").slice(0, 60), role: "" }); n++; } }); K.touch({ left: true }); K.toast(n + "명을 넣었습니다."); },
+      fromRoles: function (K) { var P = K.st.ppl, n = 0; K.st.roles.forEach(function (r) { var nm = r.who.replace(/^.*\s/, "").trim().slice(0, 40); if (nm && !P.some(function (p) { return p.n === nm; }) && P.length < 80) { P.push({ n: nm, o: r.who.indexOf(" ") > 0 ? r.who.replace(/\s\S+$/, "").slice(0, 60) : "", role: r.r }); n++; } }); K.touch({ left: true }); K.toast(n ? n + "명을 넣었습니다." : "넣을 담당자가 없습니다(역할 담당자를 먼저 적으세요)."); },
+      link: function (K, b) {
+        var r = links(K)[+b.dataset.n], s = K.st, i = s.info; if (!r) return;
+        if (r.href) { K.sendTo(r.href); return; }
+        if (r.form) { K.sendTo("../forms/" + r.form + "/", "form:" + r.form, { from: "훈련 원스톱", site: i.site, date: i.date, time: i.time, place: i.place, leader: i.lead, crew: i.n }); return; }
+        if (r.act === "toImp") K.sendTo("../improve/", "improve", { from: "훈련 원스톱", site: i.site, items: s.fixes.filter(function (x) { return x.p.trim() && !x.done; }).map(function (x) { return { place: i.place, found: D(s).n + " 훈련 — " + x.p, basis: D(s).law, action: x.m, adate: x.due, aby: x.who, status: "조치 계획" }; }) });
+      }
+    },
+    onInput: function (K, path) {
+      var s = K.st;
+      if (path === "info.k") { s.info.kind = ""; if (!s.steps.some(function (x) { return x.at !== ""; })) { s.steps = stepsOf(s.info.k); s.run = { start: 0, end: 0 }; } if (!s.roles.some(function (r) { return r.who.trim(); })) s.roles = rolesOf(s.info.k); s.chk = {}; K.toast(D(s).n + " 훈련 — 진행 단계·역할·확인 항목을 바꿨습니다."); }
+      if (path === "info.date" || path === "info.k") syncYear(s);
+    },
+    handIn: function (K, d, st) {   // 안전 원스톱 등에서: 사업장·장소만 받는다(훈련일·상황은 직접 고름)
+      var names = [], sv = function (v, n) { return typeof v === "string" ? v.slice(0, n || 300) : ""; };
+      if (sv(d.site)) { st.info.site = sv(d.site); names.push("사업장"); }
+      if (sv(d.place)) { st.info.place = sv(d.place); names.push("훈련 장소"); }
+      return names.length ? { st: st, names: names } : null;
+    }
+  });
+})();
+</script>
+</body>
+</html>
