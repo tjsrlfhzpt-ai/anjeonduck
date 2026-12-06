@@ -3,6 +3,9 @@
   "tagline": "현장 안전지식 공유 커뮤니티",
   "description": "세이프플럼(SafePlum)은 안전관리자·보건관리자를 위한 무료 안전보건 포털입니다. TBM 일지, 위험성평가서, 순회점검·합동점검, 교육 일지, 작업허가서 작성 도구와 산업안전보건법·중대재해처벌법 법령, 서식, 채용정보, 커뮤니티를 한곳에 모았습니다.",
   "base_url": "https://safeplum.com",
+  "job_noindex_sources": ["잡코리아"],
+  "job_remove_always_open_sources": ["잡코리아"],
+  "_job_sources_comment": "2026-12-06 운영자 결정: 잡코리아에서 옮긴 공고는 새로 넣지 않고 마감과 함께 사라지게 두되, 검색 노출(noindex·사이트맵)은 끄고, 마감일이 없는 '상시' 공고는 내림(옛 주소는 '내린 공고' 안내 화면). 되돌리려면 두 목록을 비움",
   "contact_email": "",
   "operator": {
     "name": "SafePlum 운영팀",
