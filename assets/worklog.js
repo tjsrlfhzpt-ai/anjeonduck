@@ -1,7 +1,8 @@
 /* SafePlum 업무일지(안전·보건관리자, 일일·주간·월간) 연결 기능 — 2026-12-01
    - 일일: 이어서 새 일지 쓰기(어제 '내일 계획' → 오늘 '금일 작업', 미조치 지적 이월, 점검 대상 기계 유지), 오늘 TBM 일지 가져오기,
      오늘 순회점검 지적·위험성평가 실시 가져오기(2026-12-06), 이번 달 작성일 표시
-   - 주간·월간: 이 브라우저에 보관된 일일 일지로 표를 채운다(요일별 업무, 지적·조치, 교육, 재해, 월간 실적 집계)
+   - 주간·월간: 이 브라우저에 보관된 일일 일지로 표를 채운다(요일별 업무, 지적·조치, 교육, 재해, 월간 실적 집계,
+     회의·위원회·협의체 참석 → 월간 실적·법정 주기업무(2026-12-06))
    데이터는 모두 이 브라우저(localStorage)에서만 읽고 쓴다. 서식 저장·보관 규칙은 form.body.html 의 window.SPForm 을 거친다. */
 (function () {
   "use strict";
@@ -212,6 +213,7 @@
           (role === "safety" ? '<button type="button" class="btn btn-sm btn-ghost" data-wl="tbm">오늘 TBM 가져오기' + (tbmN ? " <b>" + tbmN + "</b>" : "") + "</button>" +
             '<button type="button" class="btn btn-sm btn-ghost" data-wl="insp" title="같은 날짜 순회점검일지의 지적사항과 위험성평가 실시 기록을 가져옵니다">오늘 점검·평가 가져오기' + (inspN ? " <b>" + inspN + "</b>" : "") + "</button>" : "") + "</div>" +
           (api.isOn("tmr") ? "" : '<p class="wl-note muted">\'내일 작업 계획\' 칸을 켜 두면 다음 날 이어 쓸 때 금일 작업으로 옮겨집니다. <button type="button" class="linkbtn" data-wl="tmr">내일 작업 계획 칸 켜기</button></p>') +
+          (api.isOn("meet") ? "" : '<p class="wl-note muted">위원회·협의체 회의에 참석한 날은 \'회의·위원회·협의체 참석\' 칸에 적어 두면 월간 일지의 실적·법정 주기업무에 모아집니다. <button type="button" class="linkbtn" data-wl="meet">회의 칸 켜기</button></p>') +
           '<div class="wl-cal"><p class="wl-ct"><button type="button" class="linkbtn" data-mv="-1" aria-label="이전 달">◀</button> <b>' + y + "년 " + (m + 1) + '월</b> <button type="button" class="linkbtn" data-mv="1" aria-label="다음 달">▶</button> 작성 ' + n + "일" + (work ? " · 지난 평일 " + work + "일 중" : "") + ' <span class="muted">— 파란 칸을 누르면 그날 일지를 엽니다</span></p><div class="wl-g">' + cells + "</div></div>";
         box.hidden = false;
       }
@@ -221,6 +223,7 @@
         if (b.dataset.open) { if (api.openHist(+b.dataset.open)) { view = null; draw(); } return; }
         if (b.dataset.wl === "carry") carry(); else if (b.dataset.wl === "tbm") importTbm(); else if (b.dataset.wl === "insp") { importInsp(); draw(); }
         else if (b.dataset.wl === "tmr") { api.show(["tmr"]); api.say("'내일 작업 계획' 칸을 켰습니다 — 문서 아래쪽에 있습니다"); draw(); }
+        else if (b.dataset.wl === "meet") { api.show(["meet"]); api.say("'회의·위원회·협의체 참석' 칸을 켰습니다 — 문서 아래쪽에 있습니다"); draw(); }
       });
       document.addEventListener("click", function (ev) { if (ev.target.closest("#fArchive,#fHist,#fClear")) setTimeout(draw, 50); });
       draw();
@@ -277,6 +280,14 @@
       return order.map(function (k) { return [k, m[k].n ? m[k].n + "명" : "", m[k].t.slice(0, 3).join(" / "), m[k].f.slice(0, 2).join(" / ")]; });
     }
     function cut(t, n) { t = S(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+    // 2026-12-06 회의·위원회·협의체 참석(일일 일지 'meet' 표: 회의, 시간, 참석·역할, 주요 안건·결정) → 주간 요일별 비고, 월간 실적·법정 주기업무
+    var MEET_KIND = [
+      [/노사\s*협의체/, "노사협의체 정기회의", "법 제75조·시행령 제65조(2개월마다)"],
+      [/위원회/, "산업안전보건위원회 정기회의", "법 제24조·시행령 제37조(분기마다)"],
+      [/협의체/, "안전보건협의체 회의(도급)", "법 제64조·시행규칙 제79조(매월)"]
+    ];
+    function meets(docs) { var a = []; docs.forEach(function (x) { rowsOf(x.st, "meet").forEach(function (r) { if (S(r[0]).trim()) a.push({ d: x.date, name: S(r[0]).trim(), memo: S(r[3]).trim() }); }); }); return a; }
+    function meetKind(name) { for (var i = 0; i < MEET_KIND.length; i++) if (MEET_KIND[i][0].test(name)) return MEET_KIND[i]; return null; }
     function has(k) { return F.sections.some(function (s) { return s.k === k && s.type === "table"; }); }
 
     function fill() {
@@ -292,8 +303,9 @@
           api.setTable("days", docs.map(function (x) {
             var w = rowsOf(x.st, "work"), people = 0; w.forEach(function (r) { people += num(r[1]); });
             var jobs = w.map(function (r) { return r[2] || r[0]; }).filter(Boolean);
-            var fx = issues([x]), ok = fx.filter(function (i) { return i.st === "완료"; }).length, ac = rowsOf(x.st, "acc").length;
-            return [md(x.date), people ? people + "명" : "", cut(jobs.join(" · "), 120), fx.length ? "지적 " + fx.length + "건" + (ok ? "(완료 " + ok + ")" : "") : "", ac ? "재해·아차 " + ac + "건" : ""];
+            var fx = issues([x]), ok = fx.filter(function (i) { return i.st === "완료"; }).length, ac = rowsOf(x.st, "acc").length, mt = meets([x]);
+            return [md(x.date), people ? people + "명" : "", cut(jobs.join(" · "), 120), fx.length ? "지적 " + fx.length + "건" + (ok ? "(완료 " + ok + ")" : "") : "",
+              [ac ? "재해·아차 " + ac + "건" : "", mt.length ? "회의: " + cut(mt.map(function (m) { return m.name; }).join(", "), 40) : ""].filter(Boolean).join(" / ")];
           })); done.push("요일별 업무 " + docs.length + "일");
         }
         if (has("fix") && iss.length) { api.setTable("fix", iss.map(function (i) { return [md(i.first), i.place, i.text, i.act, i.st, i.who]; })); done.push("지적·조치 " + iss.length + "건"); }
@@ -307,7 +319,9 @@
           var near = ac.filter(function (a) { return a.near; }).length;
           var careSum = function (re) { var n = 0; docs.forEach(function (x) { rowsOf(x.st, "care").forEach(function (rr) { if (re.test(rr[0] + " " + rr[2])) n += num(rr[1]); }); }); return n; };
           var schedCnt = function (re) { var seen = {}; docs.forEach(function (x) { rowsOf(x.st, "sched").forEach(function (rr) { if (re.test(rr.join(" "))) seen[rr[0] + rr[1] + rr[2]] = 1; }); }); return Object.keys(seen).length; };
+          var mt = meets(docs);
           var RULES = [
+            [/위원회|협의체/, mt.length ? [mt.length + "회", cut(mt.map(function (m) { return md(m.d) + " " + m.name; }).join(", "), 80)] : ""],
             [/출력/, people ? [people + "명", "일 평균 " + Math.round(people / docs.length) + "명(일지 " + docs.length + "일)"] : ""],
             [/순회/, patrolDays(docs) + "일"],
             [/지적/, iss.length + "건 / " + ok + "건"],
@@ -331,6 +345,19 @@
           var filled = 0;
           labels.forEach(function (row) { for (var j = 0; j < RULES.length; j++) { if (RULES[j][0].test(row[0])) { var v = RULES[j][1]; if (v) { if (Array.isArray(v)) { row[2] = v[0]; if (v[1] && !S(row[3]).trim()) row[3] = v[1]; } else row[2] = v; filled++; } break; } } });
           api.setTable("sum", labels); done.push("월간 실적 " + filled + "항목");
+        }
+        if (has("legal")) {   // 회의 기록을 법정 주기업무 표에: 같은 업무 줄이 있으면 빈 칸만 채우고, 없으면 줄을 더한다
+          var ms = meets(docs), lg = rowsOf(st, "legal").map(function (r) { return [r[0], r[1], r[2], r[3]]; }), lgN = 0;
+          var byKind = {}; ms.forEach(function (m) { var k = meetKind(m.name); if (!k) return; (byKind[k[1]] = byKind[k[1]] || { k: k, d: [], memo: [] }).d.push(md(m.d)); if (m.memo) byKind[k[1]].memo.push(m.memo); });
+          Object.keys(byKind).forEach(function (nm) {
+            var g = byKind[nm], row = lg.filter(function (r) { return g.k[0].test(S(r[0])); })[0];
+            if (!row) { row = [nm, g.k[2], "", ""]; lg.push(row); }
+            if (!S(row[1]).trim()) row[1] = g.k[2];
+            if (!S(row[2]).trim()) row[2] = g.d.join(", ");
+            if (!S(row[3]).trim() && g.memo.length) row[3] = cut(g.memo.join(" / "), 80);
+            lgN++;
+          });
+          if (lgN) { api.setTable("legal", lg); done.push("법정 회의 " + lgN + "종"); }
         }
         if (has("fix")) { var open = iss.filter(function (i) { return i.st !== "완료"; }); if (open.length) { api.setTable("fix", open.map(function (i) { return [md(i.first), i.place, i.text, i.act, i.due, i.who]; })); done.push("미조치 이월 " + open.length + "건"); } }
         if (has("acc")) { var a2 = accRows(docs), nr = a2.filter(function (a) { return a.near; }), rl = a2.filter(function (a) { return !a.near; });

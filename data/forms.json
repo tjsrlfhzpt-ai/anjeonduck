@@ -11345,6 +11345,31 @@
     },
     {
      "type": "table",
+     "k": "meet",
+     "title": "회의 · 위원회 · 협의체 참석",
+     "rows": 1,
+     "cols": [
+      {
+       "label": "회의",
+       "w": 22
+      },
+      {
+       "label": "시간",
+       "w": 10
+      },
+      {
+       "label": "참석·역할",
+       "w": 16
+      },
+      {
+       "label": "주요 안건 · 결정 사항",
+       "multi": true
+      }
+     ],
+     "off": true
+    },
+    {
+     "type": "table",
      "k": "tmr",
      "title": "내일 작업 계획 · 예상 위험요인",
      "rows": 3,
@@ -12465,6 +12490,31 @@
       },
       {
        "label": "조치·회신",
+       "multi": true
+      }
+     ],
+     "off": true
+    },
+    {
+     "type": "table",
+     "k": "meet",
+     "title": "회의 · 위원회 · 협의체 참석",
+     "rows": 1,
+     "cols": [
+      {
+       "label": "회의",
+       "w": 22
+      },
+      {
+       "label": "시간",
+       "w": 10
+      },
+      {
+       "label": "참석·역할",
+       "w": 16
+      },
+      {
+       "label": "주요 안건 · 결정 사항",
        "multi": true
       }
      ],
