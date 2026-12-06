@@ -2948,8 +2948,14 @@ def build(out, today):
     curated = load("data/jobs.json")
     # 싣지 않기로 한 출처(config/site.json 의 job_exclude_sources)는 목록·공고 화면에서 뺀다. 이미 공유된 주소는 안내 화면으로 남긴다.
     _excl = set(site.get("job_exclude_sources") or [])
-    removed_jobs = [j for j in curated if j.get("source_name") in _excl]
-    curated = [j for j in curated if j.get("source_name") not in _excl]
+    # 마감일이 없는('상시'·'채용 시') 공고는 마감과 함께 사라지지 않으므로, job_remove_always_open_sources 에 든 출처는 내린다(2026-12-06 운영자 결정 — 잡코리아)
+    _ao = set(site.get("job_remove_always_open_sources") or [])
+    def _removed(j):
+        return j.get("source_name") in _excl or (j.get("source_name") in _ao and str(j.get("deadline") or "").strip() in ("상시", "채용 시", ""))
+    removed_jobs = [j for j in curated if _removed(j)]
+    curated = [j for j in curated if not _removed(j)]
+    # 검색 노출만 끄는 출처(job_noindex_sources): 공고 화면은 남기되 robots noindex·사이트맵 제외(2026-12-06 — 잡코리아)
+    _noidx_src = set(site.get("job_noindex_sources") or [])
     cojobs = (load("data/cojobs.json") if (ROOT / "data/cojobs.json").exists() else load_auto("cojobs.json")).get("items", [])   # 회사 자체 채용 홈페이지(scripts/fetch_company.py)
     # 리크루터(recruiter.co.kr) 회사 채용 홈페이지(scripts/fetch_recruiter.py) — 그리팅 등 다른 회사 채용 홈페이지 공고와 겹치면 뺀다
     rcjobs = load("data/rcjobs.json").get("items", []) if (ROOT / "data/rcjobs.json").exists() else []
@@ -4147,7 +4153,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
             LM_EXTRA[f"jobs/{j['id']}/"] = str(j["posted"])
         write(f"jobs/{j['id']}/index.html", page(site, "../../", f"jobs/{j['id']}/", _jt, body,
                                                   desc=f"{j['company']} · {j.get('region','')} · {career_txt(j)} · 마감 {dl}", active="jobs/"),
-              noindex=j["closed"])   # 마감 공고는 기록용으로만 남기고 검색 색인·사이트맵에서는 뺀다
+              noindex=j["closed"] or j.get("source_name") in _noidx_src)   # 마감 공고·검색 노출을 끈 출처 공고는 기록용으로만 남기고 검색 색인·사이트맵에서는 뺀다
 
     # ---- 내린 공고: 예전에 공유된 주소가 깨지지 않게 안내 화면만 남긴다(공고 내용은 싣지 않음)
     for j in removed_jobs:
