@@ -239,6 +239,7 @@
     if (j.sapaHit || j.serious) out.push({ g: "중대재해", n: "중대산업재해 대응 매뉴얼", why: "작업 중지·대피·구호·추가 피해 방지 매뉴얼을 마련하고 반기 1회 이상 점검해야 합니다.", law: "중대재해처벌법 시행령 제4조제8호", href: "../forms/sapa-emergency/" });
     if (ft) out.push({ g: "사고 사례", n: "사망사고 사례 — " + ft, why: "같은 유형의 사망사고 원인과 예방대책을 공유 교육 자료로 씁니다.", href: "../fatal-cases/?k=" + encodeURIComponent(ft) });
     if (i.rel === "협력업체") out.push({ g: "도급", n: "협력업체 작업 원스톱", why: "같은 협력업체 작업을 다시 시작하기 전에 안전보건 정보 제공·혼재작업 조정·출입 교육을 다시 합니다.", fill: true, act: "toSub" });
+    out.push({ g: "훈련", n: "훈련 원스톱 — 같은 사고 대응 훈련", why: "이 사고 상황으로 비상대응 훈련을 계획하고, 대응 매뉴얼이 실제로 되는지 확인합니다.", law: "중대재해처벌법 시행령 제4조제8호", href: "../os-drill/" });
     out.push({ g: "기록", n: "안전관리자 업무일지", why: "오늘 사고 대응 내용을 업무일지에 남깁니다.", href: "../forms/log-safety/" });
     out.push({ g: "조회", n: "과태료 부과기준 조회", why: "중대재해 발생 보고·산업재해조사표 미제출, 산업재해 기록·보존 위반 등 과태료를 확인합니다.", href: "../penalty/" });
     return out;
@@ -248,7 +249,7 @@
     var h = '<div class="card"><h2>보고 전 점검</h2>' + K.warnList(K.warnings()) + "</div>";
     h += '<div class="card"><h2>이어 쓰기 <span class="sp1"></span><span class="hint" style="margin:0">' + L.length + '건</span></h2><p class="hint"><span class="lk-tag fill">내용 채움</span> 표시는 이 사고의 작업·장소·원인·대책을 채운 채로 열립니다. 이 화면의 작성 내용은 그대로 남습니다.</p>' +
       L.map(function (r, n) { var hd = r.g !== g ? '<p class="ck-h">' + K.esc(r.g) + "</p>" : ""; g = r.g; return hd + '<div class="lk"><span class="nm">' + K.esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + K.esc(r.why) + (r.law ? "<small>" + K.esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-act="link" data-n="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>"; }).join("") + "</div>";
-    h += '<div class="card"><h2>다른 원스톱</h2><p class="hint">안전 원스톱(작업 → 위험성평가·TBM), 협력업체 작업 원스톱, 신규 근로자 배치 원스톱도 같은 방식으로 씁니다.</p><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a><a class="btn btn-sm" href="../os-newhire/">신규 근로자 배치 원스톱</a></div></div>';
+    h += '<div class="card"><h2>다른 원스톱</h2><p class="hint">안전 원스톱(작업 → 위험성평가·TBM), 협력업체 작업 원스톱, 신규 근로자 배치 원스톱도 같은 방식으로 씁니다.</p><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a><a class="btn btn-sm" href="../os-newhire/">신규 근로자 배치 원스톱</a><a class="btn btn-sm" href="../os-drill/">훈련 원스톱</a></div></div>';
     return h;
   }
 

@@ -33,6 +33,7 @@ BRIEF_TOOL_KW = [
     (r"위험성평가", "onestop", "안전 원스톱(위험성평가·TBM·점검표·보고서 한 묶음)"),
     (r"중대재해|산업재해|재해 ?조사|사고 ?보고|아차사고", "os-accident", "사고 대응 원스톱(보고 판정·조사·재발방지 한 묶음)"),
     (r"도급|협력업체|하청|수급인|혼재", "os-contractor", "협력업체 작업 원스톱(정보 제공·혼재 조정·출입 교육 한 묶음)"),
+    (r"비상대응|대피 ?훈련|소방 ?훈련|구조 ?훈련|모의 ?훈련|긴급 ?대응", "os-drill", "훈련 원스톱(연간 계획·계획서·현장 기록·평가 한 묶음)"),
     (r"채용 ?시 ?교육|신규 ?(?:근로자|채용|입사)|특별교육|외국인 ?근로자", "os-newhire", "신규 근로자 배치 원스톱(교육시간·위험 안내·보호구 한 묶음)"), (r"위험성평가", "risk", "위험성평가서 작성기"), (r"위험성평가", "risk-guide", "위험성평가 실무 가이드"),
     (r"TBM|툴박스|작업 ?전 ?안전 ?점검", "tbm", "TBM 일지 작성기"),
     (r"폭염|온열|체감온도|무더위", "heat", "폭염작업 체감온도 기록"),
@@ -970,15 +971,15 @@ LAW_MENU = [("act", "산업안전보건법"), ("yeong", "산안법 시행령"), 
             ("sapa", "중대재해처벌법"), ("sapa_dec", "중대재해처벌법 시행령")]
 
 
-TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
+TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "os-drill": "🚨", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
               "machines": "⚙️", "penalty": "💸", "safety-cost": "🏗️", "cost-use": "🧾", "headcount": "👥", "edu-hours": "🎓", "cvd": "❤️", "schedule": "🗓️",
               "duties": "🧑‍💼", "ai": "✨", "law-ai": "⚖️", "gear-cert": "⛑️", "retention": "🗄️", "inspect": "🔎", "docmap": "🗂️", "forms": "📝"}
 # 도구 카드 아이콘(assets/img/ico/*.webp). 캐릭터 컷(assets/img/plum/)은 홈 상단·안내 화면에 쓴다.
-TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
+TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "os-drill": "alarm", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
               "selection": "shield", "penalty": "calc", "hpp": "bell", "machines": "process", "safety-cost": "helmet", "cost-use": "helmet", "edu-hours": "book", "headcount": "mascot", "cvd": "plum",
               "schedule": "calendar", "duties": "briefcase", "ai": "book", "law-ai": "book", "gear-cert": "helmet", "retention": "folder", "inspect": "search", "docmap": "audit"}
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
-WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
+WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
 HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
@@ -996,7 +997,7 @@ def nav_cols(site, rel):
     def tl(ids):
         return [(f'{rel}tools/{i}/', by[i].get("menu") or by[i].get("short") or by[i]["name"]) for i in ids if i in by]
     return {
-        "lib": [("작성기", tl(["onestop", "os-accident", "os-contractor", "os-newhire", "tbm", "risk", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
+        "lib": [("작성기", tl(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "risk", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
                  + [(f"{rel}tools/forms/", "작성기 전체 보기 →")]), ("진단·계산", tl(CALC_TOOLS)), ("조회·일정", tl(LOOKUP_TOOLS) + [(f"{rel}tools/", "도구 전체 보기 →")])],
         "files": [("내려받는 파일", [(f"{rel}resources/files/", "양식·파일 자료실 전체"), (f"{rel}resources/files/?sp=1", "SafePlum 제작 엑셀·PPT 양식")]
                    + [(f"{rel}resources/files/?t=" + quote(c), c) for c in fl_cats()]),
@@ -1995,7 +1996,7 @@ ARROW = '<svg class="tcard-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="
 
 # 작성기 하나로 통합(2026-10-12): 전용 작성기(config free_tools, cat=작성기)를 서식 작성기 묶음 속에 넣어 /tools/forms/ 한 곳에서 찾는다.
 # 2026-12-04 원스톱 4종을 맨 앞 묶음으로(안전 원스톱은 위험성평가·TBM 묶음에서 옮김)
-WRITER_ONESTOP = ("원스톱 — 한 번 적으면 서류 한 묶음", ["onestop", "os-accident", "os-contractor", "os-newhire"])
+WRITER_ONESTOP = ("원스톱 — 한 번 적으면 서류 한 묶음", ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill"])
 WRITER_LEAD = ("위험성평가·TBM", ["tbm", "risk"])          # 두 번째 묶음(서식에도 같은 묶음이 있음)
 WRITER_TOOLS_IN = {"교육·회의": ["edu-log", "edu-monthly", "committee", "council"],
                    "점검·허가": ["patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve"],
@@ -2160,7 +2161,7 @@ def edu_cases(auto_acc):
 
 
 # 2026-11-23 단독 작성기 8종 머리줄 통일 — 머리줄 요소에 .spw-bar 를 붙이고 '← SafePlum' 글자 링크를 사이트 로고로 바꾼다(모양은 assets/writer-bar.css).
-SPW_BAR = {"onestop": '<header class="os-top no-print">', "os-accident": '<header class="os-top no-print">', "os-contractor": '<header class="os-top no-print">', "os-newhire": '<header class="os-top no-print">', "tbm": '<div class="toolbar no-print">', "risk": '<div class="control-panel no-print">', "committee": '<header class="cm-top no-print">',
+SPW_BAR = {"onestop": '<header class="os-top no-print">', "os-accident": '<header class="os-top no-print">', "os-contractor": '<header class="os-top no-print">', "os-newhire": '<header class="os-top no-print">', "os-drill": '<header class="os-top no-print">', "tbm": '<div class="toolbar no-print">', "risk": '<div class="control-panel no-print">', "committee": '<header class="cm-top no-print">',
            "council": '<header id="cc-header" class="', "patrol": '<header class="', "joint": '<header class="', "permit": '<header class="', "edu-log": '<header class="'}
 
 
@@ -2766,7 +2767,7 @@ def dl_card(x, rel):
 
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
-MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
+MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("os-drill", "tools/os-drill/", "alarm", "훈련 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
@@ -4595,7 +4596,7 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     for k, c, sub in TOOL_KINDS:
         extra = (tool_card("forms/", "작성기", f"작성기 전체 {WRITER_N}종", "업무일지·교육일지·회의록·점검표·작업계획서·작업시작 전 점검표·중처법 이행 서식까지 한곳에.",
                            "산안법·안전보건규칙·중처법 시행령 각 조문", "결재·사진", ico="../assets/img/ico/write.webp") if k == "작성기" else "")
-        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["onestop", "os-accident", "os-contractor", "os-newhire", "tbm", "risk", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
+        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "risk", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
     tools_body = f"""
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="../">홈</a><span>/</span>무료 도구</p>

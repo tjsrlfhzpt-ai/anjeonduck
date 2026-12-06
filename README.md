@@ -29,6 +29,7 @@ templates/*.csv       구글 시트 머리글 서식
 | `/tools/os-accident/` 사고 대응 원스톱 | `apps/os-accident.html` | 없음 — 화면 엔진 `assets/oskit.js`·`assets/oskit.css` |
 | `/tools/os-contractor/` 협력업체 작업 원스톱 | `apps/os-contractor.html` | `data/edu_contents.json` + 공통 엔진 |
 | `/tools/os-newhire/` 신규 근로자 배치 원스톱 | `apps/os-newhire.html` | `data/edu_contents.json`·`edu_hours.json`·`hazards.json` + 공통 엔진 |
+| `/tools/os-drill/` 훈련 원스톱 | `apps/os-drill.html` | 없음 — 훈련 6종 단계·확인 항목은 파일 안 `DR` + 공통 엔진 |
 | `/tools/tbm/` TBM 일지 | `apps/tbm.html` | `data/hazards.json` (위험요인 목록) |
 | `/tools/risk/` 위험성평가서 | `apps/risk.html` | `data/hazards.json` |
 | `/tools/committee/` 산보위 회의록·공고·결과보고 | `apps/committee.html` | `apps/committee.tailwind.css` |
