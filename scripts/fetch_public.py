@@ -314,10 +314,12 @@ def fetch_accidents(rows=60):
 # ------------------------------------------------------------ 4) KOSHA GUIDE 목록 (2026-11-11 추가)
 # 한국산업안전보건공단_기술지원규정(코샤가이드) 조회 서비스 (data.go.kr 15144147)
 # 서비스 주소 apis.data.go.kr/B552468/koshaguide, 이용허락범위 제한 없음. 제공 항목: 규정명·규정번호·공표일자·다운로드 링크.
-# 상세기능(오퍼레이션) 이름은 활용가이드(docx)에만 있어 확인하지 못했다 → 후보를 차례로 시도하고,
-# 맞는 주소를 찾으면 저장소 변수 KOSHA_GUIDE_URL 로 고정할 수 있게 했다. 본문(PDF)은 옮기지 않고 목록·원문 링크만 저장한다.
+# 2026-12-06 확인(data.go.kr 영문 상세 페이지): 요청 주소 .../koshaguide/getKoshaGuide, 필수 요청변수 callApiId=1050(고정값).
+# 이 값이 없으면 resultCode 00 에 body 없이 응답해 '항목 없음'이 됐다. 선택: pageNo·numOfRows·techGdlnNm·techGdlnNo·ofancYmd.
+# 다른 후보 주소는 예비로 남겨 두고, 저장소 변수 KOSHA_GUIDE_URL 로 고정할 수 있다. 본문(PDF)은 옮기지 않고 목록·원문 링크만 저장한다.
 KOSHA_GUIDE_BASE = "https://apis.data.go.kr/B552468/koshaguide"
-KOSHA_GUIDE_OPS = ["getKoshaGuide", "getKoshaguide", "getKoshaGuideList", "koshaguide", "getList"]
+KOSHA_GUIDE_OPS = ["getKoshaGuide", "getKoshaguide", "getKoshaGuideList"]
+KOSHA_GUIDE_PARAMS = {"callApiId": "1050", "type": "json", "_type": "json", "dataType": "JSON"}
 GUIDE_NO_RE = re.compile(r"^[A-Z](?:\s*[-–]\s*[A-Z])?\s*[-–]\s*\d{1,3}\s*[-–]\s*\d{4}$")
 
 
@@ -338,7 +340,7 @@ def fetch_kosha_guide(rows=1000):
     url, raw, errs = "", "", []
     for u in cands:
         try:
-            raw = get(u, {"pageNo": 1, "numOfRows": rows, "type": "json", "_type": "json", "dataType": "JSON"})
+            raw = get(u, {"pageNo": 1, "numOfRows": rows, **KOSHA_GUIDE_PARAMS})
             if acc_rows(raw):
                 url = u
                 break
@@ -351,7 +353,7 @@ def fetch_kosha_guide(rows=1000):
     items, page = acc_rows(raw), 1
     while len(items) >= rows * page and page < 5:
         page += 1
-        more = acc_rows(get(url, {"pageNo": page, "numOfRows": rows, "type": "json", "_type": "json", "dataType": "JSON"}))
+        more = acc_rows(get(url, {"pageNo": page, "numOfRows": rows, **KOSHA_GUIDE_PARAMS}))
         if not more:
             break
         items += more
