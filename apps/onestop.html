@@ -1364,7 +1364,7 @@
     var pn = 0;
     PRES.forEach(function (w) { var m = w[1].exec(tx); if (m && !(w[3] && w[3].test(tx)) && pn < 3) { pn++; add({ k: w[0], g: "작업 전 점검", n: "작업시작 전 점검표 — " + w[2], href: "../forms/" + w[0] + "/", why: "작업 내용에 " + josa(q(m[0]), "이", "가") + " 있어 추천 — 관리감독자가 작업 시작 전에 점검할 항목입니다.", law: "안전보건규칙 제35조제2항·별표 3" }); } });
     // 2) 작업허가·측정·태그
-    if (permList().length) add({ k: "permit", g: "작업허가", n: "안전작업허가서", href: "../permit/", why: "이 작업에 필요한 허가·사전 확인: " + permList().map(function (p) { return p.n; }).join(", ") + ".", law: "안전보건규칙 제241조의2·제619조 등" });
+    if (permList().length) add({ k: "permit", g: "작업허가", n: "안전작업허가서", href: "../permit/", fill: "permit", why: "이 작업에 필요한 허가·사전 확인: " + permList().map(function (p) { return p.n; }).join(", ") + ". 작업명·장소·일시·허가 종류·위험요인·작업자·보호구를 채워 엽니다.", law: "안전보건규칙 제241조의2·제619조 등" });
     if (types["질식"] || /밀폐|맨홀|집수조|저장조|정화조/.test(tx)) {
       add({ k: "confined", g: "측정 기록", n: "밀폐공간 가스농도 측정 기록", href: "../confined/", why: "밀폐공간 작업 전 산소·유해가스 농도 측정 결과를 남깁니다.", law: "안전보건규칙 제619조의2" });
       add({ k: "drill-confined", g: "훈련 기록", n: "밀폐공간 긴급구조훈련 기록", href: "../forms/drill-confined/", fill: "form:drill-confined", why: "밀폐공간 작업 근로자 대상 긴급구조훈련(6개월마다) 기록 서식입니다.", law: "안전보건규칙 제640조" });
@@ -1395,7 +1395,7 @@
     var i = ST.info, pp = ppeList(), t = ST.tbm;
     var d = { from: "안전 원스톱", work: i.work, place: i.place, date: tbmDate(), time: t.time ? t.time + " ~" : "", leader: leader(), crew: workersN() ? workersN() + "명" : "", ppe: pp.join(", "), site: [i.site, i.dept].filter(Boolean).join(" ") };
     if (to === "improve") d.items = ST.rows.filter(function (r) { return pend(r) && r.measure.trim(); }).map(function (r) { return { place: [i.place, r.task].filter(Boolean).join(" · "), found: r.hazard, basis: r.law, action: r.measure + (r.tmp ? "\n(대책 완료 전 잠정 조치: " + r.tmp + ")" : ""), adate: r.due, aby: r.owner, status: r.st === "진행 중" ? "조치 중" : "조치 계획" }; });
-    if (/^os-/.test(to)) {   // 2026-12-04 다른 원스톱으로: 위험요인·대책과 작업자 명단도 함께
+    if (/^os-/.test(to) || to === "permit") {   // 2026-12-04 다른 원스톱으로(2026-12-06 안전작업허가서도): 위험요인·대책과 작업자 명단도 함께
       d.risks = sorted().slice(0, 10).map(function (r) { return { type: r.type, hazard: r.hazard, measure: r.measure, law: r.law }; });
       d.workers = t.workers.filter(function (w) { return w.n.trim(); }).slice(0, 40).map(function (w) { return { n: w.n, o: w.o }; });
       d.feat = featOn().map(function (f) { return f.n; }); d.perm = permList().map(function (p) { return p.n; });
