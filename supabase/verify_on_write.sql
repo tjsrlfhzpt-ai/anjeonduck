@@ -65,9 +65,10 @@ declare
 begin
   if auth.uid() is null then raise exception 'LOGIN_REQUIRED'; end if;
   if public.is_verified(auth.uid()) then return true; end if;
+  -- 가입 메일 링크로 인증한 회원은 verify_on_confirm 트리거가 따로 기록한다. 여기서는 방금 받은 코드·링크만 인정
   select e ->> 'method' into m
   from jsonb_array_elements(case when jsonb_typeof(a) = 'array' then a else '[]'::jsonb end) e
-  where e ->> 'method' in ('otp', 'magiclink', 'email/signup', 'recovery', 'email_change')
+  where e ->> 'method' in ('otp', 'magiclink', 'recovery', 'email_change')
     and coalesce((e ->> 'timestamp')::bigint, 0) > extract(epoch from now())::bigint - 900
   limit 1;
   if m is null then raise exception 'VERIFY_REQUIRED'; end if;

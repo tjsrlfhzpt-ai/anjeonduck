@@ -287,14 +287,32 @@ create table if not exists public.visits (
 alter table public.visits enable row level security;
 revoke all on public.visits from anon, authenticated;
 
+-- 2026-12-06: 방문마다 count(*) 하지 않도록 날짜별 칸(visit_days) 사용 — supabase/security_2026-12-06.sql 과 같음
+create table if not exists public.visit_days (
+  day date primary key,
+  n integer not null default 0
+);
+alter table public.visit_days enable row level security;
+revoke all on public.visit_days from anon, authenticated;
+-- 지금까지 쌓인 방문 기록으로 칸을 맞춘다(다시 실행해도 같은 값)
+insert into public.visit_days (day, n)
+select day, count(*) from public.visits group by day
+on conflict (day) do update set n = excluded.n;
+
 create or replace function public.visit_ping(p_vid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date;
 begin
   if p_vid is null or p_vid !~ '^[0-9a-f]{16,32}$' then return; end if;
-  if (select count(*) from public.visits where day = d) >= 200000 then return; end if;   -- 비정상 폭주 방지
+  if coalesce((select n from public.visit_days where day = d), 0) >= 200000 then return; end if;   -- 비정상 폭주 방지
   insert into public.visits (day, vid) values (d, p_vid) on conflict do nothing;
-  if random() < 0.01 then delete from public.visits where day < d - 400; end if;
+  if found then   -- 오늘 처음 온 방문자일 때만 1 더함
+    insert into public.visit_days (day, n) values (d, 1) on conflict (day) do update set n = public.visit_days.n + 1;
+  end if;
+  if random() < 0.01 then
+    delete from public.visits where day < d - 400;
+    delete from public.visit_days where day < d - 400;
+  end if;
 end $$;
 revoke execute on function public.visit_ping(text) from public;
 grant execute on function public.visit_ping(text) to anon, authenticated;

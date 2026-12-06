@@ -4,6 +4,18 @@
 패치마다 시작하기 전 상태의 커밋 번호를 **백업 시점**으로 적어 둡니다. 마음에 들지 않으면 패치 하나만 취소하거나, 백업 시점으로 전체를 되돌릴 수 있습니다.
 (작업 환경에서 git 태그 push가 막혀 있어 커밋 번호로 기록합니다.)
 
+## 2026-12-06 · 게시판 보안 보완 — 레드팀(11/30) 지적 Supabase 4건 + 탈퇴 시 사진 정리
+백업 시점: **a1d3089** (main)
+- 새 파일 supabase/security_2026-12-06.sql — **운영 DB 에는 아직 실행 안 함**(Supabase SQL Editor 에서 한 번 실행, 다시 실행해도 안전, 끝에 확인 쿼리)
+  1. 사진 올리기 '인증 회원만' 조건: schema.sql·jobs.sql 을 다시 실행해도 빠지지 않게(is_verified 가 있으면 조건 포함)
+  2. mark_verified(): 인증 방식 'email/signup' 제외('Confirm email' 을 끈 뒤에는 메일 확인을 뜻하지 않음). 화면은 otp·magiclink 만 씀
+  3. visit_ping(): 방문마다 count(*) 대신 날짜별 칸(visit_days), 기존 방문 기록으로 칸 맞춤
+  4. 글 30초·댓글 10초 제한: 같은 회원의 동시 요청을 회원별 잠금으로 차례로 검사(posts_a_rate_lock·comments_a_rate_lock)
+- 같은 내용을 schema.sql·admin.sql·verify_on_write.sql 에도 반영(나중에 다시 실행해도 되돌아가지 않게)
+- assets/community.js: 탈퇴 직전 남는 글에 붙지 않은 내 사진을 본인 권한으로 지움(Supabase 가 SQL 로 저장소 파일 삭제를 막음). 실패해도 탈퇴 진행. 이용수칙 8·마이페이지 안내 문구 맞춤
+- 시험(로컬 PostgreSQL 16 + Supabase auth·storage 흉내): 원본 SQL 에서 4건 모두 재현(동시 글 2건 저장, email/signup 인증 통과, 원본 schema 재실행 시 조건 빠짐) → 보완 후 동시 글·댓글 1건만 저장, email/signup 거절·otp/magiclink 통과, 방문 칸 정확·20만 상한, 각 파일 재실행 뒤에도 유지, 새 DB 전체 설치 오류 0. 사진 정리 함수 단위 시험(쓰는 사진 남김·나머지 삭제). build 경고 3(기존)·audit 0·0
+- 되돌리기: 이 커밋 `git revert`(운영 DB 에 실행한 뒤라면 verify_on_write.sql·admin.sql 원본을 다시 실행하고 트리거 posts_a_rate_lock·comments_a_rate_lock 삭제)
+
 ## 2026-12-06 · 자료실 — 분류 탭 + 한 줄 목록(끝없는 스크롤 정리)
 백업 시점: **1c8f4d2** (main)
 - 요청(12/4 결정 '분류 탭 + 한 줄 목록', 그때 작업이 저장소에 올라가지 않아 12/6 새로 만듦)
