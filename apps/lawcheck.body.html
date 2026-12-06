@@ -82,7 +82,7 @@
   if (inputs.length) {
     $("lcForm").hidden = false; $("lcOut").hidden = false; $("lcBtns").hidden = false;
     $("lcForm").innerHTML = D.steps.map(function (s, i) {
-      return '<div class="lc-step"><span class="lc-no">' + (i + 1) + '</span><div class="grow stack" style="gap:10px"><h2 class="h-sm">' + esc(s.title) + (s.law ? ' <span class="muted">' + esc(s.law) + "</span>" : "") + "</h2>" +
+      return '<div class="lc-step" data-step="' + i + '"><span class="lc-no">' + (i + 1) + '</span><div class="grow stack" style="gap:10px"><h2 class="h-sm">' + esc(s.title) + (s.law ? ' <span class="muted">' + esc(s.law) + "</span>" : "") + "</h2>" +
         (s.desc ? '<p class="hint">' + esc(s.desc) + "</p>" : "") + '<div class="' + (s.grid ? "lc-grid" : "stack") + '" style="gap:8px">' + s.inputs.map(inputHtml).join("") + "</div></div></div>";
     }).join("");
   } else { $("lcBtns").hidden = false; $("lcCopy").hidden = $("lcClear").hidden = true; }
@@ -100,16 +100,19 @@
     (D.derived || []).forEach(function (d) {
       var a = v[d.a], b = v[d.b], r = null;
       if (d.f === "ratio" && a != null && b != null && b > 0) { r = a / b * (d.x || 1); var p = Math.pow(10, d.round == null ? 2 : d.round); r = Math.round(r * p) / p; }
+      // {k, f:"steps", a, base, per, start} → a ≥ base 이면 start + ⌊(a − base) ÷ per⌋ (예: 300세대마다 1명 추가)
+      if (d.f === "steps" && a != null && d.per > 0) r = a >= d.base ? (d.start || 0) + Math.floor((a - d.base) / d.per) : 0;
       v[d.k] = r;
     });
     return v;
   }
-  // 조건: {k, is} {k, ge} {k, lt} {k, in} {k, set} {all:[]} {any:[]} {not:{}}
+  // 조건: {k, is} {k, ge} {k, lt} {k, in} {k, set} {all:[]} {any:[]} {not:{}} {ref:"이름"}
   function test(c, v) {
     if (!c) return true;
     if (c.all) return c.all.every(function (x) { return test(x, v); });
     if (c.any) return c.any.some(function (x) { return test(x, v); });
     if (c.not) return !test(c.not, v);
+    if (c.ref) return test((D.conds || {})[c.ref], v);   // 이름 붙인 공용 조건 (D.conds)
     if (c.cmp) {
       var A = v[c.cmp[0]], B = v[c.cmp[2]], op = c.cmp[1];
       if (A == null || B == null) return false;
@@ -132,6 +135,13 @@
     if (!inputs.length) return;
     var v = values();
     inputs.forEach(function (q) { var box = document.querySelector('[data-q="' + q.k + '"]'); if (box) box.hidden = !test(q.show, v); });
+    // 입력이 모두 숨겨진 단계는 단계째 숨기고, 보이는 단계 번호를 다시 매김
+    var no = 0;
+    (D.steps || []).forEach(function (s, i) {
+      var box = document.querySelector('[data-step="' + i + '"]'); if (!box) return;
+      box.hidden = !s.inputs.some(function (q) { return test(q.show, v); });
+      if (!box.hidden) box.querySelector(".lc-no").textContent = ++no;
+    });
     // 숨겨진 입력은 판정에서 빼기
     inputs.forEach(function (q) { if (q.show && !test(q.show, v)) v[q.k] = q.type === "check" ? false : null; });
     save();
