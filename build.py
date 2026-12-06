@@ -998,8 +998,8 @@ def nav_cols(site, rel):
     return {
         "lib": [("작성기", tl(["onestop", "os-accident", "os-contractor", "os-newhire", "tbm", "risk", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
                  + [(f"{rel}tools/forms/", "작성기 전체 보기 →")]), ("진단·계산", tl(CALC_TOOLS)), ("조회·일정", tl(LOOKUP_TOOLS) + [(f"{rel}tools/", "도구 전체 보기 →")])],
-        "files": [("내려받는 파일", [(f"{rel}resources/files/", "양식·파일 자료실 전체"), (f"{rel}resources/files/#safeplum", "SafePlum 제작 엑셀·PPT 양식")]
-                   + [(f"{rel}resources/files/?c=" + quote(c), c) for c in fl_cats()]),
+        "files": [("내려받는 파일", [(f"{rel}resources/files/", "양식·파일 자료실 전체"), (f"{rel}resources/files/?sp=1", "SafePlum 제작 엑셀·PPT 양식")]
+                   + [(f"{rel}resources/files/?t=" + quote(c), c) for c in fl_cats()]),
                   ("법정 서식·공단 자료", [(f"{rel}resources/", "법령 서식·별표 찾기"), (f"{rel}resources/signs/", "안전보건표지 40종"), (f"{rel}resources/library/", "공단 안전보건자료 (OPS·포스터·교안)"), (f"{rel}resources/library/#kmIndBar", "업종별 자료 (건설·제조·서비스 등)")])],
         "law": [("현행 전문", [(f"{rel}laws/{k}/", n) for k, n in LAW_MENU]),
                 ("해석·소식", [(f"{rel}laws/qa/", "고용노동부 질의회시"), (f"{rel}laws/#upcoming", "시행 예정"), (f"{rel}laws/#updates", "개정 소식"), (f"{rel}laws/bills/", "입법예고·개정 포인트")] + ([(BLOG["url"], "입법예고 해설 (네이버 블로그)")] if BLOG else []))],
@@ -2329,51 +2329,88 @@ WORKPLAN_IDS = [i for _, ids in WORKPLAN_GROUPS for i in ids]
 FL_KIND = {"hwp": ("한글", "hwp"), "hwpx": ("한글", "hwp"), "xlsx": ("엑셀", "xls"), "xls": ("엑셀", "xls"), "pptx": ("PPT", "ppt"), "ppt": ("PPT", "ppt"),
            "pdf": ("PDF", "pdf"), "docx": ("워드", "doc"), "doc": ("워드", "doc"), "zip": ("압축", "zip")}
 FL_CSS = """<style>
-.fl-quick{margin:8px 0 0}.fl-quick .chip{cursor:pointer}
-.fl-bar{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
-.fl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.fl-row select,.fl-row input{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;padding:0 10px}
-.fl-row input{flex:1 1 220px;min-width:0}
-.fl-cnt{font-size:13.5px;color:var(--text-2);margin:0 0 8px}
-.fl-tbl{width:100%;border-collapse:collapse;font-size:14px}
-.fl-tbl th{font-size:12.5px;font-weight:700;color:var(--text-2);text-align:left;padding:10px 10px;border-bottom:2px solid var(--line);white-space:nowrap;background:var(--surface-2,transparent)}
-.fl-tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-.fl-tbl tr:hover td{background:var(--blue-50)}
-.fl-no{color:var(--text-2);font-size:12.5px;text-align:center;width:44px}
-.fl-k{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:22px;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#fff}
+.fl-tabs{position:sticky;top:var(--hd-h,56px);z-index:6;background:var(--bg);margin:0 0 10px;padding:8px 0 0;border-bottom:1px solid var(--line)}
+.fl-tabs-in{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fl-tabs-in::-webkit-scrollbar{display:none}
+.fl-tab{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--text-2);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fl-tab .n{font-size:12px;font-weight:700;opacity:.6}
+.fl-tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--navy)}
+.fl-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.fl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.fl-bar select,.fl-bar input{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;padding:0 10px}
+.fl-bar input{flex:1 1 240px;min-width:0}
+.fl-bar .chip{height:38px}
+.fl-cnt{font-size:13.5px;color:var(--text-2);margin:0 0 6px}
+.fl-sec{margin:0 0 22px}
+.fl-sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 4px}
+.fl-sh h2{font-size:16.5px;margin:0}.fl-sh h2 span{font-size:13px;font-weight:600;color:var(--text-2);margin-left:6px}
+.fl-sh a{font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.fl-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.fl-i{display:flex;align-items:flex-start;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.fl-i:hover{background:var(--blue-50)}
+.fl-k{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:22px;margin-top:1px;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#fff}
 .fl-k.hwp{background:#1F6FD1}.fl-k.xls{background:#16803C}.fl-k.ppt{background:#C2410C}.fl-k.pdf{background:#B42318}.fl-k.doc{background:#2B579A}.fl-k.zip{background:#64748B}
-.fl-t b{display:block;font-size:14.5px;line-height:1.45;color:var(--text)}.fl-auto{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--blue-100);color:var(--blue);font-size:11.5px;font-weight:700;vertical-align:1px;white-space:nowrap}
-.fl-t p{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--text-2)}
-.fl-t .fl-src{font-size:12px;color:var(--text-2);opacity:.9}
-.fl-cat,.fl-sz{white-space:nowrap;font-size:13px;color:var(--text-2)}
-.fl-get{white-space:nowrap;text-align:right}
+.fl-tt{flex:1 1 auto;min-width:0}
+.fl-tt b{font-size:14.5px;line-height:1.45;color:var(--text);font-weight:700}
+.fl-auto{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--blue-100);color:var(--blue);font-size:11.5px;font-weight:700;vertical-align:1px;white-space:nowrap}
+.fl-pin{display:inline-block;margin-right:4px;font-size:11.5px;font-weight:800;color:#B54708;vertical-align:1px}
+.fl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:2px;font-size:12.5px;color:var(--text-2)}
+.fl-d summary{cursor:pointer;color:var(--text-2);font-size:12.5px;list-style:none}
+.fl-d summary::-webkit-details-marker{display:none}
+.fl-d summary::after{content:" ▾"}.fl-d[open] summary::after{content:" ▴"}
+.fl-d p{margin:4px 0 2px;font-size:13px;line-height:1.6;color:var(--text-2);max-width:72ch}
+.fl-d .fl-src{font-size:12px;opacity:.9}
+.fl-big{font-size:11.5px;color:#B54708;font-weight:700}
+.fl-get{flex:none;display:flex;gap:6px;white-space:nowrap}
 .fl-get a{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none}
 .fl-dl{background:var(--navy);color:var(--surface)}
-.fl-view{border:1px solid var(--line);color:var(--text-2);margin-right:6px}
-.fl-big{display:inline-block;margin-left:4px;font-size:11.5px;color:#B54708;font-weight:700}
+.fl-view{border:1px solid var(--line);color:var(--text-2)}
 .fl-empty{padding:28px 10px;text-align:center;color:var(--text-2)}
 @media (max-width:720px){
- .fl-tbl thead{display:none}
- .fl-tbl,.fl-tbl tbody,.fl-tbl tr,.fl-tbl td{display:block;width:100%}
- .fl-tbl tr{border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;margin:0 0 10px;background:var(--surface)}
- .fl-tbl td{border:0;padding:0}
- .fl-tbl tr:hover td{background:transparent}
- .fl-no{display:none!important}
- .fl-kc{margin-bottom:6px}
- .fl-cat,.fl-sz{display:inline!important;width:auto!important;font-size:12.5px}
- .fl-cat::after{content:" · "}
- .fl-get{text-align:left;margin-top:10px}
+ .fl-tab{height:40px;padding:0 11px;font-size:14px}
+ .fl-bar select{flex:1 1 40%}
+ .fl-i{flex-wrap:wrap;gap:6px 10px;padding:12px 2px}
+ .fl-tt{flex-basis:calc(100% - 60px)}
+ .fl-get{width:100%;padding-left:54px}
+ .fl-get a{height:34px}
 }
 </style>"""
 
+# 2026-12-06 자료실 분류 탭: 화면 묶음(tab)은 data 의 cat 에서 정하고, 필요하면 항목에 "tab" 을 직접 적어 덮어쓴다
+FL_TABS = ["위험성평가", "중대재해처벌법", "점검·회의", "교육", "작업계획·허가", "건설공사 서류", "사고·비상대응", "참고자료"]
+FL_CAT_TAB = {"위험성평가": "위험성평가", "중대재해처벌법 이행": "중대재해처벌법", "점검·평가": "점검·회의", "교육자료": "교육",
+              "건설공사 계획서": "건설공사 서류", "사고·비상대응": "사고·비상대응", "정책·통계": "참고자료", "법령·업무 길잡이": "참고자료"}
+# SafePlum 제작 양식(data/downloads.json id) → 주제 탭. 따로 모아 두지 않고 주제별로 섞는다('SafePlum 제작' 버튼으로 모아 볼 수 있음)
+FL_SP_TAB = {"risk": "위험성평가", "tbm": "점검·회의", "work_plan": "작업계획·허가", "patrol": "점검·회의", "confined": "작업계획·허가",
+             "hot_work": "작업계획·허가", "council_min": "점검·회의", "sop": "작업계획·허가", "sop_training": "교육", "edu": "교육",
+             "edu_plan": "교육", "near_miss": "사고·비상대응", "ppe": "점검·회의", "committee_min": "점검·회의", "committee": "점검·회의",
+             "improve": "점검·회의"}
+FL_PLAN_RE = re.compile(r"작업계획서|RIGGING|양중계획|작업허가")
+
+
+def fl_tab(x, say=False):
+    if x.get("tab") in FL_TABS:
+        return x["tab"]
+    if x.get("cat") in ("건설공사 계획서", "점검·평가") and FL_PLAN_RE.search(x.get("title", "")) and "건설장비 44종" not in x.get("title", ""):
+        return "작업계획·허가"
+    if say and x.get("cat") not in FL_CAT_TAB:
+        warn(f"파일 자료실: 분류 '{x.get('cat')}' 의 탭이 정해지지 않음 → '참고자료'로 ({x.get('id')})")
+    return FL_CAT_TAB.get(x.get("cat"), "참고자료")
+
+
+_FL_CATS = None
+
 
 def fl_cats():
+    """메뉴용: 자료실 탭 이름(항목이 있는 것만, FL_TABS 순서) — 모든 화면 메뉴에서 부르므로 한 번만 계산"""
+    global _FL_CATS
+    if _FL_CATS is not None:
+        return _FL_CATS
     f = ROOT / "data/filelib.json"
-    out = []
-    for x in (json.loads(f.read_text(encoding="utf-8")).get("items", []) if f.exists() else []):
-        if x["cat"] not in out:
-            out.append(x["cat"])
-    return out
+    have = {fl_tab(x) for x in (json.loads(f.read_text(encoding="utf-8")).get("items", []) if f.exists() else [])}
+    have |= {FL_SP_TAB.get(d["id"], "참고자료") for d in downloads()}
+    _FL_CATS = [t for t in FL_TABS if t in have]
+    return _FL_CATS
 
 
 def fl_count():
@@ -2552,10 +2589,13 @@ def build_filelib(site, write):
         return
     lib = json.loads(f.read_text(encoding="utf-8"))
     items = [x for x in lib.get("items", []) if (ROOT / x["file"]).exists()]
-    # SafePlum이 만든 엑셀·PPT 양식(data/downloads.json)도 같은 목록에(맨 뒤) — 2026-11-10 '무료 양식 내려받기'와 합침
-    sp = [{"id": "sp-" + d["id"], "title": d["title"], "cat": SP_CAT, "ext": d["ext"], "file": d["file"], "dl": d["dl"], "size": d["size"],
+    # SafePlum이 만든 엑셀·PPT 양식(data/downloads.json)도 같은 목록에 — 2026-12-06부터 따로 모으지 않고 주제 탭에 섞음
+    sp = [{"id": "sp-" + d["id"], "title": d["title"], "cat": SP_CAT, "tab": FL_SP_TAB.get(d["id"], "참고자료"), "sp": True, "ext": d["ext"], "file": d["file"], "dl": d["dl"], "size": d["size"],
            "source": "SafePlum 제작 — 자동 계산·예시 포함", "added": d.get("added", ""), "desc": d.get("desc", "") + (" 들어 있는 것: " + " · ".join(d["parts"]) if d.get("parts") else ""),
            "preview": d.get("preview")} for d in downloads()]
+    for d in downloads():
+        if d["id"] not in FL_SP_TAB:
+            warn(f"파일 자료실: SafePlum 제작 양식 '{d['id']}' 의 탭이 정해지지 않음 → '참고자료'로(FL_SP_TAB 에 추가)")
     # 순서(2026-11-10 운영자 요청): 자동 계산이 들어 있는 엑셀(pick) → 그 밖의 실무 파일 → SafePlum 제작 양식
     # 고정(2026-12-03 운영자 요청): pin 이 있는 파일(안전관리 서류 패키지 3종)은 pick 과 상관없이 항상 1·2·3번 — 화면에서 정렬을 바꿔도 맨 앞(data-p)
     pins = sorted([x for x in items if x.get("pin")], key=lambda x: x["pin"])
@@ -2571,68 +2611,97 @@ def build_filelib(site, write):
     for x in items:
         k = FL_KIND.get(x["ext"], (x["ext"].upper(), "zip"))
         x["_k"], x["_kc"] = k
+        x["_t"] = x["tab"] if x.get("sp") else fl_tab(x, say=True)
         kinds[k[0]] = kinds.get(k[0], 0) + 1
-    cats = []
-    for x in items:
-        if x["cat"] not in cats:
-            cats.append(x["cat"])
-    rows = []
-    for i, x in enumerate(items, 1):
+        x["_added"] = x.get("added") if DATE_RE.match(str(x.get("added") or "")) else ""
+        if not x["_added"]:
+            warn(f"파일 자료실: 올린 날(added) 없음 → 최신순에서 맨 뒤 ({x['id']})")
+    tabs = [t for t in FL_TABS if any(x["_t"] == t for x in items)]
+    tcount = {t: sum(1 for x in items if x["_t"] == t) for t in tabs}
+
+    def row(x, full=True):
         href = rel + x["file"]
-        big = '<span class="fl-big">용량 큼</span>' if x["size"] >= 10e6 else ""
+        big = ' <span class="fl-big">용량 큼</span>' if x["size"] >= 10e6 else ""
         view = (f'<a class="fl-view" href="{e(href)}" target="_blank" rel="noopener">보기</a>' if x["ext"] == "pdf" else
                 f'<a class="fl-view" href="{e(rel + x["preview"])}" target="_blank" rel="noopener">미리보기</a>' if x.get("preview") else "")
-        txt = " ".join([x["title"], x.get("desc", ""), x["cat"], x["_k"], x["source"], x["ext"]]).lower()
         auto = ' <span class="fl-auto">자동 계산</span>' if x.get("pick") else ""
-        added = x.get("added") if DATE_RE.match(str(x.get("added") or "")) else ""
-        if not added:
-            warn(f"파일 자료실: 올린 날(added) 없음 → 최신순에서 맨 뒤 ({x['id']})")
-        up = f" · 올린 날 {added.replace('-', '.')}" if added else ""
-        rows.append(f'<tr data-k="{e(x["_k"])}" data-p="{x.get("pin") or ""}" data-c="{e(x["cat"])}" data-a="{1 if x.get("pick") else 0}" data-d="{e(added)}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"><td class="fl-no">{i}</td>'
-                    f'<td class="fl-kc"><span class="fl-k {x["_kc"]}">{e(x["_k"])}</span></td>'
-                    f'<td class="fl-t"><b>{e(x["title"])}{auto}</b>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}<p class="fl-src">출처: {e(x["source"])}{up}</p></td>'
-                    f'<td class="fl-cat">{e(x["cat"])}</td><td class="fl-sz">{fl_size(x["size"])}{big}</td>'
-                    f'<td class="fl-get">{view}<a class="fl-dl" href="{e(href)}" download="{e(x["dl"])}">받기</a></td></tr>')
-    kchips = '<button type="button" class="chip" data-fk="" aria-pressed="true">전체 <span class="n">' + str(len(items)) + '</span></button>' + "".join(
-        f'<button type="button" class="chip" data-fk="{e(k)}" aria-pressed="false">{e(k)} <span class="n">{n}</span></button>' for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]))
-    copts = '<option value="">분류 전체</option>' + "".join(f'<option value="{e(c)}">{e(c)} ({sum(1 for x in items if x["cat"] == c)})</option>' for c in cats)
+        pin = '<span class="fl-pin">고정</span>' if x.get("pin") else ""
+        up = f'<span>올린 날 {x["_added"].replace("-", ".")}</span>' if x["_added"] else ""
+        desc = (f'<details class="fl-d"><summary>설명</summary>{f"<p>{e(x[chr(100)+chr(101)+chr(115)+chr(99)])}</p>" if x.get("desc") else ""}'
+                f'<p class="fl-src">출처: {e(x["source"])}</p></details>')
+        attrs = ""
+        if full:
+            txt = " ".join([x["title"], x.get("desc", ""), x["cat"], x["_t"], x["_k"], x["source"], x["ext"]]).lower()
+            attrs = (f' data-k="{e(x["_k"])}" data-p="{x.get("pin") or ""}" data-t="{e(x["_t"])}" data-a="{1 if x.get("pick") else 0}" data-s="{1 if x.get("sp") else 0}"'
+                     f' data-d="{e(x["_added"])}" data-n="{e(x["title"])}" data-f="{e(x["file"])}" data-q="{e(txt)}"')
+        return (f'<li class="fl-i"{attrs}><span class="fl-k {x["_kc"]}">{e(x["_k"])}</span>'
+                f'<div class="fl-tt">{pin}<b>{e(x["title"])}</b>{auto}<div class="fl-meta"><span>{e(x["_t"])}</span><span>{fl_size(x["size"])}{big}</span>{up}{desc}</div></div>'
+                f'<div class="fl-get">{view}<a class="fl-dl" href="{e(href)}" download="{e(x["dl"])}">받기</a></div></li>')
+
+    # 전체 보기(검색·필터가 없을 때): 고정 패키지 + 탭마다 추천 3개 + '모두 보기'
+    ov = []
+    if pins:
+        ov.append(f'<section class="fl-sec"><div class="fl-sh"><h2>먼저 받는 서류 패키지<span>업종별 {len(pins)}종</span></h2></div>'
+                  f'<ul class="fl-list">{"".join(row(x, False) for x in pins)}</ul></section>')
+    for t in tabs:
+        top = [x for x in items if x["_t"] == t and not x.get("pin")][:3]
+        if not top:
+            continue
+        ov.append(f'<section class="fl-sec"><div class="fl-sh"><h2>{e(t)}<span>{tcount[t]}개</span></h2>'
+                  f'<a href="?t={quote(t)}" data-go="{e(t)}">모두 보기 →</a></div><ul class="fl-list">{"".join(row(x, False) for x in top)}</ul></section>')
+    tab_btns = (f'<button type="button" class="fl-tab" role="tab" data-tab="" aria-selected="true">전체 <span class="n">{len(items)}</span></button>'
+                + "".join(f'<button type="button" class="fl-tab" role="tab" data-tab="{e(t)}" aria-selected="false">{e(t)} <span class="n">{tcount[t]}</span></button>' for t in tabs))
+    kopts = '<option value="">형식 전체</option>' + "".join(f'<option value="{e(k)}">{e(k)} ({n})</option>' for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]))
     tot = sum(x["size"] for x in items)
+    legacy = {c: t for c, t in FL_CAT_TAB.items()}
     contact = (site.get("operator") or {}).get("contact_url") or ""
     contact_a = f'<a href="{e(contact)}" target="_blank" rel="noopener">{e((site.get("operator") or {}).get("contact_label") or "문의 창구")}</a>' if safe_url(contact) else "문의 창구"
     body = f"""
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="{rel}">홈</a><span>/</span><a href="../">서식·자료</a><span>/</span>양식·파일 자료실</p>
   <h1>양식·파일 자료실 <small style="font-size:.55em;font-weight:700;color:var(--text-2)">한글·엑셀·PPT·PDF {len(items)}개</small></h1>
-  <p>내려받아 고쳐 쓰는 파일을 한곳에 모았습니다. 현장 실무 서식·매뉴얼·교안 원본 {len(items) - len(sp)}개와 SafePlum 제작 양식 {len(sp)}종입니다. <b>자동 계산</b> 표시가 붙은 엑셀(수식·목록 선택이 들어 있는 파일)을 앞에 두었습니다. 회원가입 없이 받고, 회사 이름과 내용은 사업장에 맞게 고쳐 쓰세요. 화면에서 바로 작성·인쇄하려면 <a href="{rel}tools/forms/">작성기</a>를 쓰세요.</p>
+  <p>내려받아 고쳐 쓰는 파일을 주제별로 모았습니다. 현장 실무 서식·매뉴얼·교안 원본 {len(items) - len(sp)}개와 SafePlum 제작 양식 {len(sp)}종입니다. <b>자동 계산</b> 표시는 수식·목록 선택이 들어 있는 엑셀입니다. 회원가입 없이 받고, 회사 이름과 내용은 사업장에 맞게 고쳐 쓰세요. 화면에서 바로 작성·인쇄하려면 <a href="{rel}tools/forms/">작성기</a>를 쓰세요.</p>
 </div></section>
 <section class="wrap" style="margin-top:8px">{FL_CSS}
+<div id="flTop" aria-hidden="true"></div><nav class="fl-tabs" aria-label="자료 분류"><div class="fl-tabs-in" role="tablist">{tab_btns}</div></nav>
 <div class="fl-bar" role="search">
-  <div class="chips" aria-label="파일 형식">{kchips}</div>
-  <div class="fl-row"><select id="flCat" aria-label="분류">{copts}</select><select id="flSort" aria-label="정렬"><option value="">추천순</option><option value="new">최신순</option><option value="name">이름순</option></select><input id="flQ" type="search" placeholder="제목·내용으로 찾기 (예: 위험성평가, 시나리오, 건설)" aria-label="파일 찾기"></div>
+  <input id="flQ" type="search" placeholder="제목·내용으로 찾기 (예: 위험성평가, 시나리오, 지게차)" aria-label="파일 찾기">
+  <select id="flK" aria-label="파일 형식">{kopts}</select>
+  <select id="flSort" aria-label="정렬"><option value="">추천순</option><option value="new">최신순</option><option value="name">이름순</option></select>
+  <button type="button" class="chip" id="flAuto" aria-pressed="false">자동 계산만 <span class="n">{sum(1 for x in items if x.get("pick"))}</span></button>
+  <button type="button" class="chip" id="flSp" aria-pressed="false">SafePlum 제작 <span class="n">{len(sp)}</span></button>
 </div>
-<p class="fl-quick"><button type="button" class="chip" id="flAuto" aria-pressed="false">자동 계산만 <span class="n">{sum(1 for x in items if x.get("pick"))}</span></button></p>
+<div id="flOv" hidden>{"".join(ov)}</div>
+<div id="flAll">
 <p class="fl-cnt" id="flCnt" role="status">파일 {len(items)}개 · 모두 {fl_size(tot)}</p>
-<div class="table-wrap" style="border:0;background:transparent"><table class="fl-tbl"><thead><tr><th class="fl-no">번호</th><th>형식</th><th>제목</th><th>분류</th><th>용량</th><th style="text-align:right">받기</th></tr></thead>
-<tbody id="flBody">{"".join(rows)}</tbody></table><p class="fl-empty" id="flEmpty" hidden>찾는 파일이 없습니다. 다른 낱말로 찾거나 분류를 '전체'로 바꿔 보세요.</p></div>
+<ul class="fl-list" id="flList">{"".join(row(x) for x in items)}</ul><p class="fl-empty" id="flEmpty" hidden>찾는 파일이 없습니다. 다른 낱말로 찾거나 '전체' 탭에서 찾아 보세요.</p></div>
 <div class="lawbox" style="margin-top:24px"><h3>받기 전에</h3>
   <p><b>한글(HWP) 파일</b>은 한컴오피스 한글이나 무료 '한컴오피스 뷰어'에서 열립니다. 엑셀 파일은 Excel·한셀·Google 스프레드시트에서, PPT는 PowerPoint·한쇼에서 열립니다. PDF는 '보기'를 누르면 브라우저에서 바로 볼 수 있습니다.</p>
   <p><b>용량 큰 파일</b>(10MB 이상)은 휴대폰 데이터 대신 Wi-Fi에서 받는 것을 권합니다.</p>
   <p><b>정리한 내용</b> — 올리기 전에 파일 속 개인 이름·연락처·현장명과 문서 작성자 정보를 지웠고, 회사 내부 자료·민간 업체 홍보물은 올리지 않았습니다. 공공기관 자료는 출처를 적었으며, 법령이 바뀌었을 수 있으니 근거 조문은 <a href="{rel}laws/">현행 법령</a>으로 다시 확인하세요.</p>
   <p class="src-line">저작권이나 개인정보 문제로 내려야 할 파일이 있으면 {contact_a}로 알려 주세요. 확인 후 바로 내립니다.</p>
 </div></section>
-<script>(function(){{var b=document.getElementById("flBody"),rs=[].slice.call(b.rows),q=document.getElementById("flQ"),c=document.getElementById("flCat"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),au=document.getElementById("flAuto"),so=document.getElementById("flSort"),a=false,k="",tot=cnt.textContent;
-var ch=[].slice.call(document.querySelectorAll("[data-fk]"));
-var rs0=rs.slice(),pop=null;
-function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();var pn=rs.filter(function(r){{return r.dataset.p}});if(pn.length){{pn.sort(function(x,y){{return x.dataset.p-y.dataset.p}});rs=pn.concat(rs.filter(function(r){{return !r.dataset.p}}))}}rs.forEach(function(r){{b.appendChild(r)}})}}
-function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),cv=c.value,n=0;rs.forEach(function(r){{var ok=(!k||r.dataset.k===k)&&(!cv||r.dataset.c===cv)&&(!a||r.dataset.a==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok){{n++;r.cells[0].textContent=n}}}});em.hidden=n>0;cnt.textContent=(k||cv||a||s.length)?"찾은 파일 "+n+"개":tot;try{{var u=new URL(location.href);if(so.value)u.searchParams.set("s",so.value);else u.searchParams.delete("s");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){{}}}}
-ch.forEach(function(x){{x.addEventListener("click",function(){{k=x.dataset.fk;ch.forEach(function(y){{y.setAttribute("aria-pressed",y===x?"true":"false")}});run()}})}});
-q.addEventListener("input",run);c.addEventListener("change",run);so.addEventListener("change",function(){{order();run()}});
-au.addEventListener("click",function(){{a=!a;au.setAttribute("aria-pressed",a?"true":"false");run()}});
-try{{var u=new URLSearchParams(location.search);if(u.get("q"))q.value=u.get("q");if(u.get("c"))c.value=u.get("c");if(u.get("auto")==="1"){{a=true;au.setAttribute("aria-pressed","true")}}if(location.hash==="#safeplum")c.value={json.dumps(SP_CAT,ensure_ascii=False)};if(u.get("s")==="new"||u.get("s")==="name"){{so.value=u.get("s");order()}}run()
+<script>(function(){{var L=document.getElementById("flList"),rs0=[].slice.call(L.children),rs=rs0.slice(),q=document.getElementById("flQ"),ks=document.getElementById("flK"),so=document.getElementById("flSort"),
+au=document.getElementById("flAuto"),spb=document.getElementById("flSp"),ov=document.getElementById("flOv"),all=document.getElementById("flAll"),cnt=document.getElementById("flCnt"),em=document.getElementById("flEmpty"),
+tb=[].slice.call(document.querySelectorAll(".fl-tab")),tot=cnt.textContent,T="",A=false,S=false,pop=null,LEG={json.dumps(legacy, ensure_ascii=False)},SPC={json.dumps(SP_CAT, ensure_ascii=False)};
+function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();var pn=rs.filter(function(r){{return r.dataset.p}});if(pn.length){{pn.sort(function(x,y){{return x.dataset.p-y.dataset.p}});rs=pn.concat(rs.filter(function(r){{return !r.dataset.p}}))}}rs.forEach(function(r){{L.appendChild(r)}})}}
+function sync(){{try{{var u=new URL(location.href),p=u.searchParams;[["t",T],["q",q.value.trim()],["s",so.value],["k",ks.value],["auto",A?"1":""],["sp",S?"1":""]].forEach(function(kv){{if(kv[1])p.set(kv[0],kv[1]);else p.delete(kv[0])}});p.delete("c");history.replaceState(null,"",u.pathname+(p.toString()?"?"+p.toString():"")+(u.hash==="#safeplum"?"":u.hash))}}catch(e){{}}}}
+function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),k=ks.value,n=0,flt=!!(T||k||A||S||s.length||so.value);
+tb.forEach(function(b){{b.setAttribute("aria-selected",b.dataset.tab===T?"true":"false")}});ov.hidden=flt;all.hidden=!flt;
+rs.forEach(function(r){{var ok=(!T||r.dataset.t===T)&&(!k||r.dataset.k===k)&&(!A||r.dataset.a==="1")&&(!S||r.dataset.s==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok)n++}});
+em.hidden=n>0;cnt.textContent=flt?(T?T+" ":"")+"파일 "+n+"개"+(s.length&&T?" — 다른 탭은 '전체'에서 찾기":""):tot;sync()}}
+function go(t){{T=t;run();var hd=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hd-h"),10)||56,y=document.getElementById("flTop").getBoundingClientRect().top+window.scrollY-hd;if(window.scrollY>y)window.scrollTo(0,y);var sb=tb.filter(function(b){{return b.dataset.tab===T}})[0];if(sb)sb.parentNode.scrollLeft=Math.max(0,sb.offsetLeft-24)}}
+tb.forEach(function(b){{b.addEventListener("click",function(){{go(b.dataset.tab)}})}});
+[].slice.call(document.querySelectorAll("[data-go]")).forEach(function(a){{a.addEventListener("click",function(ev){{ev.preventDefault();go(a.dataset.go)}})}});
+q.addEventListener("input",run);ks.addEventListener("change",run);so.addEventListener("change",function(){{order();run()}});
+au.addEventListener("click",function(){{A=!A;au.setAttribute("aria-pressed",A?"true":"false");run()}});spb.addEventListener("click",function(){{S=!S;spb.setAttribute("aria-pressed",S?"true":"false");run()}});
+try{{var u=new URLSearchParams(location.search),c=u.get("c")||"";if(u.get("q"))q.value=u.get("q");T=u.get("t")||LEG[c]||"";if(!tb.some(function(b){{return b.dataset.tab===T}}))T="";
+if(c===SPC||location.hash==="#safeplum"||u.get("sp")==="1"){{S=true;spb.setAttribute("aria-pressed","true")}}if(u.get("auto")==="1"){{A=true;au.setAttribute("aria-pressed","true")}}
+if(u.get("k")&&[].some.call(ks.options,function(o){{return o.value===u.get("k")}}))ks.value=u.get("k");if(u.get("s")==="new"||u.get("s")==="name"){{so.value=u.get("s");order()}}
 /* 인기순(2026-11-30): 최근 90일 내려받기 합계(supabase/pagestats.sql public_file_downloads). 받기가 충분히 쌓이기 전(합계 {POP_MIN}회 미만)에는 메뉴에 보이지 않는다 */
-var pg=document.querySelector('script[src*="assets/ping.js"]');if(pg&&window.fetch)fetch(pg.getAttribute("data-url")+"/rest/v1/rpc/public_file_downloads",{{method:"POST",headers:{{"Content-Type":"application/json",apikey:pg.getAttribute("data-key"),Authorization:"Bearer "+pg.getAttribute("data-key")}},body:JSON.stringify({{p_days:90}})}}).then(function(r){{return r.ok?r.json():null}}).then(function(d){{if(!Array.isArray(d))return;var m={{}},t=0;d.forEach(function(x){{if(x&&typeof x.path==="string"&&+x.n>0){{m[x.path]=+x.n;t+=+x.n}}}});if(t<{POP_MIN})return;pop=m;var o=document.createElement("option");o.value="pop";o.textContent="인기순(최근 90일 받기)";so.appendChild(o);if(u.get("s")==="pop"){{so.value="pop";order();run()}}}}).catch(function(){{}})}}catch(e){{}}}})();</script>"""
+var pg=document.querySelector('script[src*="assets/ping.js"]');if(pg&&window.fetch)fetch(pg.getAttribute("data-url")+"/rest/v1/rpc/public_file_downloads",{{method:"POST",headers:{{"Content-Type":"application/json",apikey:pg.getAttribute("data-key"),Authorization:"Bearer "+pg.getAttribute("data-key")}},body:JSON.stringify({{p_days:90}})}}).then(function(r){{return r.ok?r.json():null}}).then(function(d){{if(!Array.isArray(d))return;var m={{}},t=0;d.forEach(function(x){{if(x&&typeof x.path==="string"&&+x.n>0){{m[x.path]=+x.n;t+=+x.n}}}});if(t<{POP_MIN})return;pop=m;var o=document.createElement("option");o.value="pop";o.textContent="인기순(최근 90일 받기)";so.appendChild(o);if(u.get("s")==="pop"){{so.value="pop";order();run()}}}}).catch(function(){{}})}}catch(e){{}}run()}})();</script>"""
     write("resources/files/index.html", page(site, rel, "resources/files/", "양식·파일 자료실 (엑셀·한글·PPT·PDF)", body,
-                                             desc=f"안전보건 양식·서식·매뉴얼·교안 파일 {len(items)}개 무료 내려받기 — 위험성평가표·TBM·작업계획서·교육계획 엑셀(자동 계산), 중대재해처벌법 따라하기 서식, 비상대응 시나리오, 안전보건관리규정·회의록 한글 양식.", active="resources/"))
+                                             desc=f"안전보건 양식·서식·매뉴얼·교안 파일 {len(items)}개 무료 내려받기 — 위험성평가 엑셀(최초·정기·수시·상시), 중대재해 반기 이행점검표, 작업계획서, 비상대응 시나리오, 안전보건관리규정·회의록 한글 양식.", active="resources/"))
 
 # ---- 무료 내려받기 양식(data/downloads.json): 관련 화면 아래 카드 + resources/templates/ 모음
 _DL = None
