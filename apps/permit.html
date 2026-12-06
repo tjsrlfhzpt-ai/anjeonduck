@@ -1959,6 +1959,55 @@
                     load(blankSnap());
                     showToast('보관하고 새 허가서를 열었습니다.');
                 };
+                // ---- 2026-12-06 안전 원스톱에서 넘긴 내용 채우기(이 작성기 앞으로 온 것만, 30분 안, 한 번만 읽음)
+                //      쓰던 허가서가 있으면 묻고 허가 대장에 보관한 뒤 새 허가서로 채운다. 확인 항목(Y/N)은 채우지 않는다 — 현장에서 직접 확인해야 하므로
+                const PERM_TYPE = [[/화기/, 'hot'], [/밀폐/, 'conf'], [/정전/, 'elec'], [/고소/, 'height'], [/양중|크레인/, 'lift'], [/건설기계/, 'heavy']];
+                const takeHandoff = () => {
+                    const HK = 'safetake.handoff.v1';
+                    let h = null;
+                    try { h = JSON.parse(localStorage.getItem(HK) || 'null'); } catch (e) { h = null; }
+                    if (!h || typeof h !== 'object' || h.to !== 'permit') return;
+                    try { localStorage.removeItem(HK); } catch (e) { /* 무시 */ }
+                    const d = h.data;
+                    if (!d || typeof d !== 'object' || !(Date.now() - (+h.at || 0) < 30 * 60 * 1000)) return;
+                    const sv = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n || 300) : '');
+                    const from = sv(d.from, 40) || '다른 작성기';
+                    if (isBusy()) {
+                        if (!window.confirm(from + '에서 넘긴 내용으로 새 허가서를 만들까요?\n(지금 쓰던 허가서는 허가 대장에 보관합니다)')) return;
+                        if (!putHistory()) return;
+                    }
+                    load(blankSnap());
+                    const f = form.value;
+                    f.title = sv(d.work, 80); f.place = sv(d.place, 80); f.lead = sv(d.leader, 40);
+                    const date = /^\d{4}-\d{2}-\d{2}$/.test(sv(d.date, 10)) ? sv(d.date, 10) : '';
+                    const tm = /(\d{1,2}):(\d{2})/.exec(sv(d.time, 20));
+                    if (date) {
+                        f.start = date + 'T' + (tm ? pad(+tm[1]) + ':' + tm[2] : '09:00');
+                        f.end = date + 'T18:00';
+                        if (f.end <= f.start) f.end = f.start;
+                        f.no = nextNo(f.start, f.pid);
+                    }
+                    const names = (Array.isArray(d.perm) ? d.perm : []).map(x => sv(x, 60));
+                    const tps = [];
+                    names.forEach(n => PERM_TYPE.forEach(([re, id]) => { if (re.test(n) && !tps.includes(id)) tps.push(id); }));
+                    if ((Array.isArray(d.feat) ? d.feat : []).some(x => /굴착/.test(sv(x, 30))) && !tps.includes('exc')) tps.push('exc');
+                    f.types = TYPE_IDS.filter(id => tps.includes(id));
+                    const rs = (Array.isArray(d.risks) ? d.risks : []).slice(0, 8).filter(r => r && typeof r === 'object' && sv(r.hazard, 200));
+                    f.hazards = rs.map(r => '· ' + (sv(r.type, 20) ? sv(r.type, 20) + ' — ' : '') + sv(r.hazard, 200) + (sv(r.measure, 200) ? ' → ' + sv(r.measure, 200) : '')).join('\n').slice(0, 1500);
+                    // 원스톱 보호구 이름(예: '안전모(턱끈 체결)', '절연장갑')을 허가서 보호구 칸에 맞춘다. 맞는 칸이 없는 것은 '그 밖의 보호구'로
+                    const pp = sv(d.ppe, 400).split(/\s*,\s*(?![^()]*\))/).filter(Boolean);
+                    const PPE_RE = { '안전모': /^안전모/, '안전대': /^안전대/, '안전화': /^안전화|^절연화/, '보안경': /^보안경/, '보안면': /^보안면|용접용 보안면/, '절연용 보호구': /^절연/, '방열복': /^방열/, '방진마스크': /^방진마스크/, '송기마스크': /^송기마스크/, '공기호흡기': /^공기호흡기/ };
+                    const hit = new Set(), rest = [];
+                    pp.forEach(x => { const k = PPE.filter(p => PPE_RE[p] && PPE_RE[p].test(x)); if (k.length) k.forEach(p => hit.add(p)); else rest.push(x); });
+                    f.ppe = PPE.filter(p => hit.has(p));
+                    f.ppeEtc = rest.join(', ').slice(0, 120);
+                    if (names.some(n => /혼재/.test(n))) f.isContract = true;
+                    workers.value = (Array.isArray(d.workers) ? d.workers : []).slice(0, 40).filter(w => w && typeof w === 'object' && sv(w.n, 40)).map(w => ({ org: sv(w.o, 40), name: sv(w.n, 40) }));
+                    persist();
+                    showToast(from + '에서 작업명·일시·허가 종류·위험요인·작업자를 채웠습니다. 확인 항목은 현장에서 직접 확인하세요.');
+                };
+                onMounted(() => { setTimeout(takeHandoff, 60); });
+
                 // 반복 작업용 복제: 작업 개요·인원·보호구·항목 구성은 그대로, 확인 결과·측정·결재 진행·완료 기록은 비운다(매번 다시 확인해야 하므로)
                 const cloneAsNew = (src) => {
                     const s = cleanSnap(JSON.parse(JSON.stringify(src)));
