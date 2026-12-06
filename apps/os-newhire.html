@@ -178,7 +178,7 @@
   function leftLinks(K) {
     var L = links(K), g = "", h = '<div class="card"><h2>배치 전 점검</h2>' + K.warnList(K.warnings()) + "</div>";
     h += '<div class="card"><h2>이어 쓰기</h2>' + L.map(function (r, n) { var hd = r.g !== g ? '<p class="ck-h">' + K.esc(r.g) + "</p>" : ""; g = r.g; return hd + '<div class="lk"><span class="nm">' + K.esc(r.n) + (r.fill ? '<span class="lk-tag fill">내용 채움</span>' : "") + '</span><span class="why">' + K.esc(r.why) + (r.law ? "<small>" + K.esc(r.law) + "</small>" : "") + '</span><span class="ac"><button type="button" class="btn btn-sm' + (r.fill ? " btn-pri" : "") + '" data-act="link" data-n="' + n + '">' + (r.fill ? "채워서 열기" : "열기") + "</button></span></div>"; }).join("") + "</div>";
-    h += '<div class="card"><h2>다른 원스톱</h2><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-accident/">사고 대응 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a></div></div>';
+    h += '<div class="card"><h2>다른 원스톱</h2><div class="row-acts"><a class="btn btn-sm" href="../onestop/">안전 원스톱</a><a class="btn btn-sm" href="../os-accident/">사고 대응 원스톱</a><a class="btn btn-sm" href="../os-contractor/">협력업체 작업 원스톱</a><a class="btn btn-sm" href="../os-drill/">훈련 원스톱</a></div></div>';
     return h;
   }
 
