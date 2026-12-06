@@ -789,6 +789,7 @@ tr.q-hide{display:none}
     isOn: function (k) { var s = F.sections.filter(function (x) { return x.k === k; })[0]; return !!s && secOn(s.k, s); },
     show: function (keys) { var ch = false; (keys || []).forEach(function (k) { var s = F.sections.filter(function (x) { return x.k === k; })[0]; if (s && !secOn(s.k, s)) { LY.on = LY.on || {}; LY.on[s.k] = true; ch = true; } }); if (ch) { laySave(); layDraw(); render(); } return ch; },
     setField: function (k, v) { state["f." + k] = v == null ? "" : String(v); },
+    setText: function (k, v) { state["x." + k] = v == null ? "" : String(v); },   // 2026-12-06 글 칸(의견·건의 등) — 업무일지 가져오기용
     commit: function (msg) { try { runCalc(); } catch (e) {} clearTimeout(tm); tm = null; flush(); layDraw(); render(); if (msg) say(msg); }
   };
   try { document.dispatchEvent(new CustomEvent("spform:ready")); } catch (e) {}

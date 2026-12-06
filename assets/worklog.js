@@ -1,5 +1,6 @@
 /* SafePlum 업무일지(안전·보건관리자, 일일·주간·월간) 연결 기능 — 2026-12-01
-   - 일일: 이어서 새 일지 쓰기(어제 '내일 계획' → 오늘 '금일 작업', 미조치 지적 이월, 점검 대상 기계 유지), 오늘 TBM 일지 가져오기, 이번 달 작성일 표시
+   - 일일: 이어서 새 일지 쓰기(어제 '내일 계획' → 오늘 '금일 작업', 미조치 지적 이월, 점검 대상 기계 유지), 오늘 TBM 일지 가져오기,
+     오늘 순회점검 지적·위험성평가 실시 가져오기(2026-12-06), 이번 달 작성일 표시
    - 주간·월간: 이 브라우저에 보관된 일일 일지로 표를 채운다(요일별 업무, 지적·조치, 교육, 재해, 월간 실적 집계)
    데이터는 모두 이 브라우저(localStorage)에서만 읽고 쓴다. 서식 저장·보관 규칙은 form.body.html 의 window.SPForm 을 거친다. */
 (function () {
@@ -141,6 +142,56 @@
         if (!fresh.length) { api.say("오늘 TBM은 이미 들어가 있습니다"); return; }
         api.setTable("edu", have.concat(fresh)); api.commit("TBM " + fresh.length + "건을 안전교육·TBM 표에 넣었습니다");
       }
+      // 2026-12-06 같은 날짜 순회점검 지적사항 → '이상 발견·조치' 표, 위험성평가 실시 → '의견·건의·특기사항'에 한 줄
+      function dayKey(v) { var m = /(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/.exec(S(v)); return m ? m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]) : ""; }
+      function patrolRows(date) {
+        var s = lget(P + "patrol.v1", null); if (!s || typeof s !== "object") return [];
+        var snaps = [{ formData: s.formData, findings: s.findings }].concat((Array.isArray(s.history) ? s.history : []).map(function (h) { return h && h.snap; }));
+        var out = [], seen = {};
+        snaps.forEach(function (sn) {
+          if (!sn || !sn.formData || dayKey(sn.formData.date) !== date || !Array.isArray(sn.findings)) return;
+          sn.findings.forEach(function (f) {
+            if (!f || !S(f.hazard).trim()) return;
+            var k = S(f.fid) || S(f.hazard); if (seen[k]) return; seen[k] = 1;
+            out.push([S(f.zone).trim() || "순회점검", S(f.hazard).trim(), S(f.fixNote).trim() || S(f.demand).trim(), S(f.owner).trim(), f.status === "조치 완료" ? "완료" : "진행중"]);
+          });
+        });
+        return out;
+      }
+      function riskLines(date) {
+        var out = [], a = lget(P + "risk.docs.v1", []); if (!Array.isArray(a)) a = [];
+        a.forEach(function (x) {
+          var d = x && x.data; if (!d || !Array.isArray(d.rows) || dayKey(d.date) !== date) return;
+          var n = d.rows.filter(function (r) { return r && S(r.hazard || r.risk).trim(); }).length; if (!n) return;
+          var kind = Array.isArray(d.types) && d.types[d.type] ? S(d.types[d.type]) : "";
+          out.push("· 위험성평가" + (kind ? "(" + kind + ")" : "") + " 실시 — " + (S(d.dept).trim() || S(d.group).trim() || "작업") + ", 위험요인 " + n + "건");
+        });
+        var seen = {};
+        [lget(P + "onestop.v1", null)].concat(lget(P + "onestop.list.v1", []) || []).forEach(function (s) {
+          if (!s || typeof s !== "object" || s.ex || seen[s.id] || !s.info || !Array.isArray(s.rows)) return;
+          seen[s.id] = 1;
+          if (dayKey(s.info.date) !== date) return;
+          var n = s.rows.filter(function (r) { return r && S(r.hazard).trim(); }).length; if (!n) return;
+          out.push("· 위험성평가(안전 원스톱) 실시 — " + (S(s.info.work).trim() || "작업") + ", 위험요인 " + n + "건");
+        });
+        return out;
+      }
+      function importInsp() {
+        var st = api.get(), date = docDate(st, "") || ymd(new Date()), pr = patrolRows(date), rl = riskLines(date), done = [];
+        if (!pr.length && !rl.length) { api.say(md(date) + "에 저장된 순회점검 지적사항·위험성평가가 없습니다 — 순회점검일지·위험성평가 작성기·안전 원스톱에서 같은 날짜로 쓰면 가져올 수 있습니다"); return; }
+        if (pr.length) {
+          var have = rowsOf(st, "fix").map(function (r) { return [r[0], r[1], r[2], r[3], r[4]]; }), seen = {};
+          have.forEach(function (r) { seen[norm(r[1])] = 1; });
+          var fresh = pr.filter(function (r) { return !seen[norm(r[1])]; });
+          if (fresh.length) { api.setTable("fix", have.concat(fresh)); done.push("순회점검 지적 " + fresh.length + "건 → 이상 발견·조치"); }
+        }
+        if (rl.length) {
+          var memo = S(st["x.memo"]), add = rl.filter(function (l) { return memo.indexOf(l) < 0; });
+          if (add.length) { api.setText("memo", (memo.trim() ? memo.replace(/\s+$/, "") + "\n" : "") + add.join("\n")); done.push("위험성평가 " + add.length + "건 → 의견·건의·특기사항"); }
+        }
+        if (!done.length) { api.say("오늘 순회점검·위험성평가는 이미 들어가 있습니다"); return; }
+        api.commit(done.join(", ") + "을 넣었습니다");
+      }
       var view = null;   // 달력에 보이는 달(처음에는 문서 날짜의 달)
       function draw() {
         var st = api.get(), d = view || pd(docDate(st, "")) || new Date(), y = d.getFullYear(), m = d.getMonth();
@@ -155,9 +206,11 @@
             (x && x.id ? ' data-open="' + x.id + '" title="' + esc(md(ds)) + ' 일지 열기"' : x ? ' disabled title="지금 쓰는 문서"' : " disabled") + ">" + i + "</button>";
         }
         var tbmN = role === "safety" ? tbmRows(docDate(st, "") || todayS).length : 0;
+        var inspN = role === "safety" ? patrolRows(docDate(st, "") || todayS).length + riskLines(docDate(st, "") || todayS).length : 0;
         box.innerHTML = '<div class="wl-h"><b>업무일지 이어 쓰기</b><span>매일 같은 내용을 다시 적지 않게 지난 일지와 TBM 일지에서 가져옵니다(이 브라우저에 저장된 것만)</span></div>' +
           '<div class="wl-btns"><button type="button" class="btn btn-sm" data-wl="carry" title="지금 문서(또는 가장 최근 보관 일지)를 보관하고, 내일 계획·미조치 지적을 옮긴 새 일지를 만듭니다">이어서 새 일지 쓰기</button>' +
-          (role === "safety" ? '<button type="button" class="btn btn-sm btn-ghost" data-wl="tbm">오늘 TBM 가져오기' + (tbmN ? " <b>" + tbmN + "</b>" : "") + "</button>" : "") + "</div>" +
+          (role === "safety" ? '<button type="button" class="btn btn-sm btn-ghost" data-wl="tbm">오늘 TBM 가져오기' + (tbmN ? " <b>" + tbmN + "</b>" : "") + "</button>" +
+            '<button type="button" class="btn btn-sm btn-ghost" data-wl="insp" title="같은 날짜 순회점검일지의 지적사항과 위험성평가 실시 기록을 가져옵니다">오늘 점검·평가 가져오기' + (inspN ? " <b>" + inspN + "</b>" : "") + "</button>" : "") + "</div>" +
           (api.isOn("tmr") ? "" : '<p class="wl-note muted">\'내일 작업 계획\' 칸을 켜 두면 다음 날 이어 쓸 때 금일 작업으로 옮겨집니다. <button type="button" class="linkbtn" data-wl="tmr">내일 작업 계획 칸 켜기</button></p>') +
           '<div class="wl-cal"><p class="wl-ct"><button type="button" class="linkbtn" data-mv="-1" aria-label="이전 달">◀</button> <b>' + y + "년 " + (m + 1) + '월</b> <button type="button" class="linkbtn" data-mv="1" aria-label="다음 달">▶</button> 작성 ' + n + "일" + (work ? " · 지난 평일 " + work + "일 중" : "") + ' <span class="muted">— 파란 칸을 누르면 그날 일지를 엽니다</span></p><div class="wl-g">' + cells + "</div></div>";
         box.hidden = false;
@@ -166,7 +219,7 @@
         var b = ev.target.closest("[data-wl],[data-open],[data-mv]"); if (!b) return;
         if (b.dataset.mv) { var cd = view || pd(docDate(api.get(), "")) || new Date(); view = new Date(cd.getFullYear(), cd.getMonth() + +b.dataset.mv, 1); draw(); return; }
         if (b.dataset.open) { if (api.openHist(+b.dataset.open)) { view = null; draw(); } return; }
-        if (b.dataset.wl === "carry") carry(); else if (b.dataset.wl === "tbm") importTbm();
+        if (b.dataset.wl === "carry") carry(); else if (b.dataset.wl === "tbm") importTbm(); else if (b.dataset.wl === "insp") { importInsp(); draw(); }
         else if (b.dataset.wl === "tmr") { api.show(["tmr"]); api.say("'내일 작업 계획' 칸을 켰습니다 — 문서 아래쪽에 있습니다"); draw(); }
       });
       document.addEventListener("click", function (ev) { if (ev.target.closest("#fArchive,#fHist,#fClear")) setTimeout(draw, 50); });
