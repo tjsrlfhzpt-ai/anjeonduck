@@ -49,6 +49,9 @@
   function spH(emp, sp, brief) { if (emp === "d" || emp === "w1") return sp.indexOf(39) >= 0 ? 8 : 2; return brief ? 2 : 16; }
   // 자주 쓰는 특별교육 작업(별표 5 제1호라목 번호) — 나머지는 목록에서 고른다
   var SP_COMMON = [34, 38, 17, 14, 13, 26, 19, 25, 11, 36, 35, 31, 32, 6, 7, 8];
+  // 자주 쓰는 특별교육 대상 작업의 짧은 이름(버튼용 — 전체 이름은 마우스를 올리면 보이고 문서에는 원문 그대로)
+  var SP_SHORT = { 34: "밀폐공간 작업", 38: "가연물 있는 장소의 화재위험작업", 17: "75볼트 이상 정전·활선작업", 14: "크레인(1톤 이상 등) 작업", 13: "하역기계(5대 이상 보유) 작업", 26: "비계 조립·해체·변경", 19: "2미터 이상 지반 굴착", 25: "거푸집 동바리 조립·해체", 11: "프레스(5대 이상 보유) 작업", 36: "로봇작업", 35: "허가·관리대상 유해물질 제조·취급", 31: "보일러 설치·취급", 32: "압력용기 설치·취급", 6: "반응기·교반기·추출기 사용·세척", 7: "화학설비 탱크 내 작업", 8: "호퍼·저장탱크 내부작업" };
+  function cut(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
   var HARM = ["소음", "분진", "유기용제", "금속류(납·크롬 등)", "산·알칼리", "가스상 물질", "야간작업", "허가대상물질"];
   var PPE_BY = { "추락": ["안전모", "안전대"], "낙하": ["안전모", "안전화"], "비래": ["보안경"], "무너짐": ["안전모"], "끼임": ["안전화"], "절단·베임": ["베임 방지 장갑"], "충돌": ["안전조끼(반사)", "안전화"], "전도": ["미끄럼 방지 안전화"], "감전": ["절연장갑", "절연화"], "화재": ["방염 작업복"], "화학물질": ["화학물질용 보호장갑", "보안경(고글)", "방독마스크"], "질식": ["송기마스크"], "화상": ["방열 장갑"], "한랭": ["방한복·방한장갑"], "근골격계": [], "이상온도": [], "부상": ["안전화", "작업용 장갑"] };
   var PPE_ALL = ["안전모", "안전화", "작업용 장갑", "보안경", "귀마개", "방진마스크", "방독마스크", "안전대", "베임 방지 장갑", "절연장갑", "방한복·방한장갑", "안전조끼(반사)", "미끄럼 방지 안전화", "화학물질용 보호장갑", "보안경(고글)", "방열 장갑", "송기마스크", "절연화", "방염 작업복"];
@@ -94,7 +97,7 @@
   }
   function eduItems(s) { return (EDU.worker_hire || []).slice(); }
   function riskRows(s) { return s.risks.filter(function (r) { return r.h.trim(); }); }
-  function ppeAuto(s) { var o = []; riskRows(s).forEach(function (r) { (PPE_BY[r.t] || []).forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); if (s.harm.indexOf("소음") >= 0 && o.indexOf("귀마개") < 0) o.push("귀마개"); if (s.harm.indexOf("분진") >= 0 && o.indexOf("방진마스크") < 0) o.push("방진마스크"); ["안전화"].forEach(function (x) { if (o.indexOf(x) < 0) o.unshift(x); }); return o; }
+  function ppeAuto(s) { var o = []; riskRows(s).forEach(function (r) { (PPE_BY[r.t] || []).forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); if (s.harm.indexOf("소음") >= 0 && o.indexOf("귀마개") < 0) o.push("귀마개"); if (s.harm.indexOf("분진") >= 0 && o.indexOf("방진마스크") < 0) o.push("방진마스크"); if (o.indexOf("안전화") < 0 && o.indexOf("미끄럼 방지 안전화") < 0) o.unshift("안전화"); if (o.indexOf("보안경(고글)") >= 0) o = o.filter(function (x) { return x !== "보안경"; }); return o; }
   function tokens(t) { var o = []; String(t || "").replace(/[()\[\]·,./]/g, " ").split(/\s+/).forEach(function (w) { w = w.replace(/(을|를|이|가|은|는|의|에서|으로|로|및|작업|하기)$/g, ""); if (w.length >= 2 && !/^(작업|업무|담당|보조|관리|확인|점검|실시)$/.test(w)) o.push(w); }); return o; }
   function findRisks(s) {
     var tk = tokens(s.info.job + " " + s.info.work), g = s.info.grp;
@@ -143,8 +146,8 @@
   function leftSp(K) {
     var s = K.st, f = K.fld, h = "", left = (EDU.special || []).filter(function (x) { return SP_COMMON.indexOf(x.no) < 0; });
     h += '<div class="card"><h2>특별교육 대상 작업 <small style="font-weight:400;color:#64748B">별표 5 제1호라목</small></h2><p class="hint">배치 작업이 아래에 해당하면 특별교육을 추가로 합니다(법 제29조제3항). 해당 작업을 고르세요.</p>' +
-'<div class="tg">' + SP_COMMON.map(function (n) { var x = SPN[n], on = s.sp.indexOf(n) >= 0; return x ? '<button type="button" data-act="sp" data-no="' + n + '" aria-pressed="' + on + '"' + (on ? "" : ' class="off"') + ' title="' + K.esc(x.name) + '">' + n + ". " + K.esc(x.name.replace(/\(.*$/, "").slice(0, 26)) + "</button>" : ""; }).join("") + "</div>" +
-      '<label class="fld" style="margin-top:8px"><span>다른 작업 추가</span><select data-act-sel="sp"><option value="">목록에서 고르기</option>' + left.map(function (x) { return '<option value="' + x.no + '"' + (s.sp.indexOf(x.no) >= 0 ? " disabled" : "") + ">" + x.no + ". " + K.esc(x.name.slice(0, 60)) + "</option>"; }).join("") + "</select></label>" +
+'<div class="tg">' + SP_COMMON.map(function (n) { var x = SPN[n], on = s.sp.indexOf(n) >= 0; return x ? '<button type="button" data-act="sp" data-no="' + n + '" aria-pressed="' + on + '"' + (on ? "" : ' class="off"') + ' title="' + K.esc(x.name) + '">' + n + ". " + K.esc(SP_SHORT[n] || cut(x.name.replace(/\(.*$/, ""), 26)) + "</button>" : ""; }).join("") + "</div>" +
+      '<label class="fld" style="margin-top:8px"><span>다른 작업 추가</span><select data-act-sel="sp"><option value="">목록에서 고르기</option>' + left.map(function (x) { return '<option value="' + x.no + '"' + (s.sp.indexOf(x.no) >= 0 ? " disabled" : "") + ">" + x.no + ". " + K.esc(cut(x.name, 60)) + "</option>"; }).join("") + "</select></label>" +
       (s.sp.length ? '<p class="hint" style="margin-top:8px">고른 작업: ' + s.sp.map(function (n) { return "<b>" + n + "</b>. " + K.esc((SPN[n] || {}).name || ""); }).join(" / ") + "</p>" : "") + "</div>";
     if (s.sp.length) h += '<div class="card"><h2>특별교육 일정</h2><div class="grid3">' + f("교육일", "spEdu.date", { type: "date" }) + f("시간", "spEdu.time") + f("실시자", "spEdu.by") + "</div></div>";
     h += '<div class="card"><h2>특수건강진단 대상 유해인자 업무</h2><p class="hint">특수건강진단 대상 업무에 배치하면 배치 전에 배치전건강진단을 합니다(법 제130조제2항). 다른 사업장에서 6개월 안(일부 유해인자는 12개월)에 받은 결과를 내면 면제됩니다(시행규칙 제203조). 대상 유해인자는 시행규칙 별표 22로 확인하세요.</p>' + K.chips("harm", HARM) + "</div>";
@@ -229,7 +232,7 @@
     var s = K.st, i = s.info, R = riskRows(s), ps = P(s), rows = Math.max(5, ps.length);
     var h = K.head("배치 작업 위험 안내서", siteLine(K), "risk");
     h += '<table class="t"><tr><th style="width:16%">작업</th><td>' + K.esc(i.job) + (i.work ? " — " + K.esc(i.work) : "") + '</td><th style="width:16%">관리감독자</th><td style="width:18%">' + K.esc(i.mgr) + "</td></tr></table>";
-    h += '<h3>이 작업의 위험과 지킬 것</h3><table class="t sm"><tr><th style="width:5%">No</th><th style="width:42%">유해·위험요인</th><th>대책·지킬 것</th></tr>' + (R.length ? R.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.h) + "</td><td>" + K.esc(r.m) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c muted">위험요인을 넣으세요.</td></tr>') + "</table>";
+    h += '<h3>이 작업의 위험과 지킬 것</h3><table class="t sm"><tr><th style="width:5%">No</th><th style="width:42%">유해·위험요인</th><th>대책·지킬 것</th></tr>' + (R.length ? R.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.h) + "</td><td>" + K.esc(r.m) + "</td></tr>"; }).join("") : K.blankRows(3, 4, "왼쪽에서 위험요인을 넣으세요.")) + "</table>";
     var pp = s.ppe.length ? s.ppe : ppeAuto(s);
     h += '<h3>착용할 보호구</h3><div class="chkl">' + pp.map(function (x) { return "<span>■ " + K.esc(x) + "</span>"; }).join("") + "</div>";
     h += '<h3>안전수칙</h3><div class="box" style="min-height:0">' + s.rules.filter(function (r) { return r.trim(); }).map(function (r, n) { return (n + 1) + ". " + K.esc(r); }).join("<br>") + "</div>";

@@ -208,7 +208,7 @@
   function period(K) { var i = K.st.info; return [i.from ? K.kdate(i.from) : "", i.to && i.to !== i.from ? K.kdate(i.to) : ""].filter(Boolean).join(" ~ ") + (i.time ? " (" + i.time + ")" : ""); }
   function riskTable(K) {
     var R = riskRows(K.st);
-    return '<table class="t sm"><tr><th style="width:5%">No</th><th style="width:42%">유해·위험요인</th><th>대책</th></tr>' + (R.length ? R.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.h) + "</td><td>" + K.esc(r.m) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c muted">정보 제공서 탭에서 위험요인을 넣으세요.</td></tr>') + "</table>";
+    return '<table class="t sm"><tr><th style="width:5%">No</th><th style="width:42%">유해·위험요인</th><th>대책</th></tr>' + (R.length ? R.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.h) + "</td><td>" + K.esc(r.m) + "</td></tr>"; }).join("") : K.blankRows(3, 4, "정보 제공서 탭에서 위험요인을 넣으세요.")) + "</table>";
   }
   function docOverview(K) {
     var s = K.st, i = s.info, F = feats(s), sp = spList(s);
@@ -246,7 +246,7 @@
     if (!m.on) { h += '<div class="box" style="min-height:20mm">같은 장소·시간에 함께 하는 다른 작업이 없음을 확인했습니다.</div>'; }
     else {
       h += '<h3>같은 장소에서 함께 하는 작업</h3><table class="t sm"><tr><th style="width:5%">No</th><th style="width:22%">작업 주체</th><th>작업 내용</th><th style="width:16%">시간</th><th style="width:18%">위치</th></tr>' +
-        (m.list.length ? m.list.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.who) + "</td><td>" + K.esc(r.work) + '</td><td class="c">' + K.esc(r.time) + "</td><td>" + K.esc(r.place) + "</td></tr>"; }).join("") : '<tr><td colspan="5" class="c muted">함께 하는 작업을 넣으세요.</td></tr>') + "</table>";
+        (m.list.length ? m.list.map(function (r, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(r.who) + "</td><td>" + K.esc(r.work) + '</td><td class="c">' + K.esc(r.time) + "</td><td>" + K.esc(r.place) + "</td></tr>"; }).join("") : K.blankRows(5, 3, "함께 하는 작업을 넣으세요.")) + "</table>";
       h += '<h3>혼재로 생길 수 있는 위험 <small>시행령 제53조의2</small></h3><div class="chkl">' + MIX.map(function (x) { return "<span>" + (m.kinds.indexOf(x[0]) >= 0 ? "■" : "□") + " " + K.esc(x[1]) + "</span>"; }).join("") + "</div>";
       h += "<h3>조정 내용(작업 시기·내용·안전보건조치)</h3>" + K.ed("mix.adj", null, "조정한 작업 시간·구역·신호·감시 방법", "box");
       h += '<table class="t" style="margin-top:6px"><tr><th style="width:16%">협의일</th><td style="width:34%">' + K.esc(m.date ? K.kdate(m.date) : "") + '</td><th style="width:16%">협의 참석</th><td>' + K.esc(m.by) + "</td></tr></table>";
