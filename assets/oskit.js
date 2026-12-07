@@ -324,12 +324,23 @@
     window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); save(); } });
   }
 
+  // 빈 표 줄(손으로 적을 칸) — 안내 글은 화면에만 보이고 인쇄되지 않는다
+  function blankRows(cols, n, hint) {
+    var h = "";
+    for (var i = 0; i < n; i++) {
+      h += '<tr class="blank"><td class="c">' + (i + 1) + "</td>";
+      for (var c = 1; c < cols; c++) h += "<td>" + (i === 0 && c === 1 && hint ? '<span class="no-print muted">' + esc(hint) + "</span>" : "") + "</td>";
+      h += "</tr>";
+    }
+    return h;
+  }
+
   var K = {
     esc: esc, S: S, N: N, ymd: ymd, pd: pd, isDate: isDate, addDays: addDays, addMonths: addMonths, diffDays: diffDays, kdate: kdate, kdw: kdw, uid: uid, clone: clone, pick: pick, shuffle: shuffle, hash: hash, josa: josa, lines: lines, nl: nl, pad: pad,
     today: function () { return ymd(); },
     get: getP, set: setP, fld: fld, chk: chk, chips: chips, radio: radio, ed: ed, sheet: sheet, head: head, warnList: warnList, jd: jd, opts: opts,
     toast: toast, modal: modal, confirm: confirmBox, touch: touch, go: go, sendTo: sendTo, sign: sign, sigImg: sigImg, lget: lget, lset: lset,
-    warnings: warnsAll, tab: function () { return TAB; }
+    warnings: warnsAll, tab: function () { return TAB; }, blankRows: blankRows
   };
   Object.defineProperty(K, "st", { get: function () { return ST; } });
 

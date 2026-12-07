@@ -141,9 +141,11 @@
   // ---------- 공유 문안(개인정보 빼고)
   function autoShare(K, s) {
     s = s || K.st; var i = s.info, j = J(K, s), when = i.date ? K.kdate(i.date) : "", plans = s.plans.filter(function (p) { return p.t.trim(); });
-    var who = j.v.length ? (j.v.length === 1 ? "작업자 1명이" : "작업자 " + j.v.length + "명이") : "작업자가";
-    var hurt = !j.acc ? "다친 사람은 없었지만 큰 사고로 이어질 수 있었습니다(아차사고)." : j.dead ? "안타깝게도 사망자가 발생했습니다." : (j.v.length ? "다쳐 치료를 받고 있습니다." : "다쳤습니다.");
-    var t = when + " " + (i.place || "작업장") + "에서 " + (i.work || "작업") + " 중 " + (i.type ? K.josa(i.type, "이", "가") + " " : "") + "사고가 있었습니다. " + (j.acc ? who + " " + hurt : hurt);
+    if (!i.date && !i.place.trim() && !i.work.trim() && !i.type) return "";
+    var t = [when, (i.place || "작업장") + "에서", (i.work || "작업") + " 중", (i.type ? i.type + " " : "") + "사고가 있었습니다."].filter(Boolean).join(" ") + " ";
+    if (!j.acc) t += i.kind === "물적 사고" ? "다친 사람은 없었고 설비·자재가 손상되었습니다(물적 사고)." : "다친 사람은 없었지만 큰 사고로 이어질 수 있었습니다(아차사고).";
+    else if (j.dead) t += "이 사고로 작업자 " + j.dead + "명이 숨졌습니다." + (j.hurt ? " 작업자 " + j.hurt + "명은 다쳐 치료를 받고 있습니다." : "");
+    else t += j.v.length ? "작업자 " + j.v.length + "명이 다쳐 치료를 받고 있습니다." : "작업자가 다쳤습니다.";
     var why = [s.cause.state, s.cause.act].map(function (x) { return String(x || "").trim(); }).filter(Boolean);
     if (why.length) t += "\n\n원인: " + why.join(" / ");
     if (plans.length) t += "\n\n이렇게 바꿉니다:\n" + plans.slice(0, 6).map(function (p, n) { return (n + 1) + ". " + p.t; }).join("\n");
@@ -263,6 +265,7 @@
   }
   function judgeRows(K) {
     var s = K.st, j = J(K);
+    if (j.acc && !j.v.length) return '<tr><th>보고 대상</th><td>산안법 중대재해(시행규칙 제3조) · 중처법 중대산업재해(제2조제2호) · 산업재해조사표(시행규칙 제73조)</td><td class="c flag">재해자 입력 후 판정</td></tr>';
     if (!j.acc) return '<tr><th>법정 보고</th><td>' + K.esc(s.info.kind) + '는 노동관서 보고·산업재해조사표 제출 대상이 아님 — 위험성평가에 반영</td><td class="c">해당 없음</td></tr>';
     return '<tr><th>산안법 중대재해</th><td>사망 1명 이상 · 3개월 이상 요양 부상자 동시 2명 이상 · 부상·질병자 동시 10명 이상(시행규칙 제3조)</td><td class="c flag' + (j.serious ? " bad" : "") + '">' + (j.serious ? "해당" : "해당 없음") + "</td></tr>" +
       '<tr><th>중처법 중대산업재해</th><td>사망 1명 이상 · 같은 사고 6개월 이상 치료 부상자 2명 이상 · 같은 유해요인 직업성 질병자 1년 내 3명 이상(제2조제2호)' + (j.sapaSmall ? " — 상시근로자 5명 미만 사업장은 적용 제외(제3조)" : "") + '</td><td class="c flag' + (j.sapa ? " bad" : "") + '">' + (j.sapaHit ? (j.sapaSmall ? "요건 해당·적용 제외" : "해당") : "해당 없음") + "</td></tr>" +
@@ -270,7 +273,7 @@
       '<tr><th>기록·보존</th><td>사업장 개요·인적사항, 일시·장소, 원인·과정, 재발방지 계획 기록(시행규칙 제72조)</td><td class="c">3년 보존</td></tr>';
   }
   function docReport(K) {
-    var s = K.st, i = s.info, j = J(K), A = acts(K).filter(function (a) { return !s.acts[a.k].d; });
+    var s = K.st, i = s.info, j = J(K);
     var title = i.kind === "산업재해" ? "산업재해 발생 보고" : i.kind === "아차사고" ? "아차사고 보고" : "물적 사고 보고";
     var h = K.head(title, siteLine(K) + (i.to ? " · 보고 대상: " + K.esc(i.to) : ""), "rep");
     h += '<table class="t"><tr><th style="width:16%">보고일</th><td style="width:34%">' + K.esc(s.rep.date ? K.kdate(s.rep.date) : "") + '</td><th style="width:16%">작성자</th><td>' + K.esc(i.writer) + "</td></tr>" +
@@ -281,7 +284,8 @@
     h += "<h3>사고 경위</h3>" + K.ed("info.course", null, "누가 · 무엇을 하다가 · 어떤 상태에서 · 어떻게 되었는지", "box");
     h += "<h3>응급조치 · 현재 상태</h3>" + K.ed("info.aid", null, "응급조치, 119 신고·이송, 진단, 현재 상태", "box") + (i.hosp ? '<p class="note">이송 병원: ' + K.esc(i.hosp) + "</p>" : "");
     h += '<h3>보고·판정 요약</h3><table class="t sm"><tr><th style="width:18%">구분</th><th>기준</th><th style="width:18%">결과</th></tr>' + judgeRows(K) + "</table>";
-    h += '<h3>앞으로 할 조치</h3><table class="t sm"><tr><th style="width:6%">No</th><th>조치</th><th style="width:22%">기한</th></tr>' + (A.length ? A.slice(0, 9).map(function (a, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(a.t) + '</td><td class="c">' + K.esc(a.due) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="c">모든 조치를 완료했습니다.</td></tr>') + "</table>";
+    var AA = acts(K), nd = AA.filter(function (a) { return s.acts[a.k].d; }).length;
+    h += '<h3>조치 현황 <small>완료 ' + nd + "/" + AA.length + '</small></h3><table class="t sm"><tr><th style="width:6%">No</th><th>조치</th><th style="width:20%">기한</th><th style="width:22%">상태</th></tr>' + AA.slice(0, 12).map(function (a, n) { var st = s.acts[a.k]; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(a.t) + '</td><td class="c' + (!st.d && late(K, a) ? " bad flag" : "") + '">' + K.esc(a.due) + '</td><td class="c">' + (st.d ? "완료" + (st.at ? " " + K.esc(st.at) : "") : "진행 예정") + "</td></tr>"; }).join("") + "</table>" + (AA.length > 12 ? '<p class="note">나머지 조치는 \'사고 대응 조치표\'에 있습니다.</p>' : "");
     return K.sheet(h);
   }
   function docActs(K) {
@@ -297,15 +301,17 @@
     var s = K.st, i = s.info, c = s.cause, P = s.plans.filter(function (p) { return p.t.trim(); });
     var h = K.head(i.kind === "산업재해" ? "산업재해 조사 기록" : i.kind === "아차사고" ? "아차사고 조사 기록" : "사고 조사 기록", siteLine(K), "rec");
     h += '<h3>1. 사업장의 개요 및 근로자의 인적사항</h3><table class="t sm"><tr><th style="width:16%">사업장명</th><td>' + K.esc(i.site) + '</td><th style="width:16%">부서·공정</th><td>' + K.esc(i.dept) + "</td></tr><tr><th>상시근로자 수</th><td>" + K.esc(i.n ? i.n + "명" : "") + "</td><th>도급 관계</th><td>" + (i.rel === "협력업체" ? "협력업체 근로자 재해 — " + K.esc(i.partner) : "자사 근로자") + "</td></tr></table>" + (i.kind === "산업재해" ? vicTable(K, true) : "");
-    h += '<h3>2. 재해 발생의 일시 및 장소</h3><table class="t sm"><tr><th style="width:16%">일시</th><td>' + K.esc(whenTxt(K)) + '</td><th style="width:16%">장소</th><td>' + K.esc(i.place) + "</td></tr><tr><th>당시 작업</th><td>" + K.esc(i.work) + "</td><th>발생 형태·기인물</th><td>" + K.esc([i.type, i.agent].filter(Boolean).join(" / ")) + "</td></tr></table>";
-    h += '<h3>3. 재해 발생의 원인 및 과정</h3><p class="note">발생 과정</p>' + K.ed("info.course", null, "발생 과정", "box") +
+    var W = J(K).acc ? "재해" : "사고";
+    h += '<h3>2. ' + W + ' 발생의 일시 및 장소</h3><table class="t sm"><tr><th style="width:16%">일시</th><td>' + K.esc(whenTxt(K)) + '</td><th style="width:16%">장소</th><td>' + K.esc(i.place) + "</td></tr><tr><th>당시 작업</th><td>" + K.esc(i.work) + "</td><th>발생 형태·기인물</th><td>" + K.esc([i.type, i.agent].filter(Boolean).join(" / ")) + "</td></tr></table>";
+    h += '<h3>3. ' + W + ' 발생의 원인 및 과정</h3><p class="note">발생 과정</p>' + K.ed("info.course", null, "발생 과정", "box") +
       '<table class="t sm" style="margin-top:4px"><tr><th style="width:26%">구분</th><th>원인</th></tr>' +
       [["직접 원인 — 불안전한 상태", "cause.state"], ["직접 원인 — 불안전한 행동", "cause.act"], ["간접 원인 — 기술적", "cause.tech"], ["간접 원인 — 교육적", "cause.edu"], ["간접 원인 — 관리적", "cause.mgmt"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + K.ed(r[1], null, "") + "</td></tr>"; }).join("") +
       "<tr><th>목격자·관계자 진술</th><td>" + K.ed("cause.wit", null, "") + "</td></tr></table>";
-    h += '<h3>4. 재해 재발방지 계획</h3><table class="t sm"><tr><th style="width:5%">No</th><th>재발방지 대책</th><th style="width:15%">구분</th><th style="width:10%">담당</th><th style="width:12%">완료 예정일</th><th style="width:12%">완료일</th></tr>' +
-      (P.length ? P.map(function (p, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + "</td></tr>"; }).join("") : '<tr><td colspan="6" class="c muted">재발방지 대책 탭에서 넣으세요.</td></tr>') + "</table>";
+    h += '<h3>4. ' + W + ' 재발방지 계획</h3><table class="t sm"><tr><th style="width:5%">No</th><th>재발방지 대책</th><th style="width:15%">구분</th><th style="width:10%">담당</th><th style="width:12%">완료 예정일</th><th style="width:12%">완료일</th></tr>' +
+      (P.length ? P.map(function (p, n) { return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + "</td></tr>"; }).join("") : K.blankRows(6, 4, "재발방지 대책 탭에서 넣으세요.")) + "</table>";
     if (c.hor.trim()) h += '<p class="note"><b>수평전개 대상:</b> ' + K.esc(c.hor) + "</p>";
-    h += '<p class="note">산업재해 기록은 3년간 보존합니다(산안법 제57조제2항·제164조). 산업재해조사표 사본을 보존하거나 요양신청서 사본에 재해 재발방지 계획을 첨부해 보존한 경우에는 이 기록을 갈음할 수 있습니다(시행규칙 제72조 단서).</p>';
+    if (!J(K).acc) h += '<p class="note">' + K.esc(i.kind) + ' 기록은 산업재해 기록(산안법 제57조) 대상은 아니지만, 같은 위험이 되풀이되지 않도록 위험성평가에 반영할 자료로 보관하세요.</p>';
+    else h += '<p class="note">산업재해 기록은 3년간 보존합니다(산안법 제57조제2항·제164조). 산업재해조사표 사본을 보존하거나 요양신청서 사본에 재해 재발방지 계획을 첨부해 보존한 경우에는 이 기록을 갈음할 수 있습니다(시행규칙 제72조 단서).</p>';
     return K.sheet(h);
   }
   function docPlan(K) {
@@ -313,7 +319,7 @@
     var h = K.head("재발방지 대책 이행 계획 · 점검표", siteLine(K) + (s.info.date ? " · " + K.kdate(s.info.date) + " " + K.esc(s.info.type || "") + " 사고" : ""), "plan");
     h += '<table class="t kpi"><tr><td>대책<br><b>' + P.length + '</b>건</td><td>완료<br><b>' + done + '</b>건</td><td>진행·예정<br><b>' + (P.length - done) + '</b>건</td><td>기한 경과<br><b class="bad">' + P.filter(function (p) { return !p.done && p.due && p.due < today; }).length + "</b>건</td></tr></table>";
     h += '<table class="t sm"><tr><th style="width:5%">No</th><th>재발방지 대책</th><th style="width:14%">구분</th><th style="width:10%">담당</th><th style="width:12%">완료 예정일</th><th style="width:12%">완료일</th><th style="width:12%">이행 확인</th></tr>' +
-      (P.length ? P.map(function (p, n) { var lt = !p.done && p.due && p.due < today; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c' + (lt ? " bad flag" : "") + '">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + '</td><td class="c">' + (p.done ? "완료" : lt ? "기한 경과" : "") + "</td></tr>"; }).join("") : '<tr><td colspan="7" class="c muted">대책을 넣으세요.</td></tr>') + "</table>";
+      (P.length ? P.map(function (p, n) { var lt = !p.done && p.due && p.due < today; return '<tr><td class="c">' + (n + 1) + "</td><td>" + K.esc(p.t) + '</td><td class="c">' + K.esc(p.mk) + '</td><td class="c">' + K.esc(p.who) + '</td><td class="c' + (lt ? " bad flag" : "") + '">' + K.esc(p.due ? K.kdate(p.due) : "") + '</td><td class="c">' + K.esc(p.done ? K.kdate(p.done) : "") + '</td><td class="c">' + (p.done ? "완료" : lt ? "기한 경과" : "") + "</td></tr>"; }).join("") : K.blankRows(7, 4, "왼쪽에서 대책을 넣으세요.")) + "</table>";
     h += "<h3>수평전개 대상</h3>" + K.ed("cause.hor", null, "같은 작업·같은 설비가 있는 다른 곳", "box");
     h += '<h3>확인 <small>대책을 실행한 뒤 같은 위험이 남았는지 현장에서 확인합니다</small></h3><table class="t"><tr><th style="width:18%">확인일</th><td style="width:32%"></td><th style="width:18%">확인자</th><td></td></tr><tr><th>확인 결과</th><td colspan="3" style="height:16mm"></td></tr></table>';
     return K.sheet(h);

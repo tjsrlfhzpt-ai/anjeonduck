@@ -312,3 +312,6 @@
   .tl li.done > span:nth-child(2) { color: #64748B; }
   .os-note { font-size: 10.5px; color: #777; margin: 6px 16px 24px; }
   @media (max-width: 480px) { .grid3 { grid-template-columns: 1fr 1fr; } .tl li .wd { grid-template-columns: 1fr; } }
+
+/* 빈 표 줄: 인쇄해 손으로 적을 높이 */
+table.t tr.blank td { height: 7.5mm; }
