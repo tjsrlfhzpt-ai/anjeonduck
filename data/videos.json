@@ -1,7 +1,28 @@
 {
- "checked": "2026-12-07",
+ "checked": "2026-12-08",
  "_comment": "안전보건 영상 목록. \"featured\": true 인 영상이 대표 영상(홈 오른쪽 칸, /videos/ 맨 위 큰 카드), 없으면 맨 위 영상. cat 은 /videos/ 분류. youtube: 유튜브 영상 id, id: 틱톡 게시물 id(선택). format: \"wide\" 는 가로(16:9) 일반 영상, 없으면 세로 쇼츠. voice: true 면 '음성 해설' 표시. poster 는 assets/img/videos/<유튜브 id 또는 틱톡 id>.webp(세로 540×960, 가로 960×540) — 방문자가 재생을 누르기 전에는 유튜브·틱톡에 접속하지 않도록 자체 이미지를 먼저 보여 준다. 새 영상은 items 맨 위에 추가. 유튜브 새 영상은 scripts/sync_videos.py(매일, .github/workflows/sync-videos.yml)가 채널 피드에서 찾아 자동으로 추가하고 썸네일을 받는다 — 자동 추가 항목은 \"auto\": true. 사이트에 싣지 않을 유튜브 영상은 skip 에 id 를 넣는다. featured 를 쓰면 그 영상이 계속 대표 영상으로 고정되니 필요할 때만 쓴다.",
  "items": [
+  {
+   "platform": "youtube",
+   "youtube": "w2D6rzO3c20",
+   "date": "2026-12-08",
+   "title": "크레인 인양 중, 그 아래로 지나가도 될까?",
+   "summary": "",
+   "topic": "지게차·운반",
+   "law": "산업안전보건기준에 관한 규칙 제146조 제1항",
+   "related": [
+    [
+     "tools/forms/wp-forklift/",
+     "지게차 작업계획서"
+    ],
+    [
+     "tools/tbm/",
+     "TBM 일지"
+    ]
+   ],
+   "cat": "지게차·운반",
+   "auto": true
+  },
   {
    "platform": "youtube",
    "youtube": "oLzjomq7MNI",
