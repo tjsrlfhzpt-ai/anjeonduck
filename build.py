@@ -514,8 +514,13 @@ def write_lawai(out):
     laws.append({"key": "pen", "law": "산안법 시행령 별표 35 과태료 부과기준", "short": "과태료 기준", "version": pen.get("version", ""), "url": pen.get("source_url", "")})
     pi = len(laws) - 1
     for it in pen["items"]:
-        a = it.get("a") or ["", "", ""]
-        arts.append([pi, "별표35 " + it["c"], "과태료", f'{it["v"]} — 근거 {it["b"]} · 과태료(만원) 1차 {a[0]} / 2차 {a[1]} / 3차 이상 {a[2]}'])
+        if it.get("a"):
+            a = it["a"]
+            amt = f"1차 {a[0]} / 2차 {a[1]} / 3차 이상 {a[2]}"
+        else:  # 세부 행(d)만 있는 항목: 행마다 금액을 붙인다(2026-12-08 — 전엔 빈 금액으로 들어감)
+            amt = " · ".join(f'{r["t"]}: 1차 {r["a"][0]} / 2차 {r["a"][1]} / 3차 이상 {r["a"][2]}' for r in it.get("d") or [] if r.get("a"))
+        note = " (시행 예정)" if it.get("pending") else ""
+        arts.append([pi, "별표35 " + it["c"], "과태료" + note, f'{it["v"]} — 근거 {it["b"]} · 과태료(만원) {amt}'])
     (out / "assets").mkdir(parents=True, exist_ok=True)
     (out / "assets/lawai.json").write_text(json.dumps({"laws": laws, "arts": arts}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

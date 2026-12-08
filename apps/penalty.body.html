@@ -15,6 +15,19 @@
     </div></details>
   </aside>
   <section class="col-list">
+    <section class="calc ra-box" id="raBox" aria-labelledby="raH" style="margin-bottom:22px">
+      <div>
+        <h2 class="h-sm" id="raH">위험성평가 과태료, 우리 사업장은 언제부터?</h2>
+        <p class="hint" style="margin-top:6px">위험성평가 의무(법 제36조)는 사업장 규모와 관계없이 지금도 적용됩니다. 아래에서 판정하는 날짜는 이 의무를 어겼을 때 <strong>과태료 부과가 시작되는 날</strong>입니다(시행령 대통령령 제36540호 부칙).</p>
+      </div>
+      <div class="seg" role="group" aria-label="사업장 구분" id="raKind">
+        <button type="button" data-k="n" aria-pressed="true">일반 사업장 · 상시근로자 수</button>
+        <button type="button" data-k="c" aria-pressed="false">건설업 · 공사금액</button>
+      </div>
+      <label class="field" style="max-width:300px"><span class="label" id="raLbl">상시근로자 수(명)</span><input type="number" id="raN" min="0" step="1" inputmode="numeric" placeholder="예: 60"></label>
+      <p class="hint" id="raHint"></p>
+      <div id="raOut" aria-live="polite"></div>
+    </section>
     <div class="listbar"><div class="search-inline">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="search" id="pq" placeholder="예: 안전교육, 제29조, MSDS, 작업환경측정" aria-label="과태료 검색"></div></div>
@@ -24,7 +37,7 @@
     <section class="note" style="margin-top:28px">
       <h2 class="h-sm">일반기준 요약</h2>
       <ul class="bul" id="pGeneral"></ul>
-      <p class="muted" style="margin-top:10px">최종 처분 금액은 실제 위반사실과 감경·가중사유를 기준으로 관할 행정기관이 판단합니다. 이 조회는 현재 시행 중인 별표 35(대통령령 제36540호, 2026. 8. 1. 시행)만 담고 있습니다. <span class="lst lst-next">시행 예정</span> 위험성평가 관련 항목(별표 35 제4호머목의2~머목의6)은 2027. 1. 1.(상시 50명 미만·건설 50억원 미만은 2028. 1. 1.)부터 시행되며 아직 이 표에 없습니다. <a id="pSrc" target="_blank" rel="noopener">별표 35 원문 ↗</a></p>
+      <p class="muted" style="margin-top:10px">최종 처분 금액은 실제 위반사실과 감경·가중사유를 기준으로 관할 행정기관이 판단합니다. 이 조회는 별표 35(대통령령 제36540호)를 담고 있습니다. <span class="lst lst-next">시행 예정</span> 표시가 붙은 위험성평가 항목(별표 35 제4호머목의2~머목의6)은 2027. 1. 1.(상시 50명 미만·건설 공사금액 50억원 미만은 2028. 1. 1.)부터 시행되며, 금액은 고용노동부 발표 기준으로 넣어 두었고 시행 후 원문과 다시 대조합니다. <a id="pSrc" target="_blank" rel="noopener">별표 35 원문 ↗</a></p>
     </section>
   </section>
 </div>
@@ -93,7 +106,7 @@
     document.getElementById("pEmpty").hidden = list.length > 0;
     document.getElementById("pList").innerHTML = list.map(function (it) {
       var rows = it.d && it.d.length ? it.d : [{ t: it.u || "위반 시", a: it.a }];
-      return '<article class="pitem"><p class="rrow-top"><span class="badge badge-navy">' + esc(it.c) + '목</span><span class="rrow-meta">' + esc(it.ch) + " · 근거 " + esc(it.b) + "</span></p>" +
+      return '<article class="pitem"><p class="rrow-top"><span class="badge badge-navy">' + esc(it.c) + "목</span>" + (it.pending ? '<span class="lst lst-next">시행 예정</span>' : "") + '<span class="rrow-meta">' + esc(it.ch) + " · 근거 " + esc(it.b) + "</span></p>" +
         '<h3 class="rrow-title">' + esc(it.v) + "</h3>" + amountTable(rows) + "</article>";
     }).join("");
   }
@@ -110,6 +123,61 @@
     try { localStorage.setItem(PKEY, JSON.stringify({ scale: +scaleSel.value, special: document.getElementById("special").checked })); } catch (e) {}
     render();
   }); });
+  // 위험성평가 과태료 적용일 판정 (2026-12-08) — 영 제36540호 부칙: 50명 이상(건설 50억원 이상) 2027.1.1, 그 밖 2028.1.1
+  var RA = DATA.items.filter(function (it) { return it.pending; })[0];
+  var raKind = document.getElementById("raKind"), raN = document.getElementById("raN"), raOut = document.getElementById("raOut");
+  var RKEY = "safetake.penalty.ra.v1";
+  // 과태료 6개 행과 같은 순서: 법 제36조 항별 의무 · 근거 · 남길 기록 · SafePlum 바로 가기
+  var DUTY = [
+    ["위험성평가 실시", "법 제36조①, 규칙 제37조", "최초(작업 시작 전)·정기(다음 연도부터 매년)·수시(작업 시작 전) 평가표와 개선대책 이행 결과", [["안전 원스톱", "../onestop/"], ["위험성평가 작성기", "../risk/"]]],
+    ["근로자 참여", "법 제36조②, 규칙 제37조의2", "사업장 순회 점검에 참여한 근로자 기록(설문·면담 병행 가능)", [["순회점검 일지", "../patrol/"]]],
+    ["근로자대표 참여(요구 시)", "법 제36조③", "근로자대표의 요구와 참여 기록", []],
+    ["일정·결과 알림", "법 제36조④, 규칙 제37조의3", "실시 전 일정 안내, 실시 후 유해·위험요인·결정 결과·개선대책·이행 결과를 교육·게시·서면 등으로 알린 기록", [["실시 공고문", "../forms/risk-notice/"]]],
+    ["결과 기록·보존", "법 제36조⑤, 규칙 제37조의4", "실시 시기·담당자, 참여 근로자·근로자대표, 결과를 적은 기록을 3년간 보존", [["위험성평가 실무 가이드", "../risk-guide/"]]]
+  ];
+  function raKindNow() { var b = raKind.querySelector('[aria-pressed="true"]'); return b ? b.dataset.k : "n"; }
+  function raDate(y, m, d) { return new Date(y, m - 1, d); }
+  function raLabels() {
+    var c = raKindNow() === "c";
+    document.getElementById("raLbl").textContent = c ? "공사금액(억원)" : "상시근로자 수(명)";
+    raN.step = c ? "0.1" : "1"; raN.inputMode = c ? "decimal" : "numeric"; raN.placeholder = c ? "예: 120" : "예: 60";
+    document.getElementById("raHint").innerHTML = c ? "건설업은 상시근로자 수가 아니라 공사금액(50억원)으로 나눕니다." : '상시근로자 수가 헷갈리면 <a href="../headcount/">상시근로자 수 계산기</a>로 먼저 구하세요.';
+  }
+  function raRender() {
+    var c = raKindNow() === "c", raw = raN.value.trim(), v = Number(raw);
+    if (!raw || !isFinite(v) || v < 0) { raOut.innerHTML = raw ? '<p class="hint">0 이상의 숫자를 넣어 주세요.</p>' : ""; return; }
+    var big = v >= 50, when = big ? raDate(2027, 1, 1) : raDate(2028, 1, 1);
+    var now = new Date(), today = raDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    var days = Math.round((when - today) / 86400000);
+    var who = c ? "공사금액 " + fmt(v) + "억원 → 50억원 " + (big ? "이상" : "미만") : "상시근로자 " + fmt(v) + "명 → 50명 " + (big ? "이상" : "미만");
+    var head = days > 0 ? "<span>" + (big ? "2027. 1. 1." : "2028. 1. 1.") + "부터</span> <span class=\"muted\" style=\"font-size:.6em\">D-" + fmt(days) + "</span>"
+      : "<span>지금 과태료 부과 대상</span> <span class=\"muted\" style=\"font-size:.6em\">" + (big ? "2027. 1. 1." : "2028. 1. 1.") + " 시행</span>";
+    // 글이 긴 칸이라 표 대신 목록(숫자 표 스타일 dtable 은 오른쪽 정렬·줄바꿈 없음이라 잘림)
+    var duty = '<ol style="margin:0;padding-left:22px;font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:10px">' +
+      DUTY.map(function (d) {
+        return '<li><strong>' + esc(d[0]) + '</strong> <span class="muted">' + esc(d[1]) + "</span><br>" + esc(d[2]) +
+          (d[3].length ? "<br>" + d[3].map(function (l) { return '<a href="' + l[1] + '">' + esc(l[0]) + " →</a>"; }).join(" · ") : "") + "</li>";
+      }).join("") + "</ol>";
+    raOut.innerHTML = '<div class="result-card"><p class="muted" style="margin:0">' + esc(who) + '</p><p class="result-big ' + (days > 0 ? "lv1" : "lv2") + '" style="margin:0">' + head + "</p>" +
+      '<p class="hint" style="margin:0">이 날부터 아래 의무를 어기면 과태료가 부과됩니다. 금액 단위 만원 · 왼쪽 \'사업장 규모\'를 고르면 감경 금액이 빨간 숫자로 함께 나옵니다.</p>' +
+      (RA ? amountTable(RA.d) : "") +
+      '<h3 class="h-sm" style="margin-top:6px">과태료 대비 — 지금 갖춰 둘 기록</h3>' + duty +
+      '<p class="hint" style="margin:0">최종 부과 여부와 금액은 관할 지방고용노동관서가 실제 위반 사실을 보고 판단합니다.</p></div>';
+  }
+  raKind.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    raKind.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    raLabels(); raSave(); raRender();
+  });
+  function raSave() { try { localStorage.setItem(RKEY, JSON.stringify({ k: raKindNow(), n: raN.value.trim() })); } catch (e) {} }
+  raN.addEventListener("input", function () { raSave(); raRender(); });
+  try { var rs = JSON.parse(localStorage.getItem(RKEY) || "null"); if (rs && typeof rs === "object") {
+    if (rs.k === "c") raKind.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.k === "c" ? "true" : "false"); });
+    if (typeof rs.n === "string" && /^\d+(\.\d+)?$/.test(rs.n)) raN.value = rs.n;
+  } } catch (e) {}
+  raLabels(); raRender();
+  ["scale", "special"].forEach(function (id) { document.getElementById(id).addEventListener("change", raRender); });
+
   var fp = document.querySelector("[data-fpanel]");
   if (fp && window.matchMedia && window.matchMedia("(max-width: 900px)").matches) fp.removeAttribute("open");
   try { var pq = new URLSearchParams(location.search).get("q"); if (pq) document.getElementById("pq").value = pq; } catch (e) {}
