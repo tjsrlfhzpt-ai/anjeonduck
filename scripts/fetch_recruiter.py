@@ -181,7 +181,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=max(1, WORKERS)) as ex:
         results = list(ex.map(scan, all_sites))
-    new_cache, skipped, fresh_total = {}, [], 0
+    new_cache, skipped, failed, fresh_total = {}, [], [], 0
     for site, (state, n_jobs, rows, fresh) in zip(all_sites, results):
         fresh_total += fresh
         if state == "budget":
@@ -191,12 +191,16 @@ def main():
         if state.startswith("fail:"):
             if not site.get("candidate"):
                 fail += 1
-                warn(f"{site['company']}({site['slug']}) 사이트맵 실패: {state[5:]}")
+                failed.append(site["slug"])
+                warn(f"{site['company']}({site['slug']}) 사이트맵 실패: {state[5:]} — 마감 전인 지난 공고 유지")
             continue
         if state == "empty":
+            # 사이트맵이 잠깐 비어서 오는 경우가 있다(2026-12-08 DL건설: 마감 전 공고 4건이 통째로 지워짐).
+            # 못 읽은 것과 같게 보고 마감 전인 지난 공고는 남긴다. 실제로 내려간 공고는 마감일이 지나면 빠진다.
             if not site.get("candidate"):
                 fail += 1
-                warn(f"{site['company']}({site['slug']}) 사이트맵에 공고 주소 없음")
+                failed.append(site["slug"])
+                warn(f"{site['company']}({site['slug']}) 사이트맵에 공고 주소 없음 — 마감 전인 지난 공고 유지")
             continue
         ok += 0 if site.get("candidate") else 1
         n_safe = 0
@@ -215,7 +219,7 @@ def main():
     if not DRY and "--candidates" not in sys.argv:
         # 건너뛴 회사의 캐시는 지우지 않는다(다음 실행에서 이어서 씀)
         for url, title in cache.items():
-            if any(f"//{sl}.recruiter.co.kr" in url for sl in skipped):
+            if any(f"//{sl}.recruiter.co.kr" in url for sl in skipped + failed):
                 new_cache.setdefault(url, title)
         TITLE_CACHE.parent.mkdir(exist_ok=True)
         TITLE_CACHE.write_text(json.dumps(new_cache, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8")
@@ -283,10 +287,12 @@ def main():
             j["group"] = site["group"]
         out.append(j)
         print(f"    + {j['company']} | {title} | {j['region']} | {car} | {emp} | 마감 {dl}")
-    for jid, j in old.items():   # 시간 예산으로 건너뛴 회사: 마감 전인 지난 공고는 그대로 둔다
-        if any(jid.startswith(f"rc-{sl}-") for sl in skipped) and (j.get("deadline") == "채용 시" or str(j.get("deadline", "")) >= TODAY.isoformat()):
+    kept = 0
+    for jid, j in old.items():   # 시간 예산으로 건너뛰었거나 사이트맵을 못 읽은 회사: 마감 전인 지난 공고는 그대로 둔다
+        if any(jid.startswith(f"rc-{sl}-") for sl in skipped + failed) and (j.get("deadline") == "채용 시" or str(j.get("deadline", "")) >= TODAY.isoformat()):
             out.append(j)
-    print(f"  리크루터 회사 {ok}곳 읽음(실패 {fail}곳) → 안전·보건 공고 {len(out)}건")
+            kept += 1
+    print(f"  리크루터 회사 {ok}곳 읽음(실패 {fail}곳) → 안전·보건 공고 {len(out)}건" + (f"(못 읽은 회사의 지난 공고 {kept}건 유지)" if kept else ""))
     if DRY:
         return
     OUT.write_text(json.dumps({"fetched": TODAY.isoformat(), "source": "회사 자체 채용 홈페이지(리크루터)", "items": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
