@@ -2178,8 +2178,13 @@ def km_pick(km, kws, pins=(), each=3, foreign_only=False):
     hit.sort(key=lambda x: (x.get("dt", ""), x.get("h", 0)), reverse=True)
     ko = [x for x in hit if not x.get("lang")]
     fo = [x for x in hit if x.get("lang")]
-    if foreign_only:
-        return {"pin": pin, "ppt": [], "vid": [], "doc": [], "fo": [km_slim(x) for x in fo[:8]], "n": 0, "nf": len(fo)}
+    if foreign_only:   # 같은 시리즈(제목 앞부분이 같은 자료)가 목록을 다 채우지 않게 시리즈마다 1건
+        seen, uniq = set(), []
+        for x in fo:
+            key = re.sub(r"\s*[-–:].*$", "", re.sub(r"^\([^)]*\)\s*", "", x["n"]))[:14]
+            if key not in seen:
+                seen.add(key); uniq.append(x)
+        return {"pin": pin, "ppt": [], "vid": [], "doc": [], "fo": [km_slim(x) for x in uniq[:8]], "n": 0, "nf": len(fo)}
     return {"pin": pin, "ppt": [km_slim(x) for x in ko if x["f"] == "교안(PPT)"][:each],
             "vid": [km_slim(x) for x in ko if x["f"] in KM_VID][:each],
             "doc": [km_slim(x) for x in ko if x["f"] in KM_DOC][:each],
