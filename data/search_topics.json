@@ -30,7 +30,7 @@
     {"key": "안전보건교육", "syn": ["정기교육", "채용 시 교육", "특별교육", "직무교육", "기초안전보건교육"],
      "desc": "근로자 교육, 건설업 기초교육, 관리책임자 등 직무교육",
      "law": [["act", "제29조"], ["act", "제31조"], ["act", "제32조"], ["rule", "제26조"], ["rule", "제29조"]],
-     "go": [["tool", "edu-hours"], ["tool", "edu-log"], ["tool", "edu-monthly"], ["form", "edu-plan"], ["form", "edu-ledger"]]},
+     "go": [["tool", "edu-kit"], ["tool", "edu-special"], ["tool", "edu-hours"], ["tool", "edu-log"], ["tool", "edu-monthly"], ["form", "edu-plan"], ["form", "edu-ledger"]]},
     {"key": "MSDS", "syn": ["물질안전보건자료", "경고표시", "경고표지", "화학물질"],
      "desc": "작성·제공, 게시·비치, 교육, 용기 경고표시",
      "law": [["act", "제110조"], ["act", "제111조"], ["act", "제114조"], ["act", "제115조"], ["rule", "제167조"], ["rule", "제169조"], ["rule", "제170조"]],

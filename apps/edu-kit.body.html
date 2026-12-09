@@ -1,0 +1,96 @@
+<section class="phead"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>안전보건교육 자료 모음</p>
+  <h1>안전보건교육 자료 모음</h1>
+  <p>정기교육·채용 시·작업내용 변경 시·특별교육·관리감독자·건설업 기초·MSDS·외국인·직무교육까지, 교육 종류마다 <strong>법정 시간과 내용</strong>, SafePlum에서 바로 쓰는 자료, <strong>안전보건공단 교안·영상·OPS 링크</strong>를 한곳에 모았습니다. 공단 자료는 원본 사이트로 연결만 합니다.</p>
+</div></section>
+<div class="wrap layout-detail ek">
+  <section class="col-main stack">
+    <nav class="ek-nav" id="ekNav" aria-label="교육 종류"></nav>
+    <div id="ekOut"></div>
+  </section>
+  <aside class="col-side stack">
+    <div class="side-box"><h2 class="h-sm">교육자료를 볼 수 있는 곳</h2><ul class="ek-off" id="ekOff"></ul></div>
+    <div class="side-box"><h2 class="h-sm">공단 외국어 자료 수</h2><p class="hint" style="margin-top:0">자료실에 언어별로 올라온 자료 수입니다(여러 언어 묶음 포함).</p><dl class="ek-lang" id="ekLang"></dl></div>
+    <div class="side-box"><h2 class="h-sm">함께 쓰는 도구</h2><ul class="bul">
+      <li><a href="../edu-hours/">법정교육 시간 조회</a></li>
+      <li><a href="../edu-special/">특별교육 자료 39종</a></li>
+      <li><a href="../edu-monthly/">월별 정기교육 자료</a></li>
+      <li><a href="../edu-log/">교육 일지·서명부 작성기</a></li>
+      <li><a href="../../resources/library/">공단 안전보건 자료실 검색</a></li>
+    </ul></div>
+    <p class="src-line" id="ekSrc"></p>
+  </aside>
+</div>
+<style>
+.ek-nav{display:flex;flex-wrap:wrap;gap:6px}
+.ek-nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:14px;font-weight:600;color:var(--text-2);text-decoration:none}
+.ek-nav a:hover{border-color:var(--blue);color:var(--blue)}
+.ek-c{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;scroll-margin-top:84px}
+.ek-c+.ek-c{margin-top:14px}
+.ek-c h2{margin:0 0 4px;font-size:19px}
+.ek-who{margin:0 0 10px;color:var(--text-2);font-size:14px}
+.ek-t{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.ek-t th,.ek-t td{border-top:1px solid var(--line-2);padding:7px 6px;text-align:left;vertical-align:top;line-height:1.5}
+.ek-t th{width:84px;color:var(--text-2);font-weight:600;white-space:nowrap}
+.ek-lead{margin:0 0 12px;font-size:14.5px;line-height:1.6}
+.ek-c details{margin:0 0 12px;border:1px solid var(--line-2);border-radius:10px;padding:8px 12px}
+.ek-c summary{cursor:pointer;font-weight:700;font-size:14px}
+.ek-c details ol{margin:8px 0 2px;padding-left:20px;font-size:14px;line-height:1.55}
+.ek-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ek-b h3{font-size:14px;margin:0 0 6px;color:var(--navy)}
+.ek-b ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ek-b li a{display:block;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:14px;line-height:1.4;color:var(--text);text-decoration:none}
+.ek-b li a:hover{color:var(--blue)}
+.ek-b li small{display:inline-block;font-size:11.5px;color:var(--text-2);background:var(--surface-2);border-radius:4px;padding:0 5px;margin-right:6px}
+.ek-b .more{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700}
+.ek-tp{margin-top:12px}
+.ek-tp h3{font-size:14px;margin:0 0 6px;color:var(--navy)}
+.ek-tp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.ek-tp-g div{font-size:13.5px}
+.ek-tp-g b{display:block;font-size:13.5px;margin-bottom:2px}
+.ek-tp-g a{display:block;color:var(--text);text-decoration:none;line-height:1.4;padding:2px 0}
+.ek-tp-g a:hover{color:var(--blue)}
+.ek-tp-g a.q{color:var(--blue);font-weight:600}
+.ek-src{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.ek-off{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ek-off a{font-weight:700;font-size:14px}
+.ek-off span{display:block;font-size:12.5px;color:var(--text-2);line-height:1.45}
+.ek-lang{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:13.5px}
+.ek-lang dd{margin:0;text-align:right;color:var(--text-2)}
+@media (max-width:760px){.ek-g,.ek-tp-g{grid-template-columns:1fr}.ek-c{padding:16px 14px}}
+</style>
+<script>
+(function () {
+  "use strict";
+  var D = /*@EDU_KIT@*/null;
+  if (!D) return;
+  var KM_URL = "https://portal.kosha.or.kr/archive/cent-archive/master-arch/master-list1/master-detail1?medSeq=";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function lib(q) { return "../../resources/library/?q=" + encodeURIComponent(q); }
+  function kmLi(x) { return '<li><a href="' + KM_URL + x.s + '" target="_blank" rel="noopener"><small>' + esc(x.f + (x.la ? " · " + x.la : "")) + "</small>" + esc(x.n) + "</a></li>"; }
+  $("ekNav").innerHTML = D.courses.map(function (c) { return '<a href="#' + esc(c.id) + '">' + esc(c.title.replace(/\(.*\)$/, "")) + "</a>"; }).join("");
+  $("ekOut").innerHTML = D.courses.map(function (c) {
+    var h = '<section class="ek-c" id="' + esc(c.id) + '"><h2>' + esc(c.title) + '</h2><p class="ek-who">대상: ' + esc(c.who) + "</p>";
+    h += '<table class="ek-t"><tr><th>시간·시기</th><td>' + esc(c.hours) + "</td></tr><tr><th>근거</th><td>" + esc(c.basis) + "</td></tr></table>";
+    h += '<p class="ek-lead">' + esc(c.lead) + "</p>";
+    if (c.items.length) h += "<details><summary>법정 교육내용 " + c.items.length + "가지 (시행규칙 별표 5)</summary><ol>" + c.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>";
+    var ours = '<div class="ek-b"><h3>SafePlum에서 바로 쓰기</h3><ul>' + c.ours.map(function (o) { return '<li><a href="' + esc(o.u) + '">' + esc(o.t) + " →</a></li>"; }).join("") +
+      c.official.map(function (o) { return '<li><a href="' + esc(o.u) + '" target="_blank" rel="noopener">' + esc(o.t) + " ↗</a></li>"; }).join("") + "</ul></div>";
+    var km = "";
+    if (c.km) {
+      var list = [].concat(c.km.pin, c.km.ppt, c.km.vid, c.km.doc, c.km.fo).slice(0, 8);
+      if (list.length) km = '<div class="ek-b"><h3>' + esc(c.km_label || "안전보건공단 자료") + "</h3><ul>" + list.map(kmLi).join("") + "</ul>" +
+        (c.q ? '<a class="more" href="' + lib(c.q) + '">자료실에서 모두 보기 →</a>' : '<a class="more" href="../../resources/library/">자료실에서 외국어 자료 더 보기 →</a>') + "</div>";
+    }
+    h += '<div class="ek-g">' + ours + km + "</div>";
+    if (c.topics.length) h += '<div class="ek-tp"><h3>교육내용별 공단 자료</h3><div class="ek-tp-g">' + c.topics.map(function (t) {
+      return "<div><b>" + esc(t.t) + "</b>" + t.x.map(function (x) { return '<a href="' + KM_URL + x.s + '" target="_blank" rel="noopener">[' + esc(x.f) + "] " + esc(x.n) + "</a>"; }).join("") + '<a class="q" href="' + lib(t.q) + '">더 보기 →</a></div>';
+    }).join("") + "</div></div>";
+    return h + "</section>";
+  }).join("") + '<p class="ek-src">교육시간·내용은 산업안전보건법 시행규칙 별표 4·5 기준입니다. 공단 자료는 안전보건공단 산업안전포털 자료실 목록(' + esc(D.km_checked) + " 확인)에서 제목으로 골랐으며 원본으로 연결합니다. 자료마다 공공누리 유형을 확인하고 출처를 밝혀 쓰세요.</p>";
+  $("ekOff").innerHTML = D.official.map(function (o) { return '<li><a href="' + esc(o.u) + '" target="_blank" rel="noopener">' + esc(o.t) + " ↗</a><span>" + esc(o.d) + "</span></li>"; }).join("");
+  $("ekLang").innerHTML = D.langs.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + l[1].toLocaleString("ko-KR") + "건</dd>"; }).join("");
+  $("ekSrc").textContent = "정리 " + D.checked + " · 공단 자료 목록 " + D.km_checked;
+})();
+</script>
