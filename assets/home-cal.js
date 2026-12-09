@@ -5,7 +5,7 @@
   if (!box || !D) return;
   var cal = document.getElementById("moCal"), list = document.getElementById("moList"), head = document.getElementById("moDay");
   var WD = ["일", "월", "화", "수", "목", "금", "토"];
-  var FREQ = { daily: "매일", every2: "2일마다", weekly: "매주", monthly: "매월", bimonthly: "2개월", quarterly: "분기", semiannual: "반기", yearly: "연 1회" };
+  var FREQ = { once: "1회", daily: "매일", every2: "2일마다", weekly: "매주", monthly: "매월", bimonthly: "2개월", quarterly: "분기", semiannual: "반기", yearly: "연 1회" };
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function lastDay(y, m) { return new Date(y, m + 1, 0).getDate(); }
@@ -14,8 +14,24 @@
   function allDays(t) { return t.work === false || t.work === "0" || t.work === 0; }
   function anchorOf(t) { var a = /^\d{4}-\d{2}-\d{2}$/.test(t.anchor || "") ? new Date(t.anchor + "T00:00:00") : null; return a && !isNaN(a) ? a : new Date(2026, 0, 1); }
   function dayDiff(a, b) { return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5); }
+  // 착공일 기준(2026-12-09, tools/schedule 와 같은 규칙): once 착공 전후 1회 · anchor 착공일부터 N개월씩 끊은 기간의 마지막 날 · span 착공~준공 사이만
+  var SITE = null, MON = { monthly: 1, bimonthly: 2, quarterly: 3, semiannual: 6 };
+  function dOf(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return null; var d = new Date(v + "T00:00:00"); return isNaN(d) ? null : d; }
+  function addD(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function addM(d, n) { var f = new Date(d.getFullYear(), d.getMonth() + n, 1); return new Date(f.getFullYear(), f.getMonth(), Math.min(d.getDate(), lastDay(f.getFullYear(), f.getMonth()))); }
+  function sref(t) { return dOf(t.ref) || SITE.start; }
+  function anch(t) { return SITE && t.site === "anchor" && MON[t.freq]; }
+  function aDue(t, ref) {
+    var b = sref(t), n = MON[t.freq], k = Math.max(0, Math.floor(((ref.getFullYear() - b.getFullYear()) * 12 + ref.getMonth() - b.getMonth()) / n) - 1);
+    while (addM(b, (k + 1) * n) <= ref) k++;
+    while (k > 0 && addM(b, k * n) > ref) k--;
+    return addD(addM(b, (k + 1) * n), -1);
+  }
   function due(t, ref) {
     var y = ref.getFullYear(), m = ref.getMonth();
+    if (t.freq === "once") { if (!SITE) return new Date(2100, 0, 1); var a = t.at || {}, base = dOf(t.ref) || (a.from === "end" ? SITE.end : SITE.start); return base ? addD(base, +a.d || 0) : new Date(2100, 0, 1); }
+    if (anch(t)) return aDue(t, ref);
+    if (SITE && t.site && t.freq === "every2") { var df = dayDiff(ref, sref(t)); var s0 = new Date(ref); s0.setDate(s0.getDate() - (((df % 2) + 2) % 2)); s0.setDate(s0.getDate() + 1); return s0; }
     switch (t.freq) {
       case "every2": { var diff = dayDiff(ref, anchorOf(t)); var s = new Date(ref); s.setDate(s.getDate() - (((diff % 2) + 2) % 2)); s.setDate(s.getDate() + 1); return s; }
       case "monthly": return dayIn(y, m, t.day);
@@ -26,6 +42,10 @@
     }
   }
   function occursOn(t, d) {
+    if (SITE && t.site && t.site !== "once") {
+      if (anch(t)) { if (d < sref(t) || (SITE.end && d > aDue(t, SITE.end))) return false; }
+      else if (d < SITE.start || (SITE.end && d > SITE.end)) return false;
+    }
     if (t.freq === "daily") return allDays(t) ? true : (d.getDay() > 0 && d.getDay() < 6);
     if (t.freq === "weekly") return d.getDay() === wdOf(t);
     return ymd(due(t, d)) === ymd(d);
@@ -49,9 +69,13 @@
     var S = {};
     try { S = JSON.parse(localStorage.getItem("safetake.schedule") || "{}") || {}; } catch (e) { S = {}; }
     var ov = S.ov && typeof S.ov === "object" ? S.ov : {}, custom = Array.isArray(S.custom) ? S.custom : [];
+    SITE = null;
+    // 착공일 기준은 건설업만
+    if (IND === "construction" && S.site && S.site.on && dOf(S.site.start)) { var e0 = dOf(S.site.end); SITE = { start: dOf(S.site.start), end: e0 && e0 >= dOf(S.site.start) ? e0 : null }; }
     mine = Object.keys(ov).length > 0 || custom.length > 0;
     var out = [];
     D.forEach(function (t) {
+      if (t.site_only && !SITE) return;
       var o = ov[t.key] || {}, x = {}, k;
       for (k in t) x[k] = t[k];
       for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) x[k] = o[k];

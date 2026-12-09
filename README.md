@@ -37,9 +37,11 @@ templates/*.csv       구글 시트 머리글 서식
 | `/tools/safety-cost/` 산업안전보건관리비 계산기 | `apps/safety-cost.body.html` | 사이트 공통 틀(헤더·푸터) |
 | `/tools/penalty/` 과태료 부과기준 조회 | `apps/penalty.body.html` | `data/penalties.json` + 공통 틀 |
 | `/tools/headcount/` 상시근로자 수 계산기 | `apps/headcount.body.html` | 공통 틀 |
-| `/tools/schedule/` 법정 주기업무 달력 | `apps/schedule.body.html` | `data/schedule.json` |
+| `/tools/schedule/` 법정 주기업무 달력(착공일 기준 모드 포함) | `apps/schedule.body.html` | `data/schedule.json` — 업무의 `site`(once·anchor·span)·`at`·`site_only`, 홈 달력은 `assets/home-cal.js` 가 같은 규칙 |
 | `/tools/duties/` 직무·책임 조회 · 직무분장표 | `apps/duties.body.html` | `data/lawref.json` |
 | `/tools/edu-hours/` 법정교육 시간 조회 | `apps/edu.body.html` | `data/edu_hours.json` |
+| `/tools/edu-special/` 특별교육 자료 39종 | `apps/edu-special.body.html` (종이·발표 모양은 `apps/edu-monthly.body.html` 의 `<style>` 을 빌드 때 넣음) | `data/edu_special.json`(원본 `scripts/make_edu_special.py`) + `edu_contents.json`·`edu_hours.json`·`kosha_media.json`·`lawtext/krule.json` — build.py `edu_extra()` |
+| `/tools/edu-kit/` 안전보건교육 자료 모음 | `apps/edu-kit.body.html` | `data/edu_kit.json` + 위와 같음 — build.py `edu_extra()` |
 | `/tools/retention/` 서류 보존기간·벌칙 조회 | `apps/retention.body.html` | `data/retention.json` + `data/lawref.json` |
 | `/tools/selection/` 산안법·중처법 적용범위 판정(선임·구성 포함) | `apps/selection.body.html` | `data/selection.json` |
 | `/tools/machines/` 기계·기구 법정 의무(안전인증·자율안전확인·안전검사·방호조치·작업 전 점검) | `apps/machines.body.html` | `data/machines.json` |

@@ -18,7 +18,7 @@ CAT_LABEL = {"법령": "산업안전보건법", "중처법": "중대재해처벌
              "커뮤니티": "실무자 커뮤니티", "질의회시": "고용노동부 질의회시"}
 CAT_SLUG = {"법령": "osh_act", "중처법": "sapa", "위험성평가": "risk_assessment", "서류": "documents", "재해예방": "accident_prevention",
             "보건": "health", "실무": "practice", "도구": "free_tools", "소식": "news", "커뮤니티": "community", "질의회시": "moel_qa"}
-FREQ = {"daily": "매일", "weekly": "매주", "monthly": "매월", "bimonthly": "2개월마다", "quarterly": "분기마다",
+FREQ = {"once": "1회(착공일 기준)", "daily": "매일", "weekly": "매주", "monthly": "매월", "bimonthly": "2개월마다", "quarterly": "분기마다",
         "semiannual": "반기마다", "yearly": "매년", "every2": "2일마다"}
 
 _cache = {}

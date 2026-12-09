@@ -51,6 +51,8 @@ BRIEF_TOOL_KW = [
     (r"중대재해|사망사고|추락|끼임|깔림|부딪힘|사고", "fatal-cases", "사망사고 사례·예방대책"),
     (r"협의체|도급|하청|수급인", "council", "안전보건 협의체 회의록 작성기"),
     (r"산업안전보건위원회|노사협의", "committee", "산업안전보건위원회 문서 작성기"),
+    (r"특별교육|특별 ?안전보건 ?교육", "edu-special", "특별교육 자료 39종"),
+    (r"교육 ?자료|교안", "edu-kit", "안전보건교육 자료 모음"),
     (r"안전보건교육|법정 ?교육|교육 ?시간|특별교육|채용 ?시 ?교육", "edu-hours", "법정교육 시간 조회"),
     (r"안전검사|크레인|리프트|고소작업대|건설기계", "inspect", "안전검사 대상·다음 검사일"),
     (r"보호구|안전모|안전대", "gear-cert", "보호구·방호장치 인증 확인"),
@@ -473,7 +475,7 @@ SITUATIONS = [
 CAT_RANK = {"무료 작성 도구": 0, "웹 작성 서식": 1, "법정 서식": 2, "고시·지침": 3, "법정 기준표(별표)": 4}
 
 
-SIT_TOOLS = {"재해·중대재해": ["fatal-cases", "precedents"], "선임·관리체제": ["first-job", "selection", "duties", "committee"], "교육": ["edu-hours", "edu-monthly"], "점검·작업허가": ["improve", "docmap", "inspect", "loto", "rule-sign", "top-rules"],
+SIT_TOOLS = {"재해·중대재해": ["fatal-cases", "precedents"], "선임·관리체제": ["first-job", "selection", "duties", "committee"], "교육": ["edu-kit", "edu-special", "edu-hours", "edu-monthly"], "점검·작업허가": ["improve", "docmap", "inspect", "loto", "rule-sign", "top-rules"],
              "위험성평가·TBM": ["risk", "risk-guide", "tbm"], "도급·건설": ["council", "safety-cost", "cost-use", "hpp"], "기계·설비 인증·검사": ["machines", "gear-cert", "inspect", "sling"],
              "화학물질·석면": ["msds"], "작업환경·건강": ["heat", "confined", "cvd", "msd-check"]}
 
@@ -740,24 +742,8 @@ def build_kosha_client(out_dir):
 # ---------------------------------------------------------------- 서식 자동화(자동 채우기·계산) 데이터
 def edu_auto():
     """교육일지: 교육과정 → 법정 교육시간(규칙 별표 4)·교육내용(별표 5)."""
-    ec, eh = load("data/edu_contents.json"), load("data/edu_hours.json")
-    sec = {s["id"]: s for s in eh["sections"]}
-
-    # 별표 4 행을 요약한 문구(원문: data/edu_hours.json). 기준이 바뀌면 이 표와 함께 고칠 것
-    half = " ※ 영 별표 1 제1호 사업, 상시 50명 미만 도매업·숙박 및 음식점업은 교육시간의 2분의 1 이상"
-    H = {
-        ("worker", "가."): "사무직·판매업무 직접 종사 근로자: 매반기 6시간 이상 / 그 밖의 근로자: 매반기 12시간 이상" + half,
-        ("worker", "나."): "일용·근로계약 1주일 이하 기간제: 1시간 이상 / 1주일 초과 1개월 이하 기간제: 4시간 이상 / 그 밖의 근로자: 8시간 이상" + half,
-        ("worker", "다."): "일용·근로계약 1주일 이하 기간제: 1시간 이상 / 그 밖의 근로자: 2시간 이상" + half,
-        ("worker", "라."): "일용·근로계약 1주일 이하 기간제: 2시간 이상(제39호 타워크레인 신호작업은 8시간 이상) / 그 밖의 근로자: 16시간 이상(최초 작업 전 4시간 이상, 12시간은 3개월 이내 분할 가능), 단기간·간헐적 작업은 2시간 이상" + half,
-        ("worker", "마."): "건설 일용근로자: 4시간 이상",
-        ("supervisor", "가."): "연간 16시간 이상" + half,
-        ("supervisor", "나."): "8시간 이상" + half,
-        ("supervisor", "다."): "2시간 이상" + half,
-        ("supervisor", "라."): "16시간 이상(최초 작업 전 4시간 이상, 12시간은 3개월 이내 분할 가능), 단기간·간헐적 작업은 2시간 이상" + half,
-    }
-    for (sid, pre) in H:  # 요약이 원문 행과 어긋나지 않았는지 최소 점검
-        assert any(r["course"].startswith(pre) for r in sec[sid]["rows"]), (sid, pre)
+    ec = load("data/edu_contents.json")
+    H, eh = edu_hours_summary()   # 별표 4 행 요약(원문: data/edu_hours.json) — 특별교육 자료·교육자료 모음과 같이 씀
 
     def hours(sid, course_prefix):
         return H[(sid, course_prefix)]
@@ -976,21 +962,21 @@ LAW_MENU = [("act", "산업안전보건법"), ("yeong", "산안법 시행령"), 
             ("sapa", "중대재해처벌법"), ("sapa_dec", "중대재해처벌법 시행령")]
 
 
-TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "os-drill": "🚨", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
+TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "os-drill": "🚨", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "edu-special": "🦺", "edu-kit": "📚", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
               "machines": "⚙️", "penalty": "💸", "safety-cost": "🏗️", "cost-use": "🧾", "headcount": "👥", "edu-hours": "🎓", "cvd": "❤️", "schedule": "🗓️",
               "duties": "🧑‍💼", "ai": "✨", "law-ai": "⚖️", "gear-cert": "⛑️", "retention": "🗄️", "inspect": "🔎", "docmap": "🗂️", "forms": "📝"}
 # 도구 카드 아이콘(assets/img/ico/*.webp). 캐릭터 컷(assets/img/plum/)은 홈 상단·안내 화면에 쓴다.
-TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "os-drill": "alarm", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
+TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "os-drill": "alarm", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "edu-special": "helmet", "edu-kit": "folder", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
               "selection": "shield", "penalty": "calc", "hpp": "bell", "machines": "process", "safety-cost": "helmet", "cost-use": "helmet", "edu-hours": "book", "headcount": "mascot", "cvd": "plum",
               "schedule": "calendar", "duties": "briefcase", "ai": "book", "law-ai": "book", "gear-cert": "helmet", "retention": "folder", "inspect": "search", "docmap": "audit"}
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
-WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "risk", "msds", "edu-log", "edu-monthly", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
+WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "risk", "msds", "edu-log", "edu-monthly", "edu-special", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
 HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
                     ("accident", "alarm"), ("ppe-ledger", "goggles")]
 CALC_TOOLS = ["selection", "hpp", "machines", "penalty", "safety-cost", "edu-hours", "headcount", "cvd", "msd-check", "sling"]
-LOOKUP_TOOLS = ["first-job", "risk-guide", "fatal-cases", "precedents", "ai", "law-ai", "gear-cert", "schedule", "duties", "retention", "cost-use", "inspect", "docmap"]
+LOOKUP_TOOLS = ["edu-kit", "first-job", "risk-guide", "fatal-cases", "precedents", "ai", "law-ai", "gear-cert", "schedule", "duties", "retention", "cost-use", "inspect", "docmap"]
 # 주 메뉴 4개. 예전 경로(brief/, jobs/ …)로 넘어온 active 값은 속한 묶음으로 바꿔 표시한다
 JOB_HOME = "https://www.work24.go.kr/cm/f/c/0100/selectUnifySearch.do?topQuerySearchArea=tb_workinfo&topQueryData=" + quote("안전관리자")
 NAV4 = [("lib", "작성기·도구", "tools/"), ("files", "양식·파일", "resources/files/"), ("law", "법령", "laws/"), ("brief", "브리핑·소식", "brief/"), ("jobs", "채용", "jobs/"), ("board", "게시판", "board/")]
@@ -2003,7 +1989,7 @@ ARROW = '<svg class="tcard-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="
 # 2026-12-04 원스톱 4종을 맨 앞 묶음으로(안전 원스톱은 위험성평가·TBM 묶음에서 옮김)
 WRITER_ONESTOP = ("원스톱 — 한 번 적으면 서류 한 묶음", ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill"])
 WRITER_LEAD = ("위험성평가·TBM", ["tbm", "risk"])          # 두 번째 묶음(서식에도 같은 묶음이 있음)
-WRITER_TOOLS_IN = {"교육·회의": ["edu-log", "edu-monthly", "committee", "council"],
+WRITER_TOOLS_IN = {"교육·회의": ["edu-log", "edu-monthly", "edu-special", "committee", "council"],
                    "점검·허가": ["patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve"],
                    "조직·발령": ["orgchart"],
                    "관리대장": ["msds", "law-register"]}
@@ -2165,6 +2151,140 @@ def edu_cases(auto_acc):
     return {"acc": acc, "media": media, "acc_src": auto_acc.get("source", ""), "acc_fetched": auto_acc.get("fetched", "")}
 
 
+EDU_EXTRA = {"special": None, "kit": None}  # main()에서 채움: 특별교육 자료(tools/edu-special)·교육자료 모음(tools/edu-kit) (2026-12-09)
+KM_BAD = ("(HMD", "(HP", "(PC")   # 같은 VR 자료의 기기별 사본은 한 번만
+KM_VID = ("동영상", "애니메이션", "VR")
+KM_DOC = ("OPS", "책자", "리플릿", "팸플릿", "전자출판", "포스터", "기타")
+KM_SERIES = re.compile(r"특별 ?(?:안전보건 ?)?교육|안전보건 특별교육")
+
+
+def km_slim(x):
+    la = x.get("lang", "")
+    if la:
+        la = "다국어" if la.count(",") >= 2 else re.sub(r"\(.*?\)", "", la.split(",")[0]).strip() + ("·" + re.sub(r"\(.*?\)", "", la.split(",")[1]).strip() if "," in la else "")
+    return {"s": x["s"], "n": x["n"], "f": x["f"], "dt": x.get("dt", ""), "la": la}
+
+
+def km_pick(km, kws, pins=(), each=3, foreign_only=False):
+    """공단 자료실 목록에서 제목에 검색어가 들어간 자료를 형태별로 골라 낸다(최신·조회 순). pins 는 맨 앞에 고정."""
+    by_s = {x["s"]: x for x in km}
+    pin = [km_slim(by_s[s]) for s in pins if s in by_s]
+    pin_s = {p["s"] for p in pin}
+    # 공단 특별교육 전용 시리즈는 작업마다 pin 으로만 붙인다(제목에 '용접'이 있다고 다른 작업에 붙지 않게)
+    hit = [x for x in km if x["s"] not in pin_s and not any(b in x["n"] for b in KM_BAD) and (foreign_only or any(k in x["n"] for k in kws))
+           and (not KM_SERIES.search(x["n"]) or any(k in x["n"] for k in kws if "특별" in k))]
+    if foreign_only:
+        hit = [x for x in hit if x.get("lang") and x["f"] in ("교안(PPT)", "동영상", "애니메이션", "책자", "OPS", "리플릿")]
+    hit.sort(key=lambda x: (x.get("dt", ""), x.get("h", 0)), reverse=True)
+    ko = [x for x in hit if not x.get("lang")]
+    fo = [x for x in hit if x.get("lang")]
+    if foreign_only:   # 같은 시리즈(제목 앞부분이 같은 자료)가 목록을 다 채우지 않게 시리즈마다 1건
+        seen, uniq = set(), []
+        for x in fo:
+            key = re.sub(r"\s*[-–:].*$", "", re.sub(r"^\([^)]*\)\s*", "", x["n"]))[:14]
+            if key not in seen:
+                seen.add(key); uniq.append(x)
+        return {"pin": pin, "ppt": [], "vid": [], "doc": [], "fo": [km_slim(x) for x in uniq[:8]], "n": 0, "nf": len(fo)}
+    return {"pin": pin, "ppt": [km_slim(x) for x in ko if x["f"] == "교안(PPT)"][:each],
+            "vid": [km_slim(x) for x in ko if x["f"] in KM_VID][:each],
+            "doc": [km_slim(x) for x in ko if x["f"] in KM_DOC][:each],
+            "fo": [km_slim(x) for x in fo][:each], "n": len(ko), "nf": len(fo)}
+
+
+def edu_hours_summary():
+    """시행규칙 별표 4 행 요약(교육일지 자동 채우기·특별교육 자료·교육자료 모음이 같이 씀). 원문: data/edu_hours.json"""
+    eh = load("data/edu_hours.json")
+    sec = {s["id"]: s for s in eh["sections"]}
+    half = " ※ 영 별표 1 제1호 사업, 상시 50명 미만 도매업·숙박 및 음식점업은 교육시간의 2분의 1 이상"
+    H = {
+        ("worker", "가."): "사무직·판매업무 직접 종사 근로자: 매반기 6시간 이상 / 그 밖의 근로자: 매반기 12시간 이상" + half,
+        ("worker", "나."): "일용·근로계약 1주일 이하 기간제: 1시간 이상 / 1주일 초과 1개월 이하 기간제: 4시간 이상 / 그 밖의 근로자: 8시간 이상" + half,
+        ("worker", "다."): "일용·근로계약 1주일 이하 기간제: 1시간 이상 / 그 밖의 근로자: 2시간 이상" + half,
+        ("worker", "라."): "일용·근로계약 1주일 이하 기간제: 2시간 이상(제39호 타워크레인 신호작업은 8시간 이상) / 그 밖의 근로자: 16시간 이상(최초 작업 전 4시간 이상, 12시간은 3개월 이내 분할 가능), 단기간·간헐적 작업은 2시간 이상" + half,
+        ("worker", "마."): "건설 일용근로자: 4시간 이상",
+        ("supervisor", "가."): "연간 16시간 이상" + half,
+        ("supervisor", "나."): "8시간 이상" + half,
+        ("supervisor", "다."): "2시간 이상" + half,
+        ("supervisor", "라."): "16시간 이상(최초 작업 전 4시간 이상, 12시간은 3개월 이내 분할 가능), 단기간·간헐적 작업은 2시간 이상" + half,
+        ("special", "가."): "최초 노무제공 시 2시간 이상(단기간·간헐적 1시간 이상, 특별교육을 했으면 면제) / 특별교육 대상 작업: 16시간 이상(단기간·간헐적 2시간 이상)",
+    }
+    for (sid, pre) in H:  # 요약이 원문 행과 어긋나지 않았는지 최소 점검
+        assert any(r.get("course", "").startswith(pre) for r in sec[sid]["rows"]), (sid, pre)
+    return H, eh
+
+
+def edu_extra(site, kg):
+    """특별교육 자료 39종 + 교육자료 모음 페이로드. 조문은 krule 본문에서 제목을 찾아 확인, 공단 자료는 제목 검색으로 연결."""
+    es, ec, kit = load("data/edu_special.json"), load("data/edu_contents.json"), load("data/edu_kit.json")
+    H, eh = edu_hours_summary()
+    km = load("data/kosha_media.json")["items"]
+    import lawpages
+    krule = {a["jo"]: a["title"] for a in load("data/lawtext/krule.json")["articles"]}
+    tools = {t["id"]: t for t in site.get("free_tools", [])}
+    fj = load("data/forms.json")["forms"] + precheck_forms(load("data/lawref.json"))
+    forms = {f["id"]: f for f in fj}
+
+    def link(kind, tid, label=None):
+        if kind == "tool":
+            assert tid in tools or tid in ("schedule", "edu-hours", "first-job") or (ROOT / f"apps/{tid}.body.html").exists(), f"교육자료: 도구 {tid} 없음"
+            t = tools.get(tid, {})
+            return {"u": f"../{tid}/", "t": label or t.get("short") or t.get("name") or tid}
+        assert tid in forms, f"교육자료: 서식 {tid} 없음"
+        return {"u": f"../forms/{tid}/", "t": label or forms[tid]["title"]}
+
+    def guides(kws, n=3):
+        out = []
+        for g in kg.get("items", []):
+            if len(out) >= n:
+                break
+            if safe_url(g.get("url")) and any(k in g.get("title", "") for k in kws):
+                out.append({"n": (g["no"] + " " if g.get("no") else "") + g["title"], "u": g["url"]})
+        return out
+
+    names = {s["no"]: s for s in ec["special"]}
+    sp_items = []
+    for it in es["items"]:
+        src = names[it["no"]]
+        law = []
+        for l in it["law"]:
+            assert l["k"] == "krule" and l["jo"] in krule, f"특별교육 {it['no']}호: 조문 {l['jo']} 없음"
+            law.append({"ref": f"안전보건규칙 {l['jo']}({krule[l['jo']]})", "t": l["t"], "u": f"../../laws/krule/#{lawpages.anchor(l['jo'])}"})
+        sp_items.append({"no": it["no"], "name": src["name"], "short": it["short"], "items": src["items"], "why": it["why"], "sec": it["sec"],
+                         "law": law, "check": it["check"], "quiz": it["quiz"], "tools": [link(t["type"], t["id"]) for t in it["tools"]],
+                         "km": km_pick(km, it["kw"], it.get("pin", [])), "kg": guides(it["kw"]), "q": "|".join(it["kw"])})
+    special = {"checked": es["checked"], "source": es["source"], "lawv": load("data/lawtext/krule.json").get("effective", ""),
+               "hours": {"w": H[("worker", "라.")], "s": H[("supervisor", "라.")]}, "common_w": ec["worker_hire"], "common_s": ec["sup_hire"],
+               "km_checked": load("data/kosha_media.json").get("checked", ""), "items": sp_items}
+
+    courses = []
+    for c in kit["courses"]:
+        hrs = H[tuple(c["hours"])] if c.get("hours") else c.get("fixed", "")
+        if c.get("duty"):
+            hrs = " / ".join(f'{r["target"][3:]} 신규 {r["new"]}·보수 {r["re"]}' for r in next(s for s in eh["sections"] if s["id"] == "duty")["rows"][:3]) + " 등"
+        cont = c.get("contents") or ""
+        items = ([f"{t} ({h})" for t, h in ec[cont]] if cont == "construction_basic" else ec[cont]) if cont else []
+        if c["id"] == "special":
+            items = [f'{s["no"]}. {re.sub(r"[(].*", "", s["name"]).strip()}' for s in ec["special"]]
+        km_main = km_pick(km, c.get("km", []), c.get("pin", []), each=4, foreign_only=bool(c.get("foreign"))) if (c.get("km") or c.get("foreign") or c.get("pin")) else None
+        topics = []
+        for tp in c.get("topics", []):
+            p = km_pick(km, tp["k"], each=2)
+            topics.append({"t": tp["t"], "q": "|".join(tp["k"]), "x": (p["ppt"] + p["vid"] + p["doc"])[:3]})
+        courses.append({"id": c["id"], "title": c["title"], "who": c["who"], "hours": hrs, "basis": c["basis"], "lead": c["lead"], "items": items,
+                        "ours": [link(k, i, t) for k, i, t in c["ours"]], "km": km_main, "km_label": c.get("km_label", ""), "q": "|".join(c.get("km", [])),
+                        "official": [{"t": t, "u": u} for t, u in c.get("official", []) if safe_url(u)], "topics": topics})
+    langs = {}
+    for x in km:
+        for la in (x.get("lang") or "").split(","):
+            la = re.sub(r"\(.*?\)", "", la).strip()
+            if la and la not in ("공통언어", "기타국가"):
+                langs[la] = langs.get(la, 0) + 1
+    kitp = {"checked": kit["checked"], "km_checked": load("data/kosha_media.json").get("checked", ""), "courses": courses,
+            "official": [{"t": t, "u": u, "d": d} for t, u, d in kit["official"] if safe_url(u)],
+            "langs": sorted(langs.items(), key=lambda x: -x[1])[:16]}
+    return {"special": special, "kit": kitp}
+
+
 # 2026-11-23 단독 작성기 8종 머리줄 통일 — 머리줄 요소에 .spw-bar 를 붙이고 '← SafePlum' 글자 링크를 사이트 로고로 바꾼다(모양은 assets/writer-bar.css).
 SPW_BAR = {"onestop": '<header class="os-top no-print">', "os-accident": '<header class="os-top no-print">', "os-contractor": '<header class="os-top no-print">', "os-newhire": '<header class="os-top no-print">', "os-drill": '<header class="os-top no-print">', "tbm": '<div class="toolbar no-print">', "risk": '<div class="control-panel no-print">', "committee": '<header class="cm-top no-print">',
            "council": '<header id="cc-header" class="', "patrol": '<header class="', "joint": '<header class="', "permit": '<header class="', "edu-log": '<header class="'}
@@ -2223,6 +2343,15 @@ def render_free_tool(t, hazards, site=None, penalties=None):
             src = src.replace("<!--@ONBOARD@-->", onboard_html("../../"))
         if "/*@EDU_CASES@*/null" in src:
             src = src.replace("/*@EDU_CASES@*/null", json.dumps(EDU_CASES, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        for _mk, _key in (("/*@EDU_SPECIAL@*/null", "special"), ("/*@EDU_KIT@*/null", "kit")):   # 2026-12-09 특별교육 자료·교육자료 모음
+            if _mk in src:
+                assert EDU_EXTRA[_key], f"{t['id']}: 교육자료 페이로드 없음"
+                src = src.replace(_mk, json.dumps(EDU_EXTRA[_key], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+        if "/*@EM_CSS@*/" in src:   # 특별교육 자료는 월별 정기교육 자료의 종이·발표 화면 모양을 같이 쓴다
+            _em = (ROOT / "apps/edu-monthly.body.html").read_text(encoding="utf-8")
+            _m = re.search(r"<style>\n(.*?)</style>", _em, re.S)
+            assert _m, "edu-monthly 의 <style> 를 찾지 못함"
+            src = src.replace("/*@EM_CSS@*/", _m.group(1))
         src += dl_section("../../", tool=t["id"]) + more_tools("../../", t["id"]) + lawver_html(t["id"], "../../", t.get("law", "")) + tool_ld(t, site)
         return page(site, "../../", f"tools/{t['id']}/", t["name"] + (" · 무료 양식" if t.get("cat") == "작성기" else ""), src, desc=t.get("desc"), active="tools/")
     if t.get("inject") == "hazards":
@@ -2773,7 +2902,7 @@ def dl_card(x, rel):
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
 MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("os-drill", "tools/os-drill/", "alarm", "훈련 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
-              ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
+              ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("edu-special", "tools/edu-special/", "helmet", "특별교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
               ("accident", "tools/forms/accident/", "alarm", "재해·아차사고 조사"), ("first-job", "tools/first-job/", "helmet", "첫 출근 가이드")]
@@ -3047,8 +3176,9 @@ def build(out, today):
     JOBS_OPEN = sum(1 for x in jobs if not x["closed"])
     briefs = load_briefs(today)
     auto_news, auto_acc = load_auto("news.json"), load_auto("accidents.json")
-    global EDU_CASES
+    global EDU_CASES, EDU_EXTRA
     EDU_CASES = edu_cases(auto_acc)
+    EDU_EXTRA = edu_extra(site, load_auto("kosha_guide.json"))
     hazards = load("data/hazards.json")
     hazards = {"groups": hazards["groups"], "items": hazards["items"], "legacy": hazards.get("legacy", {})}
     penalties = load("data/penalties.json")
@@ -3125,7 +3255,7 @@ def build(out, today):
   </div>
 </section>"""
     sched = load("data/schedule.json")
-    MO_KEYS = ("key", "title", "freq", "month", "day", "weekday", "qmonth", "hmonth", "m0", "anchor", "work", "time", "tool", "form", "off", "ind", "every", "y0")
+    MO_KEYS = ("key", "title", "freq", "month", "day", "weekday", "qmonth", "hmonth", "m0", "anchor", "work", "time", "tool", "form", "off", "ind", "every", "y0", "site", "site_only", "at")
     mo_tasks = [{k: t[k] for k in MO_KEYS if k in t} for t in sched["tasks"]]
     mo_json = json.dumps(mo_tasks, ensure_ascii=False).replace("</", "<\\/")
     month_box = f"""<section class="side-box" id="moBox">

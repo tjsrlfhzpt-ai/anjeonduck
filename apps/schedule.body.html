@@ -1,7 +1,7 @@
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>법정 주기업무 달력</p>
   <h1>법정 주기업무 달력</h1>
-  <p>매일·주간·월간·분기·반기·연간 안전보건 업무를 한 달력에 모았습니다. 우리 사업장에 맞게 켜고 끄고, 날짜와 이름을 바꾸고, 직접 업무를 더할 수 있습니다. 모든 설정은 이 브라우저에만 저장됩니다.</p>
+  <p>매일·주간·월간·분기·반기·연간 안전보건 업무를 한 달력에 모았습니다. 우리 사업장에 맞게 켜고 끄고, 날짜와 이름을 바꾸고, 직접 업무를 더할 수 있습니다. 건설현장은 <strong>착공일을 넣으면</strong> 계획서 제출·기술지도계약·합동점검·노사협의체 같은 현장 업무 날짜가 착공일 기준으로 자동으로 바뀝니다. 모든 설정은 이 브라우저에만 저장됩니다.</p>
 </div></section>
 <div class="wrap layout-detail layout-calc sched">
   <section class="col-main stack">
@@ -9,6 +9,16 @@
       <div class="field"><span class="label">우리 사업장 업종</span>
         <div class="seg" role="radiogroup" aria-label="업종" id="sInd"></div>
         <p class="hint" id="sIndNote" style="margin-top:4px"></p></div>
+      <div class="field" id="sBaseF" hidden><span class="label">날짜 기준 <span class="muted">(건설업)</span></span>
+        <div class="seg" role="radiogroup" aria-label="날짜 기준" id="sBase">
+          <button type="button" data-b="cal" aria-pressed="true">달력 기준(회사)</button>
+          <button type="button" data-b="site" aria-pressed="false">착공일 기준(건설현장)</button>
+        </div>
+        <div class="grid3 sc-site-f" id="sSiteF" hidden>
+          <label class="field"><span class="label">착공일</span><input type="date" id="sStart"></label>
+          <label class="field"><span class="label">준공 예정일 <span class="muted">(선택)</span></span><input type="date" id="sEnd"></label>
+        </div>
+        <p class="hint" id="sSiteNote" style="margin-top:4px"></p></div>
       <div class="field"><span class="label">보기</span>
         <div class="seg" role="radiogroup" aria-label="보기" data-seg="view">
           <button type="button" data-v="list" aria-pressed="true">주기별 목록</button>
@@ -34,6 +44,7 @@
       </div>
     </div>
     <section class="sc-now" id="sNow" aria-label="오늘 기준 할 일"></section>
+    <section class="sc-now sc-tl" id="sSiteTl" aria-label="착공일 기준 일정" hidden></section>
     <div id="sMonthNav" class="month-nav" hidden>
       <button type="button" class="btn btn-sm btn-ghost" id="sPrev" aria-label="이전 달">‹</button>
       <strong id="sMonthLabel"></strong>
@@ -95,6 +106,19 @@
 .sc-now-f{font-size:12.5px;color:var(--muted);margin:10px 0 0}
 @media (max-width:760px){.sc-now-g{grid-template-columns:1fr}}
 .sc-yhead{display:none}
+.sc-site-f{margin-top:8px}
+.sc-tl table{width:100%;border-collapse:collapse;font-size:13.5px}
+.sc-tl th,.sc-tl td{border-top:1px solid var(--line-2);padding:7px 6px;text-align:left;vertical-align:top;line-height:1.45}
+.sc-tl th{color:var(--text-2);font-weight:600;font-size:12.5px;white-space:nowrap}
+.sc-tl td.d{white-space:nowrap;width:120px;font-weight:700;color:var(--navy)}
+.sc-tl td.d small{display:block;font-weight:600;color:var(--text-2);font-size:12px}
+.sc-tl td.d.past{color:var(--muted)}
+.sc-tl tr.off td{opacity:.55}
+.sc-tl .grp td{background:var(--surface-2);font-weight:700;color:var(--text-2);font-size:12.5px}
+.sc-tl td.on{width:44px}
+.sc-tl .table-wrap{overflow:visible}
+@media (max-width:640px){.sc-tl table,.sc-tl tbody{display:block}.sc-tl thead{display:none}.sc-tl tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;border-top:1px solid var(--line-2);padding:9px 0}
+.sc-tl td{border:0;padding:0}.sc-tl td:nth-child(3){grid-column:1/-1}.sc-tl td.k{display:none}.sc-tl tr.grp{display:block;padding:0}.sc-tl tr.grp td{display:block;padding:6px 8px}}
 @media print{.sc-now,.month-nav{display:none!important}.sc-yhead{display:block;margin-bottom:3mm}.sc-yhead p{font-size:10pt;margin:0;color:#000}.sc-yhead h2{font-size:15pt;margin:0;color:#000}}
 </style>
 <dialog id="sDlg" class="dlg" aria-labelledby="sDlgT">
@@ -111,6 +135,7 @@
       <label class="field" data-f="y0"><span class="label">돌아오는 해(기준 연도)</span><input type="number" id="fY0" min="2000" max="2100" step="1" inputmode="numeric"></label>
       <label class="field" data-f="day"><span class="label">일</span><select id="fDay" class="sort"></select></label>
       <label class="field"><span class="label">시각</span><input type="time" id="fTime"></label>
+      <label class="field" data-f="ref"><span class="label" id="fRefL">기준일</span><input type="date" id="fRef"></label>
       <label class="field" data-f="work"><span class="label">요일 범위</span><select id="fWork" class="sort"><option value="1">월~금만</option><option value="0">매일(주말 포함)</option></select></label>
     </div>
     <label class="field"><span class="label">메모 · 근거</span><textarea id="fMemo" rows="3" class="ta"></textarea></label>
@@ -130,7 +155,7 @@
   var D = /*@DATA@*/null;
   if (!D) return;
   var KEY = "safetake.schedule";
-  var S = { ov: {}, custom: [], done: {}, since: "" };
+  var S = { ov: {}, custom: [], done: {}, since: "", site: { on: false, start: "", end: "" } };
   var FREQS = ["daily", "every2", "weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"];
   function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
   // 저장·불러온 값이 깨져 있어도 화면이 멈추지 않게 모양만 바로잡는다(키·구조는 그대로).
@@ -142,15 +167,16 @@
       if (!isObj(c) || typeof c.key !== "string" || !c.key || seen[c.key] || FREQS.indexOf(c.freq) < 0) return;
       seen[c.key] = 1; c.title = String(c.title == null ? "" : c.title).slice(0, 80) || "이름 없는 업무"; custom.push(c);
     });
-    return { ov: ov, custom: custom, done: done, since: /^\d{4}-\d{2}-\d{2}$/.test(x.since) ? x.since : "" };
+    var si = isObj(x.site) ? x.site : {}, dd = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : ""; };
+    return { ov: ov, custom: custom, done: done, since: /^\d{4}-\d{2}-\d{2}$/.test(x.since) ? x.since : "", site: { on: !!si.on, start: dd(si.start), end: dd(si.end) } };
   }
   function load() { try { var x = JSON.parse(localStorage.getItem(KEY) || "null"); if (isObj(x)) S = clean(x); } catch (e) {} }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   load();
   if (!S.since) { var _t = new Date(); S.since = _t.getFullYear() + "-" + ("0" + (_t.getMonth() + 1)).slice(-2) + "-" + ("0" + _t.getDate()).slice(-2); save(); }
   var WD = ["일", "월", "화", "수", "목", "금", "토"];
-  var FREQ = { daily: "매일", every2: "격일", weekly: "매주", monthly: "매월", bimonthly: "2개월마다", quarterly: "분기", semiannual: "반기", yearly: "매년" };
-  var ORDER = ["daily", "every2", "weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"];
+  var FREQ = { once: "1회", daily: "매일", every2: "격일", weekly: "매주", monthly: "매월", bimonthly: "2개월마다", quarterly: "분기", semiannual: "반기", yearly: "매년" };
+  var ORDER = ["once", "daily", "every2", "weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"];
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -166,6 +192,34 @@
   // 매년 업무의 'N년마다'(안전검사 2년·근골격계 유해요인조사 3년 등). every 1이면 매년, y0은 회차가 돌아오는 기준 연도.
   function everyOf(t) { var n = +t.every; return n >= 2 && n <= 5 ? Math.floor(n) : 1; }
   function baseYear(t) { var n = +t.y0; return n >= 2000 && n <= 2100 ? Math.floor(n) : 2026; }
+  // ---- 착공일 기준(2026-12-09): S.site = {on, start, end}. 업무의 site — once(착공 전후 1회) · anchor(착공일부터 N개월씩 끊은 기간의 마지막 날) · span(착공~준공 사이만)
+  function dOf(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return null; var d = new Date(v + "T00:00:00"); return isNaN(d) ? null : d; }
+  // 착공일 기준은 건설업만: 착공·준공이 법령 기한의 기준이 되는 것은 건설공사뿐(제조업 등 계획서는 '작업 시작 15일 전', 규칙 제42조①②)
+  function SITE() { if (IND !== "construction" || !S.site || !S.site.on) return null; var a = dOf(S.site.start); if (!a) return null; var b = dOf(S.site.end); return { start: a, end: b && b >= a ? b : null }; }
+  function addD(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function addM(d, n) { var f = new Date(d.getFullYear(), d.getMonth() + n, 1); return new Date(f.getFullYear(), f.getMonth(), Math.min(d.getDate(), lastDay(f.getFullYear(), f.getMonth()))); }
+  var MON = { monthly: 1, bimonthly: 2, quarterly: 3, semiannual: 6 };
+  function siteOf(t) { var si = SITE(); return si && t.site ? si : null; }
+  function siteRef(t, si) { return dOf(t.ref) || si.start; }
+  function onceAt(t, si) { var a = t.at || {}, base = dOf(t.ref) || (a.from === "end" ? si.end : si.start); return base ? addD(base, +a.d || 0) : null; }
+  function isAnchor(t) { return t.site === "anchor" && !!MON[t.freq]; }
+  function anchorPeriod(t, si, ref) {
+    var b = siteRef(t, si), n = MON[t.freq], k = Math.max(0, Math.floor(((ref.getFullYear() - b.getFullYear()) * 12 + ref.getMonth() - b.getMonth()) / n) - 1);
+    while (addM(b, (k + 1) * n) <= ref) k++;
+    while (k > 0 && addM(b, k * n) > ref) k--;
+    return { id: "A" + ymd(b) + "-" + k, due: addD(addM(b, (k + 1) * n), -1), from: addM(b, k * n) };
+  }
+  // 착공~준공 바깥이면 false (1회 업무는 착공 전날 등도 있으므로 제외)
+  function inSite(t, d) {
+    var si = siteOf(t); if (!si || t.site === "once") return true;
+    if (isAnchor(t)) return d >= siteRef(t, si) && (!si.end || d <= anchorPeriod(t, si, si.end).due);
+    return d >= si.start && (!si.end || d <= si.end);
+  }
+  function atLabel(t) {
+    var a = t.at || {}, n = +a.d || 0;
+    if (dOf(t.ref)) return "기준일 " + t.ref.replace(/-0?/g, ". ") + "." + (n ? (n < 0 ? " 전날" : " 후 " + n + "일") : "");
+    return (a.from === "end" ? "준공일" : "착공일") + (n === -1 ? " 전날" : n < 0 ? " " + (-n) + "일 전" : n > 0 ? " 후 " + n + "일" : "");
+  }
   function hhmm(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t.time || ""); return m && +m[1] < 24 && +m[2] < 60 ? pad(+m[1]) + ":" + m[2] : ""; }
 
   // 업종: 홈 달력과 같은 저장값(safetake.industry). 업종이 정해진 업무(ind)는 고른 업종에 맞을 때만 기본으로 켠다
@@ -180,11 +234,15 @@
       x.on = o.hasOwnProperty("on") ? o.on : indOn(t, !t.off); x.indNo = !!(IND && Array.isArray(t.ind) && t.ind.indexOf(IND) < 0); x.edited = Object.keys(o).some(function (k) { return k !== "on"; });
       return x;
     });
+    if (!SITE()) base = base.filter(function (t) { return !t.site_only; });
     return base.concat(S.custom.map(function (c) { var x = {}; Object.keys(c).forEach(function (k) { x[k] = c[k]; }); x.status = "custom"; x.custom = true; if (!x.hasOwnProperty("on")) x.on = true; return x; }));
   }
   // 회차: 이 주기의 기간 id와 기한일
   function period(t, ref) {
-    var y = ref.getFullYear(), m = ref.getMonth();
+    var y = ref.getFullYear(), m = ref.getMonth(), si = siteOf(t);
+    if (t.freq === "once") { var at = si ? onceAt(t, si) : null; return at ? { id: "O" + ymd(at), due: at } : { id: "O-", due: new Date(2100, 0, 1) }; }
+    if (si && isAnchor(t)) return anchorPeriod(t, si, ref);
+    if (si && t.freq === "every2") { var df = dayDiff(ref, siteRef(t, si)); var s0 = new Date(ref); s0.setDate(s0.getDate() - (((df % 2) + 2) % 2)); var e0 = new Date(s0); e0.setDate(e0.getDate() + 1); return { id: ymd(s0), due: e0 }; }
     switch (t.freq) {
       case "daily": return { id: ymd(ref), due: ref };
       case "every2": { var diff = dayDiff(ref, anchorOf(t)); var s = new Date(ref); s.setDate(s.getDate() - (((diff % 2) + 2) % 2)); var e = new Date(s); e.setDate(e.getDate() + 1); return { id: ymd(s), due: e }; }
@@ -197,7 +255,13 @@
     }
   }
   function when(t) {
-    var d = t.day >= 29 ? "말일" : (t.day || 1) + "일";
+    var d = t.day >= 29 ? "말일" : (t.day || 1) + "일", si = siteOf(t);
+    if (t.freq === "once") { var at = si && onceAt(t, si); return atLabel(t) + (at ? " (" + at.getFullYear() + ". " + (at.getMonth() + 1) + ". " + at.getDate() + ".)" : " — 착공일(준공일)을 넣으면 날짜가 잡힙니다"); }
+    if (si && isAnchor(t)) return (dOf(t.ref) ? "기준일 " + t.ref.replace(/-0?/g, ". ") + "." : "착공일") + "부터 " + MON[t.freq] + "개월마다 · 기간 마지막 날까지";
+    if (si && t.site === "span") return whenCal(t, d) + " · 착공~" + (si.end ? "준공" : "공사 기간") + " 사이";
+    return whenCal(t, d);
+  }
+  function whenCal(t, d) {
     switch (t.freq) {
       case "daily": return allDays(t) ? "매일" : "작업일(월~금) 매일";
       case "every2": return "2일에 1회";
@@ -210,6 +274,7 @@
     }
   }
   function occursOn(t, d) {
+    if (!inSite(t, d)) return false;
     switch (t.freq) {
       case "daily": return allDays(t) ? true : (d.getDay() > 0 && d.getDay() < 6);
       case "weekly": return d.getDay() === wdOf(t);
@@ -232,7 +297,9 @@
     }).sort(function (a, b) { return ORDER.indexOf(a.freq) - ORDER.indexOf(b.freq); });
   }
   function card(t) {
-    var p = period(t, today()), done = !!S.done[t.key + "|" + p.id], past = !done && p.due < today() && t.freq !== "daily", unsure = past && ymd(p.due) < S.since, late = past && !unsure;
+    var pk = siteOf(t) || t.freq === "once" ? pick(t) : null;
+    var p = pk ? pk.p : period(t, today()), done = !!S.done[t.key + "|" + p.id], past = !done && p.due < today() && t.freq !== "daily", unsure = past && ymd(p.due) < S.since, late = past && !unsure;
+    var noDue = (t.freq === "once" || siteOf(t)) && !pk;
     var b = t.custom ? BADGE.custom : (KLASS[t.klass] || BADGE[t.status] || BADGE.practice);
     var laws = (t.links || []).map(function (x) { return '<a href="../../' + esc(x.href) + '">' + esc(x.label) + "</a>"; }).join(" · ");
     var links = (t.form ? '<a href="' + LINK.form(t.form) + '">서식 작성 →</a>' : "") + (t.tool ? '<a href="' + LINK.tool(t.tool) + '">도구 열기 →</a>' : "");
@@ -244,14 +311,14 @@
       (t.cond ? '<p class="task-cond">대상: ' + esc(t.cond) + "</p>" : "") +
       (t.memo ? '<p class="task-memo">' + esc(t.memo) + "</p>" : "") +
       '<p class="task-links">' + links + '<button type="button" class="linkbtn" data-edit="' + esc(t.key) + '">설정 바꾸기</button></p></div>' +
-      (t.on && t.freq !== "daily" ? '<label class="task-done' + (late ? " late" : unsure ? " unsure" : "") + '"><input type="checkbox" data-done="' + esc(t.key) + '" data-p="' + esc(p.id) + '"' + (done ? " checked" : "") + '><span>' + (done ? "이번 회차 완료" + doneOn(t.key + "|" + p.id) : (late ? "기한 지남 " : unsure ? "실시 여부 확인 · 기한 " : "이번 기한 ") + (p.due.getMonth() + 1) + "/" + p.due.getDate()) + "</span></label>" : "") +
+      (t.on && t.freq !== "daily" && !noDue ? '<label class="task-done' + (late ? " late" : unsure ? " unsure" : "") + '"><input type="checkbox" data-done="' + esc(t.key) + '" data-p="' + esc(p.id) + '"' + (done ? " checked" : "") + '><span>' + (done ? "이번 회차 완료" + doneOn(t.key + "|" + p.id) : (late ? "기한 지남 " : unsure ? "실시 여부 확인 · 기한 " : "이번 기한 ") + (p.due.getFullYear() !== today().getFullYear() ? p.due.getFullYear() + ". " : "") + (p.due.getMonth() + 1) + "/" + p.due.getDate()) + "</span></label>" : "") +
       "</div></li>";
   }
   function doneOn(k) { var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(S.done[k] || ""); return m ? " (" + (+m[1]) + "/" + (+m[2]) + ")" : ""; }
   function renderList() {
     var list = filtered(), groups = {};
     list.forEach(function (t) { var g = t.freq === "every2" ? "daily" : t.freq === "bimonthly" ? "monthly" : t.freq; (groups[g] = groups[g] || []).push(t); });
-    var LBL = { daily: "매일 · 격일", weekly: "주간", monthly: "월간 · 2개월", quarterly: "분기", semiannual: "반기", yearly: "연간" };
+    var LBL = { once: "착공 전후 1회", daily: "매일 · 격일", weekly: "주간", monthly: "월간 · 2개월", quarterly: "분기", semiannual: "반기", yearly: "연간" };
     var h = Object.keys(LBL).filter(function (g) { return groups[g]; }).map(function (g) {
       return '<section class="task-group"><h2 class="h-sm">' + LBL[g] + ' <span class="muted">' + groups[g].length + "건</span></h2><ul class=\"tasks\">" + groups[g].map(card).join("") + "</ul></section>";
     }).join("");
@@ -288,21 +355,36 @@
   }
   // 다음 회차 안의 하루. 월 단위 주기는 1일로 맞춰 31일에서 한 달을 건너뛰지 않게 한다.
   function nextRef(t, d) {
+    if (siteOf(t) && (isAnchor(t) || t.freq === "once")) return addD(d, 1);
     var n = new Date(d);
     if (t.freq === "daily") n.setDate(n.getDate() + 1); else if (t.freq === "every2") n.setDate(n.getDate() + 2); else if (t.freq === "weekly") n.setDate(n.getDate() + 7);
     else n.setMonth(n.getMonth() + ({ monthly: 1, bimonthly: 2, quarterly: 3, semiannual: 6, yearly: 12 * everyOf(t) }[t.freq] || 1), 1);
     return n;
   }
   // 켠 업무마다 '지금 챙길 한 건': 이번 회차가 지났는데 미완료면 그 회차, 아니면 아직 완료하지 않은 가장 가까운 회차.
+  function pick(t) {
+    var t0 = today(), si = siteOf(t);
+    if (t.freq === "once") {
+      if (!si) return null;
+      var po = period(t, t0); if (po.id === "O-" || S.done[t.key + "|" + po.id]) return null;
+      return { t: t, p: po, d: po.due, k: po.due < t0 ? (ymd(po.due) < S.since ? "unsure" : "late") : "next" };
+    }
+    var r0 = t0;
+    if (si) {
+      if (si.end && t0 > si.end) return null;   // 준공 뒤에는 현장 업무를 챙기지 않음
+      var b = isAnchor(t) ? siteRef(t, si) : si.start;
+      if (t0 < b) r0 = b;
+    }
+    var p = period(t, r0);
+    if (si) { var g0 = 0; while (p.due < (isAnchor(t) ? siteRef(t, si) : si.start) && g0++ < 400) p = period(t, nextRef(t, p.due)); }
+    if (!S.done[t.key + "|" + p.id] && p.due < t0) return { t: t, p: p, d: p.due, k: ymd(p.due) < S.since ? "unsure" : "late" };
+    var n = p, guard = 0;
+    while ((S.done[t.key + "|" + n.id] || n.due < t0) && guard++ < 6) n = period(t, nextRef(t, n.due));
+    if (si && si.end && n.due > si.end && !(n.from && n.from <= si.end)) return null;   // 준공일이 든 기간(2개월·6개월 등)은 마지막 회차로 남김
+    return { t: t, p: n, d: n.due, k: "next" };
+  }
   function agenda() {
-    var t0 = today();
-    return tasks().filter(function (t) { return t.on && t.freq !== "daily"; }).map(function (t) {
-      var p = period(t, t0);
-      if (!S.done[t.key + "|" + p.id] && p.due < t0) return { t: t, p: p, d: p.due, k: ymd(p.due) < S.since ? "unsure" : "late" };
-      var n = p, guard = 0;
-      while ((S.done[t.key + "|" + n.id] || n.due < t0) && guard++ < 6) n = period(t, nextRef(t, n.due));
-      return { t: t, p: n, d: n.due, k: "next" };
-    });
+    return tasks().filter(function (t) { return t.on && t.freq !== "daily"; }).map(pick).filter(Boolean);
   }
   function short(t) { return t.title.replace(/\s*\(.*?\)\s*$/, "") || t.title; }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
@@ -338,8 +420,49 @@
     document.getElementById("sNext").setAttribute("aria-label", view === "year" ? "다음 해" : "다음 달");
     document.getElementById("sToday").textContent = view === "year" ? "올해" : "이번 달";
     if (view === "list") renderList(); else if (view === "month") renderMonth(); else renderYear();
-    var ag = agenda(); renderDue(ag); renderNow(ag);
+    var ag = agenda(); renderDue(ag); renderNow(ag); renderSite();
   }
+  // 착공일 기준 일정표: 현장 업무(켜고 끈 것 모두)를 날짜순으로. 이름을 누르면 설정, 왼쪽 스위치로 켜고 끔
+  function renderSite() {
+    var con = IND === "construction", box = document.getElementById("sSiteTl"), si = SITE(), on = con && !!(S.site && S.site.on);
+    document.getElementById("sBaseF").hidden = !con;
+    document.querySelectorAll("#sBase button").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.b === "site") === on)); });
+    document.getElementById("sSiteF").hidden = !on;
+    document.getElementById("sStart").value = S.site.start || ""; document.getElementById("sEnd").value = S.site.end || "";
+    document.getElementById("sSiteNote").textContent = on ? (si ? (D.site_note || "") : "착공일을 넣으면 현장 업무의 날짜가 착공일 기준으로 바뀝니다.") : "건설현장이라면 '착공일 기준'을 고르고 착공일을 넣어 보세요. 계획서 제출·기술지도계약·합동점검 등 날짜가 착공일에 맞춰집니다.";
+    if (!si) { box.hidden = true; box.innerHTML = ""; return; }
+    var t0 = today(), list = tasks().filter(function (t) { return t.site && !t.custom; });
+    function dd(d) { var n = dayDiff(d, t0); return d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".<small>" + (n === 0 ? "오늘" : n > 0 ? "D-" + n : (-n) + "일 지남") + "</small>"; }
+    function row(t, dates, past) {
+      return '<tr class="' + (t.on ? "" : "off") + '"><td class="on"><label class="switch" title="우리 현장 해당"><input type="checkbox" data-on="' + esc(t.key) + '"' + (t.on ? " checked" : "") + '><span class="sr">사용</span></label></td>' +
+        '<td class="d' + (past ? " past" : "") + '">' + dates + '</td><td><button type="button" class="linkbtn" data-edit="' + esc(t.key) + '" style="text-align:left">' + esc(t.title) + "</button>" + (t.cond ? '<br><span class="muted" style="font-size:12.5px">' + esc(t.cond) + "</span>" : "") + '</td><td class="k">' + esc(t.basis.split(" · ")[0]) + "</td></tr>";
+    }
+    var once = list.filter(function (t) { return t.freq === "once"; }).map(function (t) { var p = period(t, t0); return { t: t, p: p }; }).filter(function (x) { return x.p.id !== "O-"; }).sort(function (a, b) { return a.p.due - b.p.due; });
+    var anch = list.filter(isAnchor), span = list.filter(function (t) { return t.site === "span"; });
+    function kd(d) { return d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + "."; }
+    var h = '<div class="sc-now-h"><h2 class="h-sm">착공일 기준 일정</h2><span class="muted">착공 ' + kd(si.start) + (si.end ? " · 준공 예정 " + kd(si.end) : "") + " · 우리 현장이 대상이 아닌 업무는 왼쪽 스위치로 끄세요</span></div>";
+    h += '<div class="table-wrap"><table><thead><tr><th>사용</th><th>날짜</th><th>업무</th><th class="k">근거</th></tr></thead><tbody>';
+    if (once.length) h += '<tr class="grp"><td colspan="4">착공 전후 1회</td></tr>' + once.map(function (x) { var dn = S.done[x.t.key + "|" + x.p.id]; return row(x.t, dn ? "완료<small>" + esc(S.done[x.t.key + "|" + x.p.id]) + "</small>" : dd(x.p.due), dn || x.p.due < t0); }).join("");
+    if (anch.length) h += '<tr class="grp"><td colspan="4">착공일부터 일정 기간마다 (기간 마지막 날이 기한)</td></tr>' + anch.map(function (t) {
+      var r = t0 < siteRef(t, si) ? siteRef(t, si) : t0, p = period(t, r), g = 0, ds = [];
+      while (p.due < r && g++ < 400) p = period(t, addD(p.due, 1));
+      while (ds.length < 3 && (!si.end || p.from <= si.end)) { ds.push(p.due); p = period(t, addD(p.due, 1)); }
+      return row(t, ds.length ? ds.map(kd).join("<br>") + "<small>" + MON[t.freq] + "개월마다 · 이후 계속</small>" : "준공 뒤<small>남은 회차 없음</small>", !ds.length);
+    }).join("");
+    if (span.length) h += '<tr class="grp"><td colspan="4">착공~준공 사이 반복</td></tr>' + span.map(function (t) { var pk = pick(t); return row(t, pk ? dd(pk.d) : "공사 기간 밖<small>&nbsp;</small>", !pk); }).join("");
+    box.innerHTML = h + "</tbody></table></div>";
+    box.hidden = false;
+  }
+  document.getElementById("sBase").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-b]"); if (!b) return;
+    S.site.on = b.dataset.b === "site";
+    save(); render();
+    if (S.site.on && !S.site.start) document.getElementById("sStart").focus();
+  });
+  ["sStart", "sEnd"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function () { S.site[id === "sStart" ? "start" : "end"] = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : ""; save(); render(); });
+  });
+  document.getElementById("sSiteTl").addEventListener("change", function (ev) { onChange(ev); });
 
   // 업종 선택
   (function () {
@@ -353,7 +476,7 @@
       IND = b.dataset.ind; try { if (IND) localStorage.setItem(IK, IND); else localStorage.removeItem(IK); } catch (e) {}
       draw(); render();
     });
-    draw();
+    draw(); window.__drawInd = draw;
   })();
   // 세그먼트
   document.querySelectorAll("[data-seg]").forEach(function (g) {
@@ -385,7 +508,12 @@
   fDay.innerHTML = Array.apply(null, Array(28)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + "일</option>"; }).join("") + '<option value="31">말일</option>';
   function syncFields() {
     var f = document.getElementById("fFreq").value;
-    var show = { wd: f === "weekly", month: ["bimonthly", "quarterly", "semiannual", "yearly"].indexOf(f) >= 0, day: ["monthly", "bimonthly", "quarterly", "semiannual", "yearly"].indexOf(f) >= 0, work: f === "daily", every: f === "yearly", y0: f === "yearly" && +document.getElementById("fEvery").value > 1 };
+    var once = !!(editing && editing.freq === "once"), anch = !!(editing && SITE() && editing.site === "anchor" && MON[f]);
+    var show = { wd: f === "weekly", month: !anch && ["bimonthly", "quarterly", "semiannual", "yearly"].indexOf(f) >= 0, day: !anch && ["monthly", "bimonthly", "quarterly", "semiannual", "yearly"].indexOf(f) >= 0, work: f === "daily", every: f === "yearly", y0: f === "yearly" && +document.getElementById("fEvery").value > 1,
+      ref: !!(editing && SITE() && (once || editing.site === "anchor")) };
+    if (once) show = { ref: !!SITE() };
+    document.getElementById("fFreq").disabled = once;
+    document.getElementById("fRefL").textContent = once ? "기준일 (비우면 " + ((editing.at || {}).from === "end" ? "준공일" : "착공일") + ")" : "기준일 (비우면 착공일 · 장비 설치일 등)";
     document.querySelectorAll("[data-f]").forEach(function (el) { el.hidden = !show[el.dataset.f]; });
     var n = f === "yearly" ? 12 : f === "semiannual" ? 6 : f === "quarterly" ? 3 : 2, keep = fMonth.value;
     document.getElementById("fMonthL").textContent = f === "yearly" ? "월" : f === "bimonthly" ? "시작 달" : f === "quarterly" ? "분기의 몇 번째 달" : "반기의 몇 번째 달";
@@ -397,6 +525,7 @@
   function openDlg(key) {
     var t = key ? tasks().filter(function (x) { return x.key === key; })[0] : { key: "", title: "", freq: "monthly", day: 1, time: "09:00", memo: "", custom: true };
     editing = t;
+    document.getElementById("fRef").value = /^\d{4}-\d{2}-\d{2}$/.test(t.ref || "") ? t.ref : "";
     document.getElementById("sDlgT").textContent = key ? "업무 설정 바꾸기" : "업무 추가";
     document.getElementById("fTitle").value = t.title;
     document.getElementById("fFreq").value = t.freq;
@@ -419,7 +548,13 @@
     if (sub !== "save") return;
     var title = document.getElementById("fTitle").value.trim();
     if (!title) { ev.preventDefault(); document.getElementById("fTitle").focus(); return; }
-    var f = document.getElementById("fFreq").value, mv = +fMonth.value;
+    var f = document.getElementById("fFreq").value, mv = +fMonth.value, refv = document.getElementById("fRef").value;
+    if (editing.freq === "once") {   // 착공 전후 1회 업무: 이름·시각·메모·기준일만
+      var oo = S.ov[editing.key] || {}, bo = D.tasks.filter(function (x) { return x.key === editing.key; })[0];
+      [["title", title], ["time", document.getElementById("fTime").value], ["memo", document.getElementById("fMemo").value.trim()]].forEach(function (kv) { if (String(bo[kv[0]] || "") !== kv[1]) oo[kv[0]] = kv[1]; else delete oo[kv[0]]; });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(refv)) oo.ref = refv; else delete oo.ref;
+      S.ov[editing.key] = oo; save(); render(); return;
+    }
     var v = { title: title, freq: f, day: +fDay.value, time: document.getElementById("fTime").value, memo: document.getElementById("fMemo").value.trim(), weekday: +document.getElementById("fWeekday").value, work: document.getElementById("fWork").value };
     v.every = f === "yearly" ? +document.getElementById("fEvery").value || 1 : 1;
     if (v.every > 1) { var y0 = Math.floor(+document.getElementById("fY0").value); if (!(y0 >= 2000 && y0 <= 2100)) { ev.preventDefault(); document.getElementById("fY0").focus(); return; } v.y0 = y0; }
@@ -434,6 +569,7 @@
       if (v.every === 1) { if (base.every != null && +base.every > 1) o.every = 1; else delete o.every; delete o.y0; delete v.every; }
       else { if (+base.every === v.every) delete o.every; else o.every = v.every; if (base.y0 != null && +base.y0 === v.y0) delete o.y0; else o.y0 = v.y0; delete v.every; delete v.y0; }
       Object.keys(v).forEach(function (k) { if ((k === "anchor" && base.freq === "every2" && !o.anchor) || (k === "m0" && base[k] == null && v[k] === 1)) { delete o[k]; return; } if (String(base[k] == null ? "" : base[k]) !== String(v[k]) && !(k === "work" && v[k] === "1" && base.work == null) && !(k === "weekday" && base.freq !== "weekly" && f !== "weekly") && !(k === "day" && v[k] === 31 && base.day >= 29) && !(k === "day" && base.day == null && ["daily", "every2", "weekly"].indexOf(f) >= 0)) o[k] = v[k]; else delete o[k]; });
+      if (editing.site === "anchor" && SITE()) { if (/^\d{4}-\d{2}-\d{2}$/.test(refv)) o.ref = refv; else delete o.ref; }
       S.ov[editing.key] = o;
     }
     save(); render();
@@ -479,7 +615,9 @@
   }
   // 반복 일정의 첫 날: 오늘 이후 처음 돌아오는 기한일. 시작일이 반복 규칙과 어긋나면 캘린더 앱이 엉뚱한 날을 하나 더 만든다.
   function firstDate(t) {
-    var t0 = today(), d = new Date(t0);
+    var t0 = today(), si = siteOf(t);
+    if (si && t.site === "span" && si.start > t0) t0 = new Date(si.start);   // 착공 전이면 착공일부터
+    var d = new Date(t0);
     if (t.freq === "daily") { if (!allDays(t)) while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }
     if (t.freq === "weekly") { while (d.getDay() !== wdOf(t)) d.setDate(d.getDate() + 1); return d; }
     var p = period(t, t0), guard = 0;
@@ -490,10 +628,28 @@
     var stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//safetake//schedule//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:안전보건 주기업무", "X-WR-TIMEZONE:Asia/Seoul",
       "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "X-LIC-LOCATION:Asia/Seoul", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
+    function desc(t) { return "DESCRIPTION:" + icsEsc([t.basis ? "근거: " + t.basis : "", t.cond ? "대상: " + t.cond : "", t.memo || ""].filter(Boolean).join("\n")); }
     list.forEach(function (t) {
-      var d = firstDate(t), hm = (hhmm(t) || "09:00").split(":"), ds = ymd(d).replace(/-/g, "");
+      var si = siteOf(t), hm = (hhmm(t) || "09:00").split(":"), uid = String(t.key).replace(/[^A-Za-z0-9_.-]/g, "_");
+      // 착공일 기준 1회·N개월 기간 업무는 반복 규칙 대신 날짜마다 일정 하나씩(기간 마지막 날이 달마다 달라 RRULE로 정확히 못 씀)
+      if (si && (t.freq === "once" || isAnchor(t))) {
+        var occ = [];
+        if (t.freq === "once") { var po = period(t, now); if (po.id !== "O-" && !S.done[t.key + "|" + po.id]) occ.push(po.due); }
+        else {
+          var r = today(), b = siteRef(t, si); if (r < b) r = b;
+          var pa = period(t, r), g = 0;
+          while (pa.due < r && g++ < 400) pa = period(t, addD(pa.due, 1));
+          while ((!si.end || pa.from <= si.end) && occ.length < 30) { occ.push(pa.due); pa = period(t, addD(pa.due, 1)); }
+        }
+        occ.forEach(function (od, i) {
+          lines.push("BEGIN:VEVENT", "UID:" + uid + "-" + ymd(od).replace(/-/g, "") + "@safetake", "DTSTAMP:" + stamp, "DTSTART;TZID=Asia/Seoul:" + ymd(od).replace(/-/g, "") + "T" + hm[0] + hm[1] + "00", "DURATION:PT1H",
+            "SUMMARY:" + icsEsc(t.title), desc(t), "END:VEVENT");
+        });
+        return;
+      }
+      var d = firstDate(t), ds = ymd(d).replace(/-/g, ""), until = si && t.site === "span" && si.end ? ";UNTIL=" + ymd(si.end).replace(/-/g, "") + "T145959Z" : "";
       lines.push("BEGIN:VEVENT", "UID:" + String(t.key).replace(/[^A-Za-z0-9_.-]/g, "_") + "@safetake", "DTSTAMP:" + stamp, "DTSTART;TZID=Asia/Seoul:" + ds + "T" + hm[0] + hm[1] + "00", "DURATION:PT1H",
-        "RRULE:" + rrule(t), "SUMMARY:" + icsEsc(t.title), "DESCRIPTION:" + icsEsc([t.basis ? "근거: " + t.basis : "", t.cond ? "대상: " + t.cond : "", t.memo || ""].filter(Boolean).join("\n")), "END:VEVENT");
+        "RRULE:" + rrule(t) + until, "SUMMARY:" + icsEsc(t.title), desc(t), "END:VEVENT");
     });
     lines.push("END:VCALENDAR");
     return lines.map(fold).join("\r\n") + "\r\n";
@@ -528,10 +684,10 @@
   });
   document.getElementById("sReset").addEventListener("click", function () {
     if (!window.confirm("켜고 끈 설정, 바꾼 날짜, 직접 추가한 업무, 완료 표시를 모두 지울까요?")) return;
-    S = { ov: {}, custom: [], done: {}, since: S.since }; save(); render(); say("기본값으로 되돌렸습니다.");
+    S = { ov: {}, custom: [], done: {}, since: S.since, site: { on: false, start: "", end: "" } }; save(); render(); say("기본값으로 되돌렸습니다.");
   });
   document.getElementById("sSrc").textContent = "법령 대조일 " + D.checked + " · " + D.source;
-  window.__sched = { buildIcs: buildIcs, period: period, firstDate: firstDate, rrule: rrule, occursOn: occursOn, agenda: agenda };
+  window.__sched = { buildIcs: buildIcs, period: period, firstDate: firstDate, rrule: rrule, occursOn: occursOn, agenda: agenda, pick: pick, S: function () { return S; }, tasks: tasks };
   render();
 })();
 </script>
