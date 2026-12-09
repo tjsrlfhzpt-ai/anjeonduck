@@ -70,7 +70,8 @@
     try { S = JSON.parse(localStorage.getItem("safetake.schedule") || "{}") || {}; } catch (e) { S = {}; }
     var ov = S.ov && typeof S.ov === "object" ? S.ov : {}, custom = Array.isArray(S.custom) ? S.custom : [];
     SITE = null;
-    if (S.site && S.site.on && dOf(S.site.start)) { var e0 = dOf(S.site.end); SITE = { start: dOf(S.site.start), end: e0 && e0 >= dOf(S.site.start) ? e0 : null }; }
+    // 착공일 기준은 건설업만
+    if (IND === "construction" && S.site && S.site.on && dOf(S.site.start)) { var e0 = dOf(S.site.end); SITE = { start: dOf(S.site.start), end: e0 && e0 >= dOf(S.site.start) ? e0 : null }; }
     mine = Object.keys(ov).length > 0 || custom.length > 0;
     var out = [];
     D.forEach(function (t) {

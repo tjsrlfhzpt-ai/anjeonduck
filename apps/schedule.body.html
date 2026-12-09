@@ -9,7 +9,7 @@
       <div class="field"><span class="label">우리 사업장 업종</span>
         <div class="seg" role="radiogroup" aria-label="업종" id="sInd"></div>
         <p class="hint" id="sIndNote" style="margin-top:4px"></p></div>
-      <div class="field"><span class="label">날짜 기준</span>
+      <div class="field" id="sBaseF" hidden><span class="label">날짜 기준 <span class="muted">(건설업)</span></span>
         <div class="seg" role="radiogroup" aria-label="날짜 기준" id="sBase">
           <button type="button" data-b="cal" aria-pressed="true">달력 기준(회사)</button>
           <button type="button" data-b="site" aria-pressed="false">착공일 기준(건설현장)</button>
@@ -194,7 +194,8 @@
   function baseYear(t) { var n = +t.y0; return n >= 2000 && n <= 2100 ? Math.floor(n) : 2026; }
   // ---- 착공일 기준(2026-12-09): S.site = {on, start, end}. 업무의 site — once(착공 전후 1회) · anchor(착공일부터 N개월씩 끊은 기간의 마지막 날) · span(착공~준공 사이만)
   function dOf(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return null; var d = new Date(v + "T00:00:00"); return isNaN(d) ? null : d; }
-  function SITE() { if (!S.site || !S.site.on) return null; var a = dOf(S.site.start); if (!a) return null; var b = dOf(S.site.end); return { start: a, end: b && b >= a ? b : null }; }
+  // 착공일 기준은 건설업만: 착공·준공이 법령 기한의 기준이 되는 것은 건설공사뿐(제조업 등 계획서는 '작업 시작 15일 전', 규칙 제42조①②)
+  function SITE() { if (IND !== "construction" || !S.site || !S.site.on) return null; var a = dOf(S.site.start); if (!a) return null; var b = dOf(S.site.end); return { start: a, end: b && b >= a ? b : null }; }
   function addD(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function addM(d, n) { var f = new Date(d.getFullYear(), d.getMonth() + n, 1); return new Date(f.getFullYear(), f.getMonth(), Math.min(d.getDate(), lastDay(f.getFullYear(), f.getMonth()))); }
   var MON = { monthly: 1, bimonthly: 2, quarterly: 3, semiannual: 6 };
@@ -423,7 +424,8 @@
   }
   // 착공일 기준 일정표: 현장 업무(켜고 끈 것 모두)를 날짜순으로. 이름을 누르면 설정, 왼쪽 스위치로 켜고 끔
   function renderSite() {
-    var box = document.getElementById("sSiteTl"), si = SITE(), on = !!(S.site && S.site.on);
+    var con = IND === "construction", box = document.getElementById("sSiteTl"), si = SITE(), on = con && !!(S.site && S.site.on);
+    document.getElementById("sBaseF").hidden = !con;
     document.querySelectorAll("#sBase button").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.b === "site") === on)); });
     document.getElementById("sSiteF").hidden = !on;
     document.getElementById("sStart").value = S.site.start || ""; document.getElementById("sEnd").value = S.site.end || "";
@@ -454,7 +456,6 @@
   document.getElementById("sBase").addEventListener("click", function (ev) {
     var b = ev.target.closest("button[data-b]"); if (!b) return;
     S.site.on = b.dataset.b === "site";
-    if (S.site.on && !IND) { IND = "construction"; try { localStorage.setItem(IK, IND); } catch (e) {} if (window.__drawInd) window.__drawInd(); }
     save(); render();
     if (S.site.on && !S.site.start) document.getElementById("sStart").focus();
   });
