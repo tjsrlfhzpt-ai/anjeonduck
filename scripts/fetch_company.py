@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data"   # 요청할 때만 수집하므로 결과를 저장소에 남긴다(data/cojobs.json)
-TODAY = dt.date.today()
+TODAY = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()   # 수집은 GitHub Actions(UTC)에서 돈다 — 한국 날짜 기준
 UA = "Mozilla/5.0 (compatible; SafePlumJobs/1.0; +https://safeplum.com/jobs/)"
 
 _sp = importlib.util.spec_from_file_location("w24", Path(__file__).with_name("fetch_work24.py"))
@@ -363,7 +363,9 @@ def sm_jobs(site):
     근무 도시와 제목을 읽고, 한국 근무 + 안전·보건 제목인 것만 상세 주소가 열리는지(200) 확인해 싣는다. 본문은 저장하지 않는다."""
     t = get(site["sitemap"], timeout=40)
     locs = [html.unescape(x) for x in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t)]
-    seen, out = set(), []
+    # 같은 공고가 사이트맵에 번호만 다른 주소 두 개로 실리는 경우가 있어(예: BASF …4333/…4433),
+    # 제목·도시가 같으면 하나로 묶고 번호가 가장 작은 주소부터 열어 본다 — 수집할 때마다 ID가 바뀌지 않게.
+    cands = {}
     for loc in locs:
         m = re.search(r"/job/([^/]+)/(\d+)/?$", loc)
         if not m:
@@ -376,19 +378,24 @@ def sm_jobs(site):
         title = re.sub(r"\(\d{5,}\)\s*\d*$", "", title).strip()
         if not WD_SAFE_RE.search(title) or WD_EXCLUDE_RE.search(title) or TITLE_EXCLUDE_RE.search(title) or w24.EXCLUDE_RE.search(title):
             continue
-        key = (title.lower(), city)
-        if key in seen:
+        cands.setdefault((title.lower(), city), []).append((int(m.group(2)), loc, title))
+    out = []
+    for (_, city), group in cands.items():
+        num = loc = title = None
+        for n_, l_, t_ in sorted(group):
+            try:
+                get(l_, timeout=25)      # 내려간 공고(404)는 뺀다
+            except Exception:
+                continue
+            finally:
+                time.sleep(0.5)
+            num, loc, title = n_, l_, t_
+            break
+        if loc is None:
             continue
-        seen.add(key)
-        try:
-            get(loc, timeout=25)      # 내려간 공고(404)는 뺀다
-        except Exception:
-            continue
-        finally:
-            time.sleep(0.5)
         contract = bool(re.search(r"contract|Fixed[\s-]*Term|Temporary|계약", title, re.I))
         j = {
-            "id": f"co-sm-{site['key']}-{m.group(2)}", "title": title, "company": site["company"],
+            "id": f"co-sm-{site['key']}-{num}", "title": title, "company": site["company"],
             "region": city, "address": "",
             "job": "보건관리자" if re.search(r"Nurse|Health\s*Manager|보건", title, re.I) else w24.job_of(title) or "EHS",
             "career": "경력무관", "employment": "계약직" if contract else "정규직",
@@ -400,6 +407,32 @@ def sm_jobs(site):
         }
         out.append(j)
     return len(locs), out
+
+
+def keep_first_seen(out):
+    """등록일을 알 수 없어 수집한 날(TODAY)을 넣은 공고가 매번 '새 공고'로 잡히지 않게,
+    지난번 수집 파일에 같은 공고(같은 ID, 또는 같은 회사·제목·지역)가 있으면 그때의 등록일을 이어 쓴다."""
+    try:
+        prev = json.loads((OUT / "cojobs.json").read_text(encoding="utf-8")).get("items", [])
+    except Exception:
+        return
+    by_id, by_key = {}, {}
+    for p in prev:
+        d = str(p.get("posted") or "")
+        if not d:
+            continue
+        by_id[p.get("id")] = min(d, by_id.get(p.get("id"), d))
+        k = (p.get("company"), (p.get("title") or "").strip().lower(), p.get("region"))
+        by_key[k] = min(d, by_key.get(k, d))
+    n = 0
+    for j in out:
+        k = (j.get("company"), (j.get("title") or "").strip().lower(), j.get("region"))
+        olds = [d for d in (by_id.get(j["id"]), by_key.get(k)) if d]
+        if olds and min(olds) < str(j.get("posted") or "9"):
+            j["posted"] = min(olds)
+            n += 1
+    if n:
+        print(f"  지난 수집에 있던 공고 {n}건은 처음 확인한 등록일을 유지")
 
 
 def main():
@@ -540,6 +573,7 @@ def main():
     if (cfg.get("sites") or cfg.get("greenhouse") or cfg.get("custom") or cfg.get("workday") or cfg.get("sitemap_jobs")) and ok == 0:
         warn("회사 채용 홈페이지를 하나도 읽지 못해 기존 파일을 유지합니다.")
         return
+    keep_first_seen(out)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cojobs.json").write_text(json.dumps({"fetched": TODAY.isoformat(), "source": "회사 자체 채용 홈페이지", "items": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"  회사 채용 홈페이지 {ok}곳 읽음(실패 {fail}곳) → 안전·보건 공고 {len(out)}건")
