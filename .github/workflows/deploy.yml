@@ -72,8 +72,12 @@ jobs:
         if: github.event.schedule == '20 22 * * 0' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: python3 scripts/audit.py --online
-      - name: 링크 점검 (주 1회 또는 수동 실행)
+      - name: 링크 점검 (주 1회 또는 수동 실행 · 10분 예산, 멈춰도 배포는 계속)
         if: github.event.schedule == '20 22 * * 0' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 15   # 2026-12-10 링크 8천여 개로 30분 넘게 멈춰 뒤 배포가 모두 대기한 사고 → 안전망
+        env:
+          LINK_BUDGET_SEC: "600"
         run: python3 scripts/check_links.py _site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
