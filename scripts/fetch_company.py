@@ -38,7 +38,8 @@ OCC_EXCLUDE_RE = re.compile(r"식품\s*안전|정보\s*보안|보안|품질|안�
 # 제목만 보고 빼는 공고: 추천 채용·인재풀 안내, 업무 보조, 온라인 서비스의 Trust & Safety(이용자 보호 직무),
 # 자동차 기능안전(SOTIF·Functional/AI Safety), 의약품 안전관리책임자(RA)·약물감시 — 산업안전 직무가 아님
 TITLE_EXCLUDE_RE = re.compile(r"주차|교통\s*운영|추천\s*채용|인재\s*(풀|pool|DB)|업무\s*보조|\[Assistant\]|Trust\s*(&|and)\s*Safety|식품\s*안전|SOTIF|기능\s*안전|Functional\s*Safety|AI\s*Safety|안전관리책임자\s*\(RA\)|약물\s*감시|Pharmacovigilance|"
-                              r"샤시\s*안전|Chassis\s*/?\s*Safety|(안전|Safety)\s*BU\b|충돌\s*안전|능동\s*안전|수동\s*안전|에어백|ADAS|독성\s*(팀|시험|연구)|비임상", re.I)   # 자동차 제품 안전(샤시·안전 사업부 등)은 산업안전이 아니다
+                              r"샤시\s*안전|Chassis\s*/?\s*Safety|(안전|Safety)\s*BU\b|충돌\s*안전|능동\s*안전|수동\s*안전|에어백|ADAS|독성\s*(팀|시험|연구)|비임상"
+                              r"|Safety\s*Promotion|안전\s*증진|항공\s*안전|운항\s*안전|비행\s*안전|Flight\s*Safety", re.I)   # 자동차 제품 안전(샤시·안전 사업부 등)·항공안전(SMS 안전증진)은 산업안전이 아니다
 
 
 def warn(msg):
