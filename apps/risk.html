@@ -1093,7 +1093,8 @@
       var b = tr.querySelector('[data-mv="' + mv.dataset.mv + '"]'); if (b && !b.disabled) b.focus();
     }
   });
-  function updateScore(el) {
+  // batch=true: 여러 줄을 한꺼번에 다시 계산할 때(updateAll) 줄마다 집계·재평가 표를 다시 그리지 않는다(2026-12-14 — 100줄 정렬 4.5초 → 집계 한 번)
+  function updateScore(el, batch) {
     var wrap = el.closest("tr");
     var s = wrap.querySelectorAll("td.sp select");
     var score = scoreOf(parseInt(s[0].value, 10), parseInt(s[1].value, 10));
@@ -1104,7 +1105,7 @@
     badge.innerHTML = score ? esc(lab) + (score > +CFG.accept ? "<small>개선</small>" : "") : esc(info.text);
     badge.className = "score-badge " + info.cls;
     wrap.classList.toggle("none", !score);
-    rowSum(wrap); updateSummary();
+    rowSum(wrap); if (!batch) updateSummary();
   }
   function rowSum(tr) {
     if (!tr) return;
@@ -1118,10 +1119,10 @@
     var box = $("raRe"); if (!box) return;
     var rows = [];
     document.querySelectorAll("#ra-tbody tr").forEach(function (tr, i) { var r = rowData(tr), s1 = scoreOf(r.p, r.c); if ((r.hazard || s1) && (s1 > +CFG.accept || r.doneDate)) rows.push({ tr: tr, i: i, r: r, s1: s1 }); });
-    if (!rows.length) { box.innerHTML = '<p class="ra-re-empty no-print">허용 기준(' + accLabel() + ')을 넘는 줄이나 개선을 완료한 줄이 생기면, 여기서 감소대책 적용 후 위험성을 다시 평가합니다.</p>'; return; }
+    if (!rows.length) { box._html = ""; box.innerHTML = '<p class="ra-re-empty no-print">허용 기준(' + accLabel() + ')을 넘는 줄이나 개선을 완료한 줄이 생기면, 여기서 감소대책 적용 후 위험성을 다시 평가합니다.</p>'; return; }
     function opt(v, max) { var mk = isLv3() && max === 3 ? LV3M : MARKS, h = '<option value="0">-</option>'; for (var k = 1; k <= max; k++) h += '<option value="' + k + '"' + (k === v ? " selected" : "") + ">" + mk[k - 1] + "</option>"; return h; }
     function lt(sc, inf) { return isLv3() ? esc(inf.text) : sc + " " + esc(inf.text); }
-    box.innerHTML = '<h3 class="ra-re-h">감소대책 적용 후 재평가 <span class="no-print">— 허용 기준(' + accLabel() + ") 이하가 되어야 개선이 끝난 것으로 봅니다</span></h3>" +
+    var html = '<h3 class="ra-re-h">감소대책 적용 후 재평가 <span class="no-print">— 허용 기준(' + accLabel() + ") 이하가 되어야 개선이 끝난 것으로 봅니다</span></h3>" +
       '<table class="ra-re-t' + (isLv3() ? " lv3" : "") + '"><thead><tr><th>연번</th><th>유해·위험요인</th><th>적용 전</th><th>감소대책</th><th>' + esc(CFG.pn) + "</th><th>" + esc(CFG.cn) + '</th><th>적용 후</th><th>판정</th><th>재평가일</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var k = x.tr._keep, s2 = scoreOf(k.p2, k.c2), i1 = levelInfo(x.s1), i2 = levelInfo(s2);
@@ -1130,6 +1131,9 @@
           '</td><td><select data-re="p2" aria-label="개선 후 ' + esc(CFG.pn) + '">' + opt(k.p2, CFG.p) + '</select></td><td><select data-re="c2" aria-label="개선 후 ' + esc(CFG.cn) + '">' + opt(k.c2, CFG.c) + "</select></td>" +
           '<td class="' + (s2 ? i2.cls : "") + '">' + (s2 ? lt(s2, i2) : "-") + '</td><td class="re-' + (judge === "허용" ? "ok" : judge === "개선 전" ? "pre" : "bad") + '">' + judge + '</td><td><input type="text" data-re="rdate" value="' + esc(k.rdate || "") + '" placeholder="YYYY-MM-DD" aria-label="재평가일"></td></tr>';
       }).join("") + "</tbody></table>";
+    // 내용이 그대로면 다시 그리지 않는다(글자를 칠 때마다 표 전체를 새로 만들지 않게 — 고르던 칸·초점도 유지)
+    if (box._html === html) return;
+    box.innerHTML = box._html = html;
     // 휴대폰 카드 보기용 칸 이름(머리줄 글자를 칸마다 붙임)
     var hs = [].map.call(box.querySelectorAll(".ra-re-t thead th"), function (th) { return th.textContent; });
     box.querySelectorAll(".ra-re-t tbody tr").forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { td.setAttribute("data-l", hs[i] || ""); }); });
@@ -1165,7 +1169,7 @@
       tr.querySelector(".row-num").textContent = i + 1;
       tr.querySelector('[data-mv="-1"]').disabled = i === 0; tr.querySelector('[data-mv="1"]').disabled = i === trs.length - 1;
     });
-    trs.forEach(function (tr) { var s0 = tr.querySelector("td.sp select"); if (s0) updateScore(s0); });
+    trs.forEach(function (tr) { var s0 = tr.querySelector("td.sp select"); if (s0) updateScore(s0, true); });
     updateSummary();
   }
   // 집계: 평가한 요인 수, 허용 기준을 넘는 요인 수, 개선 후에도 넘는 요인 수, 완료 수
