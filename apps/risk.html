@@ -1093,7 +1093,7 @@
       '<table class="ra-re-t' + (isLv3() ? " lv3" : "") + '"><thead><tr><th>연번</th><th>유해·위험요인</th><th>적용 전</th><th>감소대책</th><th>' + esc(CFG.pn) + "</th><th>" + esc(CFG.cn) + '</th><th>적용 후</th><th>판정</th><th>재평가일</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var k = x.tr._keep, s2 = scoreOf(k.p2, k.c2), i1 = levelInfo(x.s1), i2 = levelInfo(s2);
-        var judge = !x.r.doneDate ? "개선 전" : !s2 ? "재평가 필요" : s2 > +CFG.accept ? "여전히 초과" : "허용";
+        var judge = !x.r.doneDate ? (s2 ? "완료일 입력 필요" : "개선 전") : !s2 ? "재평가 필요" : s2 > +CFG.accept ? "여전히 초과" : "허용";
         return '<tr data-ri="' + x.i + '"><td>' + (x.i + 1) + "</td><td>" + esc(x.r.hazard.slice(0, 60)) + '</td><td class="' + i1.cls + '">' + (x.s1 ? lt(x.s1, i1) : "- " + esc(i1.text)) + "</td><td>" + esc((x.r.measure || "").slice(0, 60)) +
           '</td><td><select data-re="p2" aria-label="개선 후 ' + esc(CFG.pn) + '">' + opt(k.p2, CFG.p) + '</select></td><td><select data-re="c2" aria-label="개선 후 ' + esc(CFG.cn) + '">' + opt(k.c2, CFG.c) + "</select></td>" +
           '<td class="' + (s2 ? i2.cls : "") + '">' + (s2 ? lt(s2, i2) : "-") + '</td><td class="re-' + (judge === "허용" ? "ok" : judge === "개선 전" ? "pre" : "bad") + '">' + judge + '</td><td><input type="text" data-re="rdate" value="' + esc(k.rdate || "") + '" placeholder="YYYY-MM-DD" aria-label="재평가일"></td></tr>';
@@ -1102,14 +1102,30 @@
     var hs = [].map.call(box.querySelectorAll(".ra-re-t thead th"), function (th) { return th.textContent; });
     box.querySelectorAll(".ra-re-t tbody tr").forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { td.setAttribute("data-l", hs[i] || ""); }); });
   }
-  document.addEventListener("change", function (ev) {
-    var t = ev.target; if (!t.dataset || !t.dataset.re) return;
-    var row = t.closest("tr[data-ri]"); if (!row) return;
-    var tr = document.querySelectorAll("#ra-tbody tr")[+row.dataset.ri]; if (!tr) return;
-    tr._keep[t.dataset.re] = t.dataset.re === "rdate" ? t.value.trim() : +t.value || 0;
-    if (isLv3() && t.dataset.re === "p2") tr._keep.c2 = +t.value ? 1 : 0;
-    if (t.dataset.re !== "rdate" && !tr._keep.rdate) { var d = new Date(); tr._keep.rdate = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  // 2026-12-14: 재평가 칸은 표(raRe)에서 직접 받는다. 예전에는 document의 change로 받았는데, select는 input이 change보다 먼저 오고
+  // 페이지 전체 input 감시(updateSummary → renderReeval)가 표를 다시 그려 고른 칸이 화면에서 떨어져 나가 change가 오지 않았다(값이 '-'로 되돌아감)
+  function reTarget(t) {
+    if (!t || !t.dataset || !t.dataset.re) return null;
+    var row = t.closest("tr[data-ri]"); if (!row) return null;
+    var tr = document.querySelectorAll("#ra-tbody tr")[+row.dataset.ri];
+    if (tr && !tr._keep) tr._keep = { p2: 0, c2: 0, checker: "", rdate: "" };
+    return tr ? { tr: tr, ri: row.dataset.ri } : null;
+  }
+  $("raRe").addEventListener("input", function (ev) {
+    // 재평가일은 글자를 칠 때마다 표를 다시 그리지 않고 값만 보관한다(커서가 빠지지 않게)
+    var t = ev.target, x = reTarget(t); if (!x || t.dataset.re !== "rdate") return;
+    x.tr._keep.rdate = t.value.trim(); markTouched();
+  });
+  $("raRe").addEventListener("change", function (ev) {
+    var t = ev.target, x = reTarget(t); if (!x) return;
+    var k = x.tr._keep, f = t.dataset.re;
+    k[f] = f === "rdate" ? t.value.trim() : +t.value || 0;
+    if (isLv3() && f === "p2") k.c2 = +t.value ? 1 : 0;
+    if (f !== "rdate" && !k.rdate) k.rdate = today();
     updateSummary(); markTouched();
+    // 다시 그린 표에서 같은 칸으로 초점을 돌려 준다(키보드로 이어서 고를 수 있게)
+    // (바로 옮기면 브라우저가 지워진 칸을 정리하면서 초점을 다시 빼앗으므로 한 박자 뒤에 옮긴다)
+    setTimeout(function () { var again = $("raRe").querySelector('tr[data-ri="' + x.ri + '"] [data-re="' + f + '"]'); if (again && document.activeElement === document.body) again.focus(); }, 0);
   });
   function updateAll() {
     var trs = document.querySelectorAll("#ra-tbody tr");
@@ -1441,13 +1457,13 @@
     } catch (e) { KIND_QUIET = false; }
     if (window.MutationObserver) new MutationObserver(function () { if (!apprMute) markTouched(); }).observe($("apprBox"), { childList: true, subtree: true, characterData: true });
     page.addEventListener("input", function (ev) {
-      var t = ev.target; if (!t.closest || t.closest("#cfgBox") || t.closest("#apprBox")) return;
+      var t = ev.target; if (!t.closest || t.closest("#cfgBox") || t.closest("#apprBox") || t.closest("#raRe")) return;
       if (t.dataset.lb) { syncLabels(); saveTpl(); }
       if (t.id === "fMethod") { methodOwn = txt(t) !== autoMethod(); $("mOwn").hidden = !methodOwn; }
       if (t.dataset.f === "hazard") rowSum(t.closest("tr"));
       updateSummary(); markTouched();
     });
-    page.addEventListener("change", function (ev) { if (ev.target.closest("#cfgBox") || ev.target.closest("#apprBox")) return; updateSummary(); markTouched(); });
+    page.addEventListener("change", function (ev) { if (ev.target.closest("#cfgBox") || ev.target.closest("#apprBox") || ev.target.closest("#raRe")) return; updateSummary(); markTouched(); });
     // 편집 칸을 떠날 때 글자만 남긴다(줄바꿈은 유지, 빈 칸은 안내 글이 다시 보이게)
     page.addEventListener("focusout", function (ev) {
       var t = ev.target; if (!t.closest || t.closest("#apprBox") || !t.isContentEditable) return;
