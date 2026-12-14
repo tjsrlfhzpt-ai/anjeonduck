@@ -1,47 +1,7 @@
 {
- "fetched": "2026-12-11",
+ "fetched": "2026-12-14",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
-  {
-   "id": "rc-dlconstruction-136300",
-   "title": "[DL건설] 건축현장 안전관리자 채용 (PJT 계약직,JB)",
-   "company": "DL건설",
-   "region": "근무지 원문 확인",
-   "address": "",
-   "job": "안전관리자",
-   "career": "신입·경력",
-   "employment": "계약직",
-   "company_type": "대기업",
-   "industry": "건설·플랜트·조선",
-   "deadline": "2026-12-13",
-   "posted": "2026-12-03",
-   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/136300",
-   "source_name": "DL건설 채용 홈페이지",
-   "origin": "company",
-   "career_detail": "신입·경력",
-   "education": "원문 확인",
-   "group": "DL그룹"
-  },
-  {
-   "id": "rc-dlconstruction-136295",
-   "title": "[DL건설] 토목현장 안전관리자 채용 (PJT 계약직,성남전력구)",
-   "company": "DL건설",
-   "region": "성남",
-   "address": "",
-   "job": "안전관리자",
-   "career": "신입·경력",
-   "employment": "계약직",
-   "company_type": "대기업",
-   "industry": "건설·플랜트·조선",
-   "deadline": "2026-12-13",
-   "posted": "2026-12-03",
-   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/136295",
-   "source_name": "DL건설 채용 홈페이지",
-   "origin": "company",
-   "career_detail": "신입·경력",
-   "education": "원문 확인",
-   "group": "DL그룹"
-  },
   {
    "id": "rc-dlconstruction-135494",
    "title": "[DL건설] 현장 안전/보건관리자 채용 (PJT 계약직)",
@@ -119,26 +79,6 @@
    "origin": "company",
    "career_detail": "신입",
    "education": "원문 확인"
-  },
-  {
-   "id": "rc-kolmar-136404",
-   "title": "[콜마비앤에이치] 세종3공장 보건관리자(산업간호사) 경력 채용",
-   "company": "콜마비앤에이치",
-   "region": "근무지 원문 확인",
-   "address": "",
-   "job": "보건관리자",
-   "career": "경력",
-   "employment": "원문 확인",
-   "company_type": "중견기업",
-   "industry": "제조·화학",
-   "deadline": "2026-12-13",
-   "posted": "2026-12-04",
-   "source_url": "https://kolmar.recruiter.co.kr/career/jobs/136404",
-   "source_name": "한국콜마 채용 홈페이지",
-   "origin": "company",
-   "career_detail": "경력",
-   "education": "원문 확인",
-   "group": "콜마그룹"
   }
  ]
 }
