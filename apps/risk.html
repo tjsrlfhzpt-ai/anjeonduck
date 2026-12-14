@@ -11,6 +11,9 @@
   .ra-re{margin-top:14px}.ra-re-h{font-size:15px;margin:0 0 6px}.ra-re-h span{font-size:12px;font-weight:400;color:#5b6474}
   .ra-re-t{width:100%;border-collapse:collapse;font-size:12px}.ra-re-t th,.ra-re-t td{border:1px solid #9aa6b5;padding:4px 5px;text-align:center;vertical-align:middle}.ra-re-t th{background:#e5e9ee}
   .ra-re-t td:nth-child(2),.ra-re-t td:nth-child(4){text-align:left}.ra-re-t select,.ra-re-t input{font:inherit;font-size:12px;border:1px solid #c8d1dd;border-radius:6px;padding:2px 4px;max-width:100%}.ra-re-t input{width:100%;box-sizing:border-box}.ra-re-t{table-layout:fixed}
+  @media screen{html:not(.m) #ra-tbody tr.pb>td,html.m #ra-tbody tr.pb>td.c0{border-top:2px dashed #2563eb !important}}
+  .row-ctl button[data-pb][aria-pressed="true"]{color:#fff;background:#2563eb;border-radius:3px;padding:1px 3px}
+  @media print{#ra-tbody tr.pb{break-before:page;page-break-before:always}}
   .re-ok{color:#05603a;font-weight:800}.re-bad{color:#b42318;font-weight:800}.re-pre{color:#6b7280}.ra-re-empty{font-size:12.5px;color:#5b6474}
   #ra-tbody tr.row-over td.c0{box-shadow:inset 4px 0 0 #f04438}#ra-tbody tr.row-late td:nth-child(12){background:#fff5f4;box-shadow:inset 0 0 0 2px #f04438}
   @media print{.ra-re-t select,.ra-re-t input{border:0;appearance:none;-webkit-appearance:none;padding:0;background:none}#ra-tbody tr.row-over td.c0,#ra-tbody tr.row-late td:nth-child(12){box-shadow:none;background:none}}
@@ -275,6 +278,7 @@
   }
 </style>
 <script src="../../assets/docs.js"></script>
+<script src="../../assets/xlsx-lite.js"></script>
 <script src="../../assets/ai.js"></script>
 <style>.risk-appr{flex:none;width:66mm}.risk-appr .ad-appr{width:100%;font-size:10.5px}.risk-appr .ad-appr th,.risk-appr .ad-appr td{min-width:0}.risk-appr .ad-appr th{background:#eef2f6;color:#263746;padding:1px 3px}.risk-appr .ad-appr td.ad-s{height:36px}.risk-appr.ad-sized{width:auto}.risk-appr.ad-off{width:auto}.risk-appr .ad-appr td.ad-nm{height:13px;font-size:10px;padding:0 2px}</style>
 </head>
@@ -307,16 +311,19 @@
   <button class="btn btn-blue" id="docsBtn" onclick="openDocs()">저장된 평가서</button>
   <button class="btn btn-blue" onclick="newDoc()">새 평가서</button>
   <button class="btn btn-green" onclick="window.print()">인쇄 / PDF 저장</button>
+  <button class="btn btn-blue" onclick="exportXlsx()" title="평가표·개선 후 재평가·참여자를 엑셀 파일(.xlsx)로 저장합니다. 인쇄 쪽 나누기도 같이 들어갑니다">엑셀로 저장</button>
   <details class="more" id="moreBox">
     <summary class="btn btn-grey">설정 · 더보기</summary>
     <div class="more-box">
       <label>용지 방향 <select id="optOrient"><option value="p">A4 세로</option><option value="l">A4 가로 (표를 넓게)</option></select></label>
       <label><input type="checkbox" id="optAppr" checked> 결재란 인쇄</label>
+      <label>쪽 나누기 <select id="optBreak"><option value="">나누지 않음 (이어서 인쇄)</option><option value="work">작업내용(대번호)이 바뀔 때마다 새 쪽</option></select></label>
       <label>문서 색상 <select id="optColor"><option value="mono">흑백 (회사 보고용, 기본)</option><option value="color">컬러 (위험 등급 색 표시)</option></select></label>
       <button class="btn btn-blue" onclick="window.addPhotos && addPhotos()">사진 첨부</button>
       <button class="btn btn-blue" onclick="applyAutoData(true)">3번 표를 공종 기본 항목으로 다시 채우기</button>
       <button class="btn btn-grey" onclick="resetLabels()">제목·항목 이름·아래 문구를 기본으로</button>
       <button class="btn btn-red" onclick="resetForm()">이 평가서 초기화</button>
+      <p>원하는 줄부터 새 쪽에 인쇄하려면 3번 표 연번 아래 <b>새 쪽</b>을 누르세요(파란 점선이 쪽이 나뉘는 곳). 엑셀로 저장할 때도 같은 곳에서 쪽이 나뉩니다.</p>
       <p>문서 제목, 표 머리글, 구역 제목, 근거 문구는 문서에서 눌러 바로 고치거나 지울 수 있습니다. 고친 이름과 평가기준은 새 평가서에도 그대로 쓰입니다.</p>
     </div>
   </details>
@@ -746,7 +753,26 @@
     var o = headText("pOrg") || "소속", n = headText("pName") || "성명";
     document.querySelectorAll("#people-tbody [data-pf]").forEach(function (el) { el.dataset.ph = el.dataset.pf === "org" ? o : n; });
   }
-  function saveTpl() { lsSet(TPL_KEY, { lb: collectLb(), types: TYPES, orient: ORIENT, ov: 3, appr: APPR_ON, color: DOC_COLOR }); }
+  function saveTpl() { lsSet(TPL_KEY, { lb: collectLb(), types: TYPES, orient: ORIENT, ov: 3, appr: APPR_ON, color: DOC_COLOR, pb: BREAK_MODE }); }
+  // ---------- 쪽 나누기(2026-12-14) — 줄마다 '새 쪽'으로 직접, 또는 작업내용(대번호)이 바뀔 때마다. 인쇄와 엑셀 저장에 같이 쓴다 ----------
+  var BREAK_MODE = "";
+  function setBreakMode(m) { BREAK_MODE = m === "work" ? "work" : ""; var o = $("optBreak"); if (o) o.value = BREAK_MODE; }
+  function breakRows() {
+    var last = "", out = [];
+    document.querySelectorAll("#ra-tbody tr").forEach(function (tr, i) {
+      var w = txt(tr.querySelector('[data-f="work"]')).replace(/\s+/g, " ").trim();
+      out.push(i > 0 && (!!(tr._keep && tr._keep.pb) || (BREAK_MODE === "work" && !!w && !!last && w !== last)));
+      if (w) last = w;
+    });
+    return out;
+  }
+  function markBreaks() {
+    var b = breakRows();
+    document.querySelectorAll("#ra-tbody tr").forEach(function (tr, i) {
+      tr.classList.toggle("pb", !!b[i]);
+      var bt = tr.querySelector("[data-pb]"); if (bt) { var on = !!(tr._keep && tr._keep.pb); bt.setAttribute("aria-pressed", on ? "true" : "false"); bt.disabled = i === 0; }
+    });
+  }
   function setDocColor(c) { DOC_COLOR = c === "color" ? "color" : "mono"; document.body.classList.toggle("doc-mono", DOC_COLOR === "mono"); var o = $("optColor"); if (o) o.value = DOC_COLOR; }
   function loadTpl() { var t = lsGet(TPL_KEY); return t && typeof t === "object" ? t : {}; }
   function cleanTypes(a) { a = Array.isArray(a) ? a.map(function (x) { return str(x, 20).trim(); }).filter(Boolean).slice(0, 8) : []; return a.length ? a : null; }
@@ -835,11 +861,11 @@
     function cl(v, max) { v = parseInt(v, 10) || 0; return v > max ? max : v < 0 ? 0 : v; }
     function ed(f, ph, cls) { return '<div class="ed' + (cls ? " " + cls : "") + '" contenteditable="' + CE + '" data-f="' + f + '" data-ph="' + ph + '">' + esc(str(r[f])) + "</div>"; }
     // 예전 형식(완료 체크·개선 후 위험성·확인자)으로 저장된 값은 화면에 없는 칸이라도 지우지 않고 그대로 들고 다닌다
-    tr._keep = { p2: r.p2 || 0, c2: r.c2 || 0, checker: str(r.checker), rdate: str(r.rdate) };
+    tr._keep = { p2: r.p2 || 0, c2: r.c2 || 0, checker: str(r.checker), rdate: str(r.rdate), pb: r.pb === true };
     var doneDate = str(r.doneDate) || (r.done ? "완료" : "");
     tr.innerHTML =
       '<td class="c0" style="text-align:center;"><button type="button" class="row-sum no-print" aria-expanded="false"><b></b><span></span><em></em></button><span class="row-num">' + no + '</span>' +
-        '<div class="row-ctl no-print"><button type="button" data-mv="-1" aria-label="위로">▲</button><button type="button" data-mv="1" aria-label="아래로">▼</button><button type="button" data-del>삭제</button></div></td>' +
+        '<div class="row-ctl no-print"><button type="button" data-mv="-1" aria-label="위로">▲</button><button type="button" data-mv="1" aria-label="아래로">▼</button><button type="button" data-pb aria-pressed="false" title="인쇄·엑셀에서 이 줄부터 새 쪽">새 쪽</button><button type="button" data-del>삭제</button></div></td>' +
       "<td>" + ed("work", "작업내용") + "</td>" +
       "<td>" + ed("cat", "분류") + "</td>" +
       "<td>" + ed("cause", "원인", "left") + "</td>" +
@@ -864,6 +890,7 @@
     o.p = +s[0].value; o.c = +s[1].value;
     o.done = !!o.doneDate;
     var k = tr._keep || {}; o.p2 = k.p2 || 0; o.c2 = k.c2 || 0; o.checker = k.checker || ""; o.rdate = k.rdate || "";
+    if (k.pb) o.pb = true;
     return o;
   }
   function rowBlank(r) { return !FIELDS.some(function (f) { return r[f]; }) && !r.p && !r.c; }
@@ -1049,6 +1076,11 @@
     var tr = ev.target.closest("tr"); if (!tr) return;
     var sm = ev.target.closest(".row-sum");
     if (sm) { var on = tr.classList.toggle("open"); sm.setAttribute("aria-expanded", on ? "true" : "false"); return; }
+    if (ev.target.closest("[data-pb]")) {
+      tr._keep = tr._keep || {}; tr._keep.pb = !tr._keep.pb; markBreaks(); markTouched();
+      setStatus(tr._keep.pb ? (tr.querySelector(".row-num").textContent + "번 줄부터 새 쪽에 인쇄합니다.") : "이 줄의 쪽 나누기를 풀었습니다.");
+      return;
+    }
     if (ev.target.closest("[data-del]")) {
       var r = rowData(tr);
       if (!rowBlank(r) && !confirm("이 줄을 삭제할까요?")) return;
@@ -1154,7 +1186,7 @@
       }
       var dd = pday(r.due); if (dd && dd < t0 && !r.doneDate) { over++; tr.classList.add("row-late"); }
     });
-    renderReeval();
+    renderReeval(); markBreaks();
     el.textContent = n ? "평가 " + n + "건 · 허용 기준(" + accLabel() + ") 초과 " + bad + "건" + (bad ? " (개선 완료 " + done + "건" + (still ? ", 개선 후에도 초과 " + still + "건" : "") + ")" : "") : "";
     var w = [];
     if (noScore) w.push("현재 위험성을 고르지 않은 줄 " + noScore + "건");
@@ -1175,6 +1207,122 @@
     var cs = document.querySelectorAll("#lawCheck input[type=checkbox]");
     set(5, "확인 " + [].filter.call(cs, function (c) { return c.checked; }).length + "/" + cs.length);
   }
+
+  // ---------- 엑셀 저장(2026-12-14) — 평가표·개선 후 재평가·참여자 3개 시트. 위험성·등급은 수식(엑셀에서 숫자를 바꾸면 다시 계산) ----------
+  function lbText(k, d) { var el = document.querySelector('#page1 [data-lb="' + k + '"]'); return (el ? txt(el) : "") || d || ""; }
+  function xlsxName() {
+    var base = ["위험성평가서", txt($("dispDept")), txt($("evalDate"))].filter(Boolean).join("_");
+    return base.replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ._-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) + ".xlsx";
+  }
+  function buildBook() {
+    var X = window.XlsxLite, lv3 = isLv3(), acc = +CFG.accept;
+    function q(t) { return '"' + String(t).replace(/"/g, '""') + '"'; }
+    function gradeF(ref) {   // 점수 → 등급 이름(높은 점수 등급부터)
+      var a = sortedCuts(), f = q(a[a.length - 1].name);
+      for (var i = a.length - 2; i >= 0; i--) f = "IF(" + ref + ">=" + a[i].min + "," + q(a[i].name) + "," + f + ")";
+      return 'IF(' + ref + '="","",' + f + ")";
+    }
+    function mulF(a, b) { return "IF(AND(N(" + a + ")>0,N(" + b + ")>0)," + a + (CFG.mode === "add" ? "+" : "*") + b + ',"")'; }
+    // ---- 1. 위험성평가표 ----
+    var C = [
+      { k: "k0", w: 5, f: "no", s: "center" }, { k: "k1", w: 13, f: "work", s: "center" },
+      { k: "k2", w: 11, f: "cat", s: "center", g: "kg1" }, { k: "k3", w: 15, f: "cause", g: "kg1" }, { k: "k4", w: 26, f: "hazard", g: "kg1" },
+      { k: "k5", w: 20, f: "law" }, { k: "k6", w: 17, f: "cur" }
+    ];
+    if (lv3) C.push({ k: "k9", w: 9, f: "lv", s: "center", g: "kg2" });
+    else C.push({ k: "k7", w: 7, f: "p", s: "center", g: "kg2" }, { k: "k8", w: 7, f: "c", s: "center", g: "kg2" }, { k: "k9", w: 7, f: "r", s: "center", g: "kg2" }, { lab: "등급", w: 9, f: "gr", s: "center", g: "kg2" });
+    C.push({ k: "k10", w: 28, f: "measure" }, { k: "k11", w: 10, f: "due", s: "center" }, { k: "k12", w: 10, f: "doneDate", s: "center" }, { k: "k13", w: 8, f: "owner", s: "center" }, { k: "k14", w: 11, f: "note" });
+    var n = C.length, L = X.col, rows = [], merges = [];
+    function span(r, c1, c2) { if (c2 > c1) merges.push(L(c1) + r + ":" + L(c2) + r); }
+    function blank() { var a = []; for (var i = 0; i < n; i++) a.push(null); return a; }
+    var t = blank(); t[0] = { v: lbText("title", "위험성평가서"), s: "title" }; rows.push({ h: 30, cells: t }); span(1, 0, n - 1);
+    var sub = lbText("sub"); t = blank(); if (sub) t[0] = { v: sub, s: "sub" }; rows.push({ h: sub ? 18 : 6, cells: t }); span(2, 0, n - 1);
+    // 기본정보 2줄: 항목 이름 2칸 + 값을 나머지 칸에 고르게
+    var vw = n - 6, vs = [Math.ceil(vw / 3), Math.ceil((vw - Math.ceil(vw / 3)) / 2)]; vs.push(vw - vs[0] - vs[1]);
+    function infoRow(pairs) {
+      var r = rows.length + 1, cells = blank(), c = 0;
+      pairs.forEach(function (pv, i) {
+        cells[c] = { v: pv[0], s: "label" }; cells[c + 1] = { v: "", s: "label" }; span(r, c, c + 1); c += 2;
+        for (var j = 0; j < vs[i]; j++) cells[c + j] = { v: j ? "" : pv[1], s: "left" }; span(r, c, c + vs[i] - 1); c += vs[i];
+      });
+      rows.push({ h: Math.max(20, 15 * Math.max.apply(null, pairs.map(function (pv, i) { return X.lines(pv[1], vs[i] * 9); }))), cells: cells });
+    }
+    var ti = typeIndex();
+    infoRow([[lbText("iDate", "평가일자"), txt($("evalDate"))], [lbText("iWriter", "작성자"), txt($("fWriter"))], [lbText("iSite", "사업장명"), txt($("fSite"))]]);
+    infoRow([[lbText("iDept", "평가대상(부서)"), txt($("dispDept"))], [lbText("iType", "평가구분"), ti >= 0 ? TYPES[ti] : ""], [lbText("mLabel", "평가 방법"), txt($("fMethod"))]]);
+    rows.push({ h: 8, cells: blank() });
+    // 머리글 2줄(묶음 머리글은 위 줄에서 가로로, 나머지는 두 줄을 세로로 합침)
+    var h1 = rows.length + 1, top = blank(), bot = blank();
+    C.forEach(function (c, i) {
+      var name = c.lab || lbText(c.k, c.k);
+      if (c.g) { bot[i] = { v: name, s: "head" }; top[i] = { v: i && C[i - 1].g === c.g ? "" : lbText(c.g, c.g), s: "head" }; }
+      else { top[i] = { v: name, s: "head" }; bot[i] = { v: "", s: "head" }; merges.push(L(i) + h1 + ":" + L(i) + (h1 + 1)); }
+    });
+    ["kg1", "kg2"].forEach(function (g) { var a = -1, b = -1; C.forEach(function (c, i) { if (c.g === g) { if (a < 0) a = i; b = i; } }); if (a >= 0) span(h1, a, b); });
+    rows.push({ h: 20, cells: top }); rows.push({ h: 30, cells: bot });
+    var trs = [].slice.call(document.querySelectorAll("#ra-tbody tr")), brk = breakRows(), breaks = [], first = rows.length + 1;
+    var ci = {}; C.forEach(function (c, i) { ci[c.f] = L(i); });
+    trs.forEach(function (tr, i) {
+      var r = rowData(tr), rn = rows.length + 1, s1 = scoreOf(r.p, r.c), cells = [], hl = 1;
+      C.forEach(function (c) {
+        var v;
+        if (c.f === "no") v = { v: i + 1, s: "center" };
+        else if (c.f === "lv") v = { v: r.p ? LV3M[r.p - 1] : "", s: "center" };
+        else if (c.f === "p") v = { v: r.p || "", s: "center" };
+        else if (c.f === "c") v = { v: r.c || "", s: "center" };
+        else if (c.f === "r") v = { f: mulF(ci.p + rn, ci.c + rn), v: s1 || "", s: "center" };
+        else if (c.f === "gr") v = { f: gradeF(ci.r + rn), v: s1 ? levelInfo(s1).text : "", s: "center" };
+        else { v = { v: r[c.f] || "", s: c.s || "left" }; hl = Math.max(hl, X.lines(r[c.f], c.w)); }
+        cells.push(v);
+      });
+      rows.push({ h: Math.max(22, 14 * hl + 6), cells: cells });
+      if (brk[i]) breaks.push(rn);
+    });
+    var note = lv3 ? "위험성 수준: 상·중·하 — '하'만 허용 가능" : CFG.pn + " " + CFG.p + "단계 " + opChar() + " " + CFG.cn + " " + CFG.c + "단계, 허용 가능 " + acc + "점 이하. 가능성·중대성 숫자를 바꾸면 위험성과 등급이 다시 계산됩니다.";
+    t = blank(); t[0] = { v: note, s: "note" }; rows.push({ h: 18, cells: t }); span(rows.length, 0, n - 1);
+    var sheets = [{ name: "위험성평가표", cols: C.map(function (c) { return c.w; }), rows: rows, merges: merges, breaks: breaks, titleRows: [h1, h1 + 1], freeze: h1 + 1, landscape: ORIENT === "l", fitWidth: true }];
+    // ---- 2. 감소대책 적용 후 재평가(화면의 재평가 표와 같은 줄) ----
+    var re = [];
+    trs.forEach(function (tr, i) { var r = rowData(tr), s1 = scoreOf(r.p, r.c); if ((r.hazard || s1) && (s1 > acc || r.doneDate)) re.push({ i: i, r: r, s1: s1 }); });
+    if (re.length) {
+      var RC = [{ l: "연번", w: 5 }, { l: lbText("k4", "유해·위험요인"), w: 28 }, { l: "적용 전", w: 11 }, { l: lbText("k10", "감소대책"), w: 32 }]
+        .concat(lv3 ? [{ l: "적용 후 위험성", w: 11 }] : [{ l: "적용 후 " + CFG.pn, w: 9 }, { l: "적용 후 " + CFG.cn, w: 9 }, { l: "적용 후 위험성", w: 9 }, { l: "적용 후 등급", w: 10 }])
+        .concat([{ l: "판정", w: 13 }, { l: "재평가일", w: 11 }, { l: lbText("k12", "완료일"), w: 11 }]);
+      var rr = [], rm = [], m = RC.length;
+      function rb() { var a = []; for (var i = 0; i < m; i++) a.push(null); return a; }
+      t = rb(); t[0] = { v: "감소대책 적용 후 재평가", s: "title" }; rr.push({ h: 28, cells: t }); rm.push("A1:" + L(m - 1) + "1");
+      t = rb(); t[0] = { v: "허용 기준(" + accLabel() + ") 이하가 되어야 개선이 끝난 것으로 봅니다. 평가표의 완료일이 있어야 '허용' 판정이 납니다.", s: "sub" }; rr.push({ h: 18, cells: t }); rm.push("A2:" + L(m - 1) + "2");
+      rr.push({ h: 30, cells: RC.map(function (c) { return { v: c.l, s: "head" }; }) });
+      re.forEach(function (x) {
+        var k = trs[x.i]._keep || {}, s2 = scoreOf(k.p2, k.c2), rn = rr.length + 1, i1 = levelInfo(x.s1);
+        var judge = !x.r.doneDate ? (s2 ? "완료일 입력 필요" : "개선 전") : !s2 ? "재평가 필요" : s2 > acc ? "여전히 초과" : "허용";
+        var c = [{ v: x.i + 1, s: "center" }, { v: x.r.hazard, s: "left" }, { v: x.s1 ? (lv3 ? i1.text : x.s1 + " " + i1.text) : "", s: "center" }, { v: x.r.measure, s: "left" }];
+        if (lv3) c.push({ v: k.p2 ? LV3M[k.p2 - 1] : "", s: "center" });
+        else c.push({ v: k.p2 || "", s: "center" }, { v: k.c2 || "", s: "center" }, { f: mulF("E" + rn, "F" + rn), v: s2 || "", s: "center" }, { f: gradeF("G" + rn), v: s2 ? levelInfo(s2).text : "", s: "center" });
+        c.push({ v: judge, s: "center" }, { v: k.rdate || "", s: "center" }, { v: x.r.doneDate || "", s: "center" });
+        rr.push({ h: Math.max(22, 14 * Math.max(X.lines(x.r.hazard, 28), X.lines(x.r.measure, 32)) + 6), cells: c });
+      });
+      sheets.push({ name: "개선 후 재평가", cols: RC.map(function (c) { return c.w; }), rows: rr, merges: rm, titleRows: [3, 3], freeze: 3, landscape: true, fitWidth: true });
+    }
+    // ---- 3. 평가 참여자 ----
+    var ppl = collectPeople(), pr = [], pn = Math.max(NP, ppl.length);
+    pr.push({ h: 28, cells: [{ v: lbText("s4", "평가 참여자"), s: "title" }, null, null, null] });
+    pr.push({ h: 22, cells: ["No", lbText("pOrg", "소속"), lbText("pName", "성명"), lbText("pSign", "서명")].map(function (v) { return { v: v, s: "head" }; }) });
+    for (var pi = 0; pi < pn; pi++) { var pp = ppl[pi] || {}; pr.push({ h: 26, cells: [{ v: pi + 1, s: "center" }, { v: pp.org || "", s: "center" }, { v: pp.name || "", s: "center" }, { v: "", s: "center" }] }); }
+    sheets.push({ name: "참여자", cols: [6, 22, 18, 18], rows: pr, merges: ["A1:D1"], titleRows: [2, 2], freeze: 2, landscape: false, fitWidth: true });
+    return { sheets: sheets };
+  }
+  function exportXlsx() {
+    if (!window.XlsxLite || !window.TextEncoder || !window.Blob) { setStatus("이 브라우저에서는 엑셀 저장을 할 수 없습니다. 새로 고침하거나 크롬·엣지에서 다시 눌러 주세요.", true); return; }
+    try {
+      updateSummary();
+      XlsxLite.download(XlsxLite.build(buildBook()), xlsxName());
+      setStatus("엑셀 파일(" + xlsxName() + ")로 저장했습니다. 쪽 나누기와 표 머리글 반복도 같이 들어갑니다.");
+    } catch (e) {
+      setStatus("엑셀 파일을 만들지 못했습니다(" + (e && e.message ? e.message : "알 수 없는 오류") + "). 인쇄 / PDF 저장을 이용해 주세요.", true);
+    }
+  }
+  window.exportXlsx = exportXlsx;
 
   // ---------- 참여자 ----------
   var NP = 6;
@@ -1262,7 +1410,7 @@
       rows: [].map.call(document.querySelectorAll("#ra-tbody tr"), rowData), people: collectPeople(), np: NP,
       checks: [].map.call(document.querySelectorAll("#lawCheck input[type=checkbox]"), function (c) { return c.checked; }),
       why: txt($("fWhy")), keep: txt($("fKeep")),
-      cfg: clone(CFG), lb: collectLb(), orient: ORIENT, apprOn: APPR_ON, appr: lsGet(APPR_KEY)
+      cfg: clone(CFG), lb: collectLb(), orient: ORIENT, apprOn: APPR_ON, appr: lsGet(APPR_KEY), pb: BREAK_MODE
     };
     if (methodOwn) d.method = txt($("fMethod"));
     return d;
@@ -1283,7 +1431,7 @@
     TYPES = cleanTypes(d.types) || (!d.v && d.type === 3 ? ["최초", "정기", "수시", "상시"] : cleanTypes(t.types) || DEF_TYPES.slice());
     renderTypes(d.type >= 0 && d.type < TYPES.length ? d.type : d.type === -1 && d.v ? -1 : Math.min(1, TYPES.length - 1));
     applyLb(d.lb || t.lb);
-    setOrient((d.v >= 3 && d.orient) || (t.ov >= 3 && t.orient) || "l"); setAppr(d.apprOn != null ? d.apprOn : t.appr); setDocColor(t.color);
+    setOrient((d.v >= 3 && d.orient) || (t.ov >= 3 && t.orient) || "l"); setAppr(d.apprOn != null ? d.apprOn : t.appr); setDocColor(t.color); setBreakMode(d.pb != null ? d.pb : t.pb);
     fillRows(Array.isArray(d.rows) ? d.rows : defaultRows(gs.value));
     peopleRows(d.people, num(d.np, 2, 60, Math.max(6, Array.isArray(d.people) ? d.people.length : 0)));
     document.querySelectorAll("#lawCheck input[type=checkbox]").forEach(function (c, i) { c.checked = !!(Array.isArray(d.checks) ? d.checks : [])[i]; });
@@ -1479,6 +1627,7 @@
     $("optOrient").addEventListener("change", function () { setOrient(this.value); saveTpl(); markTouched(); });
     $("optAppr").addEventListener("change", function () { setAppr(this.checked); saveTpl(); markTouched(); });
     $("optColor").addEventListener("change", function () { setDocColor(this.value); saveTpl(); });
+    $("optBreak").addEventListener("change", function () { setBreakMode(this.value); markBreaks(); saveTpl(); markTouched(); setStatus(BREAK_MODE ? "작업내용이 바뀌는 줄마다 새 쪽에서 인쇄합니다(파란 점선)." : "자동 쪽 나누기를 껐습니다. 줄마다 '새 쪽'으로 지정한 곳만 나뉩니다."); });
     document.addEventListener("click", function (ev) { var m = $("moreBox"); if (m.open && !m.contains(ev.target)) m.open = false; });
     window.addEventListener("resize", fitScreen);
     window.addEventListener("pagehide", function () { if (saveTimer) saveNow(); });
