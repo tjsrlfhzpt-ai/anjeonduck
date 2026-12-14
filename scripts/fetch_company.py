@@ -145,6 +145,9 @@ def norm_addr(addr):
 KR_CITIES = set("""서울 부산 대구 인천 광주 대전 울산 세종 제주 서귀포 수원 성남 의정부 안양 부천 광명 평택 동두천 안산 고양 과천 구리 남양주 오산 시흥 군포 의왕 하남 용인 파주 이천 안성 김포 화성 양주 포천 여주 춘천 원주 강릉 동해 태백 속초 삼척 청주 충주 제천 천안 공주 보령 아산 서산 논산 계룡 당진 전주 군산 익산 정읍 남원 김제 목포 여수 순천 나주 광양 포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 창원 진주 통영 사천 김해 밀양 거제 양산 음성 진천 칠곡 울진 고성 함안 창녕 영암 해남 서천 예산 홍성 태안 횡성 평창 홍천 철원 가평 양평 연천""".split())
 
 
+FOREIGN_RE = re.compile(r"포르투갈|베트남|미국|중국|대만|튀르키예|터키|폴란드|헝가리|말레이시아|인도네시아|멕시코|독일|스페인|일본|캐나다|영국|프랑스|브라질|태국|필리핀|싱가포르|호주|체코|슬로바키아|루마니아|Portugal|Vietnam|USA|China|Taiwan|Poland|Hungary|Mexico|Germany", re.I)
+
+
 def bracket_place(title):
     """제목 맨 앞 '[여수] ...'·'[대전공장] ...'처럼 근무지만 적은 대괄호 표기 → 지역 이름(아니면 빈 문자열)."""
     m = re.match(r"\s*\[([^\]]{2,20})\]", title or "")
@@ -152,8 +155,8 @@ def bracket_place(title):
         return ""
     t = re.sub(r"\s*(공장|사업장|사업소|지사|본사|센터|연구소|현장)$", "", m.group(1).strip())
     places = set(GH_PLACES) | KR_CITIES | set(w24.SIDO.values()) | set(w24.SIDO)
-    if t in places or re.fullmatch(r"[가-힣]{1,4}(시|군|구)", t):
-        return t
+    if t in places or re.fullmatch(r"[가-힣]{1,4}(시|군|구)", t) or re.fullmatch(r"(수도|충청|호남|영남|강원|제주|동남|중부)권|전국", t):
+        return t   # [수도권]·[전국]처럼 넓은 지역을 적은 표기도 근무지다(회사 이름으로 읽지 않는다)
     return ""
 
 
@@ -312,6 +315,21 @@ def wd_days_ago(txt):
     return int(m.group(1)) if m else 30
 
 
+def wd_post(api, body, tries=4):
+    """워크데이 검색 API. 여러 회사를 잇달아 부르면 429(Too Many Requests)가 나므로 잠시 쉬었다가 다시 부른다."""
+    for k in range(tries):
+        req = urllib.request.Request(api, data=body, headers={"User-Agent": UA, "Accept-Language": "ko", "Content-Type": "application/json", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or k == tries - 1:
+                raise
+            ra = e.headers.get("Retry-After") if e.headers else None
+            wait = int(ra) if ra and ra.isdigit() else 10 * (2 ** k)
+            time.sleep(min(wait, 60))
+
+
 def wd_jobs(site):
     t, wd, name = site["tenant"], site["wd"], site["site"]
     base = f"https://{t}.{wd}.myworkdayjobs.com"
@@ -319,9 +337,7 @@ def wd_jobs(site):
     seen, out, total = set(), [], 0
     for q in WD_QUERIES:
         body = json.dumps({"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q}).encode()
-        req = urllib.request.Request(api, data=body, headers={"User-Agent": UA, "Accept-Language": "ko", "Content-Type": "application/json", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=25) as r:
-            d = json.loads(r.read().decode("utf-8", "replace"))
+        d = wd_post(api, body)
         total = max(total, d.get("total") or 0)
         for p in d.get("jobPostings") or []:
             path, title, loc = p.get("externalPath") or "", (p.get("title") or "").strip(), p.get("locationsText") or ""
@@ -409,6 +425,23 @@ def sm_jobs(site):
     return len(locs), out
 
 
+def keep_failed(out, failed):
+    """이번에 못 읽은 회사(접속 실패·429 등)의 지난 공고 중 마감 전인 것은 그대로 둔다."""
+    if not failed:
+        return
+    try:
+        prev = json.loads((OUT / "cojobs.json").read_text(encoding="utf-8")).get("items", [])
+    except Exception:
+        return
+    have = {j["id"] for j in out}
+    today = TODAY.isoformat()
+    kept = [p for p in prev if p.get("id") not in have and any(p.get("id", "").startswith(f) for f in failed)
+            and not (re.match(r"\d{4}-\d{2}-\d{2}$", str(p.get("deadline") or "")) and p["deadline"] < today)]
+    out.extend(kept)
+    if kept:
+        print(f"  못 읽은 회사의 지난 공고 {len(kept)}건 유지")
+
+
 def keep_first_seen(out):
     """등록일을 알 수 없어 수집한 날(TODAY)을 넣은 공고가 매번 '새 공고'로 잡히지 않게,
     지난번 수집 파일에 같은 공고(같은 ID, 또는 같은 회사·제목·지역)가 있으면 그때의 등록일을 이어 쓴다."""
@@ -438,15 +471,18 @@ def keep_first_seen(out):
 def main():
     cfg = json.loads((ROOT / "data" / "career_sites.json").read_text(encoding="utf-8"))
     out, ok, fail = [], 0, 0
+    failed = []   # 못 읽은 회사의 공고 ID 앞부분 — 지난번 공고를 그대로 둔다(일시적인 접속 실패로 공고가 사라지지 않게)
     for site in cfg.get("sites", []):
         try:
             base, name, ops = collect(site)
         except Exception as e:  # 한 회사 실패는 건너뜀
             fail += 1
+            failed.append(f"co-{site['slug']}-")
             warn(f"{site.get('company')}({site['slug']}) 읽기 실패: {str(e)[:100]}")
             continue
         if ops is None:
             fail += 1
+            failed.append(f"co-{site['slug']}-")
             warn(f"{site.get('company')}({site['slug']}) 공고 목록을 찾지 못함(페이지 구조가 다름)")
             continue
         ok += 1
@@ -459,6 +495,8 @@ def main():
             if dl != "채용 시" and dl < TODAY.isoformat():
                 continue
             addr = norm_addr(place_of(ps))
+            if addr and FOREIGN_RE.search(addr):
+                continue   # 해외 근무 공고(예: 포르투갈 공장)는 싣지 않는다 — 워크데이·그린하우스와 같이 국내 공고만
             region = w24.region_of("", addr) if addr else ""
             title0 = (o.get("title") or "").strip()
             if not region and bracket_place(title0):  # 제목 앞 [여수]처럼 회사가 직접 적은 근무지
@@ -504,17 +542,21 @@ def main():
             total, items = fn(site)
         except Exception as e:
             fail += 1
+            failed.append(f"co-{site['kind']}-")
             warn(f"{site.get('company')}({site['kind']}) 읽기 실패: {str(e)[:100]}")
             continue
         ok += 1
         out.extend(items)
         print(f"  {site['company']}: 공고 {total}건 중 안전·보건 {len(items)}건")
     # 워크데이 채용 사이트를 쓰는 회사(주로 외국계)
-    for site in cfg.get("workday", []):
+    for i, site in enumerate(cfg.get("workday", [])):
+        if i:
+            time.sleep(2)
         try:
             total, items = wd_jobs(site)
         except Exception as e:
             fail += 1
+            failed.append(f"co-wd-{site['tenant']}-")
             warn(f"{site.get('company')}(workday:{site['tenant']}) 읽기 실패: {str(e)[:100]}")
             continue
         ok += 1
@@ -526,6 +568,7 @@ def main():
             total, items = sm_jobs(site)
         except Exception as e:
             fail += 1
+            failed.append(f"co-sm-{site['key']}-")
             warn(f"{site.get('company')}(사이트맵) 읽기 실패: {str(e)[:100]}")
             continue
         ok += 1
@@ -537,6 +580,7 @@ def main():
             total, items = gh_jobs(site)
         except Exception as e:
             fail += 1
+            failed.append(f"co-{site['token']}-")
             warn(f"{site.get('company')}(greenhouse:{site['token']}) 읽기 실패: {str(e)[:100]}")
             continue
         ok += 1
@@ -573,6 +617,7 @@ def main():
     if (cfg.get("sites") or cfg.get("greenhouse") or cfg.get("custom") or cfg.get("workday") or cfg.get("sitemap_jobs")) and ok == 0:
         warn("회사 채용 홈페이지를 하나도 읽지 못해 기존 파일을 유지합니다.")
         return
+    keep_failed(out, failed)
     keep_first_seen(out)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cojobs.json").write_text(json.dumps({"fetched": TODAY.isoformat(), "source": "회사 자체 채용 홈페이지", "items": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
