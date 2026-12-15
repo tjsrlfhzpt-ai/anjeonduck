@@ -1453,7 +1453,7 @@ img.logo-mark{width:36px;height:36px;object-fit:contain;border-radius:0}
 .cm-filter .chip:hover{text-decoration:none}
 .chip[aria-current="true"]{background:var(--navy);border-color:var(--navy);color:var(--surface)}
 .cm-pulse{display:grid;gap:10px;margin-bottom:14px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
-.cm-pulse p{margin:0}.cm-pulse ul{list-style:none;margin:0;padding:0}
+.cm-pulse>*{min-width:0}.cm-pulse p{margin:0}.cm-pulse ul{list-style:none;margin:0;padding:0}
 .cm-pulse-hi{font-size:13.5px;color:var(--text-2)}
 .cm-pulse-me{padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--blue) 8%,var(--surface));font-size:13.5px}
 .cm-pulse-me li{margin-top:4px}.cm-pulse-n{font-weight:800;color:var(--blue)}
