@@ -3981,16 +3981,20 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
                 out.append("<p>" + "<br>".join(lines) + "</p>")
             return "".join(out)
         posts = [p for p in BP["posts"] if p.get("board") in BOARD_NAMES]
+        # 가입 인사는 검색 결과에 낼 내용이 아니다 — 글 페이지는 두되 noindex·사이트맵·최근 글 목록에서 뺀다(2026-12-15)
+        def bp_greet(r):
+            t = str(r.get("title") or "")
+            return r.get("board") == "free" and (r.get("category") == "가입인사" or bool(re.search(r"가입.*인사|가입했|가입.*햇", t)))
         base = (site.get("base_url") or "").rstrip("/")
         for bk in BOARD_NAMES:
-            plist = [p for p in posts if p["board"] == bk]
-            for i, p in enumerate(plist):
+            for plist in ([p for p in posts if p["board"] == bk and not bp_greet(p)], [p for p in posts if p["board"] == bk and bp_greet(p)]):
+              for i, p in enumerate(plist):
                 pid = int(p["id"]); cms = cm_by.get(pid, [])
                 word = "답변" if bk == "qna" else "댓글"
                 desc_txt = re.sub(r"\s+", " ", str(p.get("body") or "")).strip()[:150]
                 newer, older = (plist[i - 1] if i > 0 else None), (plist[i + 1] if i + 1 < len(plist) else None)
                 nav = "".join(f'<a class="bdn-{k}" href="../{x["id"]}/"><span>{lab}</span>{e(x["title"])}</a>' for k, lab, x in (("prev", "← 최근 글", newer), ("next", "이전 글 →", older)) if x)
-                rel_list = "".join(f'<li><a href="../{x["id"]}/"><time>{e(bp_date(x.get("created_at")))}</time><span>{e(x["title"])}</span></a></li>' for x in [y for y in plist if y is not p][:8])
+                rel_list = "".join(f'<li><a href="../{x["id"]}/"><time>{e(bp_date(x.get("created_at")))}</time><span>{e(x["title"])}</span></a></li>' for x in [y for y in plist if y is not p and not bp_greet(y)][:8])
                 cm_html = "".join(f'<li class="bpc{" bpc-acc" if p.get("accepted_comment_id") == c["id"] else ""}"><p class="bpc-m"><b>{e(bp_nick(c))}</b> · <time datetime="{e(str(c.get("created_at") or ""))}">{e(bp_date(c.get("created_at")))}</time>{" · <span class=bpc-badge>채택된 답변</span>" if p.get("accepted_comment_id") == c["id"] else ""}</p><div class="bpc-b">{bp_text(c.get("body"))}</div></li>' for c in cms)
                 url_c = f"{base}/board/post/{pid}/" if base else ""
                 ld = {"@context": "https://schema.org", "@type": "DiscussionForumPosting", "headline": p["title"], "text": str(p.get("body") or "")[:5000],
@@ -4015,10 +4019,12 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   {f'<section class="bdr"><h2 class="h-sm">{e(BOARD_NAMES[bk])}의 다른 글</h2><ul>{rel_list}</ul></section>' if rel_list else ''}
 </article></section><aside class="col-side stack"><div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint"><li>읽기는 누구나, 쓰기는 이메일 인증을 마친 회원만 할 수 있습니다.</li><li>개인·사업장을 알아볼 수 있는 정보는 적지 마세요.</li></ul><p class="btns" style="margin-top:12px"><a class="btn btn-sm btn-ghost" href="../../rules/">이용수칙</a><a class="btn btn-sm btn-ghost" href="../../write/">글쓰기</a></p></div></aside></div>
 <script type="application/ld+json">{ld_json}</script>"""
-                write(f"board/post/{pid}/index.html", page(site, "../../../", f"board/post/{pid}/", f'{p["title"]} — {BOARD_NAMES[bk]}', body, desc=desc_txt or p["title"], active="board/"))
-                POST_LM[f"board/post/{pid}/"] = bp_date(p.get("updated_at") or p.get("created_at"))
+                gr = bp_greet(p)
+                write(f"board/post/{pid}/index.html", page(site, "../../../", f"board/post/{pid}/", f'{p["title"]} — {BOARD_NAMES[bk]}', body, desc=desc_txt or p["title"], active="board/"), noindex=gr)
+                if not gr:
+                    POST_LM[f"board/post/{pid}/"] = bp_date(p.get("updated_at") or p.get("created_at"))
         # 게시판 첫 화면(자바스크립트가 목록을 그리기 전·검색엔진용): 최근 글 링크. 화면 목록이 그려지면 이 부분은 대신 바뀐다
-        recent = sorted(posts, key=lambda x: str(x.get("created_at") or ""), reverse=True)[:40]
+        recent = sorted([x for x in posts if not bp_greet(x)], key=lambda x: str(x.get("created_at") or ""), reverse=True)[:40]
         BOARD_STATIC = '<div class="cm-static"><h2 class="h-sm">최근 글</h2><ul class="bd-list">' + "".join(
             f'<li><a href="post/{p["id"]}/"><span class="nb-cat">{e(BOARD_NAMES[p["board"]])}</span> {e(p["title"])} <time>{e(bp_date(p.get("created_at")))}</time></a></li>' for p in recent) + "</ul></div>"
         b_src = (out / "board/index.html").read_text(encoding="utf-8")

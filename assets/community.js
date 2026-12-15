@@ -12,6 +12,14 @@
   var SHARE_CAT = "자료 공유";
   var SHARE_INDS = ["건설", "제조-기계·금속", "제조-전기·전자·반도체", "제조-화학·고무·플라스틱", "제조-식품", "제조-기타", "조선·해양", "농림·축산·어업", "물류·운수·배달", "서비스·유통·돌봄", "폐기물·수처리", "업종 공통"];
   var SHARE_RE = /^\[([^\]]{1,20})\]\s*/;
+  // 가입 인사: 커뮤니티 첫 목록을 덮지 않게 따로 모은다. 예전 글은 분류가 없어 제목으로도 찾는다(2026-12-15).
+  var GREET_CAT = "가입인사";
+  var GREET_OR = "category.eq." + GREET_CAT + ",title.ilike.*가입*인사*,title.ilike.*가입했*,title.ilike.*가입*햇*";
+  function noGreet(q) { return q.neq("category", GREET_CAT).not("title", "ilike", "%가입%인사%").not("title", "ilike", "%가입했%").not("title", "ilike", "%가입%햇%"); }
+  // 내 글 새 댓글: 마지막으로 본 댓글 수를 이 브라우저에만 적어 두고 비교한다(서버 저장 없음)
+  var SEEN_KEY = "st.cm.seen";
+  function seenGet() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "null"); } catch (e) { return null; } }
+  function seenSet(m) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) {} }
   var JOB_POST = CFG.jobPost !== false, JOB_PAUSED = "채용공고 등록은 현재 준비 중입니다. 준비가 끝나면 다시 열겠습니다.";
   var ERR = {
     LOGIN_REQUIRED: "로그인이 필요합니다.", VERIFY_REQUIRED: "글·댓글을 처음 쓰기 전에 이메일 인증을 한 번 해 주세요. 이 화면의 '인증 코드 받기'를 누르면 됩니다.",
@@ -334,8 +342,12 @@
     var job = b === "job";
     var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
       .eq("board", b).order("notice", { ascending: false }).order("created_at", { ascending: false }).range((p - 1) * PER, p * PER - 1);
-    if (cat) q = q.eq("category", cat);
+    var home = b === "free" && !cat && !kw;
+    if (cat === GREET_CAT && b === "free") q = q.or(GREET_OR);
+    else if (cat) q = q.eq("category", cat);
+    if (home) q = noGreet(q);
     if (kw) q = q.ilike("title", "%" + kw.replace(/[\\%_]/g, "\\$&") + "%");
+    var pulse = home && p === 1 ? pulseBox() : null;
     q.then(function (r) {
       if (r.error && NICKCOL && /author_nick/.test(String(r.error.message || ""))) { NICKCOL = ""; return pageList(); }
       if (r.error && job && /meta/.test(String(r.error.message || ""))) return show(tabs(b), chatBox(), h("div", { class: "empty" }, h("p", { class: "cm-empty-t" }, "채용공고 게시판을 준비하고 있습니다"), h("p", null, "곧 회원이 직접 채용공고를 올릴 수 있게 됩니다.")));
@@ -373,11 +385,66 @@
         h("div", { class: "chips" }, [h("a", { class: "chip", href: url("", { b: b, c: cat }), "aria-current": !kw ? "true" : null }, "모든 업종"),
           h("a", { class: "chip", href: url("", { b: b, c: cat, q: "[제조-" }), "aria-current": kw === "[제조-" ? "true" : null }, "제조업 전체")].concat(
           SHARE_INDS.map(function (v) { var k = "[" + v + "]"; return h("a", { class: "chip", href: url("", { b: b, c: cat, q: k }), "aria-current": kw === k ? "true" : null }, v.replace(/^제조-/, "제조 · ")); })))) : null;
-      show(tabs(b), jobLink, job ? chatBox() : null, filter, shareBar, empty || list, pager,
+      var greetBar = b === "free" && cat === GREET_CAT ? h("p", { class: "cm-filter cm-share-t" }, h("b", null, "새로 오신 분들의 인사입니다."), " 인사에 댓글로 환영해 주세요. 궁금한 점은 ", h("a", { href: url("", { b: "qna" }) }, "Q&A"), "에 올리면 답을 받기 쉽습니다.") : null;
+      show(tabs(b), jobLink, job ? chatBox() : null, pulse, filter, shareBar, greetBar, empty || list, pager,
         job ? h("p", { class: "cm-more" }, h("a", { href: REL + "jobs/" }, "고용24·사람인 등 다른 채용 사이트에서 더 찾기 →")) : null,
         job && CFG.jobNo ? h("p", { class: "job-no" }, "직업정보제공사업 신고번호 ", h("b", null, CFG.jobNo), CFG.jobOrg ? " (" + CFG.jobOrg + ")" : "") : null,
         job ? h("p", { class: "src-note" }, "채용공고는 회원이 직접 올린 것입니다. SafePlum은 채용을 알선하거나 내용을 보증하지 않으며, 조건·마감일은 공고를 올린 회사에 확인하세요. 금전·개인 금융정보를 요구하는 공고는 신고해 주세요.") : null);
     }, function (e) { show(tabs(b), note(msg(e), "err")); });
+  }
+
+  // 가입 직후: 인사만 남기고 끝나지 않게 — 질문하기를 먼저, 인사는 따로 모이는 분류로
+  function welcomeNext() {
+    return h("div", { class: "cm-next" },
+      h("p", { class: "hint" }, "무엇부터 해 볼까요?"),
+      h("p", { class: "btns" }, h("a", { class: "btn btn-block", href: url("write", { b: "qna" }) }, "궁금한 점 질문하기 (Q&A)")),
+      h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("write", { b: "free", c: GREET_CAT }) }, "가입 인사 남기기")),
+      h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("") }, "게시판 둘러보기")));
+  }
+
+  // ---------------------------------------------------------------- 커뮤니티 첫 화면 위: 지금 오가는 이야기
+  function pulseBox() {
+    var box = h("div", { class: "cm-pulse", hidden: true });
+    var since = new Date(Date.now() - 7 * 864e5).toISOString();
+    var jobs = [
+      sb.from("posts").select("id,created_at," + NICKCOL + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null).eq("board", "free").or(GREET_OR).gte("created_at", since).order("created_at", { ascending: false }).limit(6),
+      sb.from("posts").select("id,title,comment_count,accepted_comment_id,created_at").is("deleted_at", null).eq("board", "qna").eq("notice", false).order("created_at", { ascending: false }).limit(4),
+      ME ? sb.from("posts").select("id,board,title,comment_count").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(30) : Promise.resolve({ data: null })
+    ];
+    Promise.all(jobs).then(function (rs) {
+      var parts = [];
+      var mine = rs[2] && rs[2].data;
+      if (mine) {
+        var seen = seenGet(), first = !seen, fresh = [];
+        seen = seen || {};
+        mine.forEach(function (x) {
+          var k = String(x.id);
+          if (first) seen[k] = x.comment_count;
+          else if (seen[k] == null) seen[k] = 0;
+          if (x.comment_count > seen[k]) fresh.push(x);
+        });
+        seenSet(seen);
+        if (fresh.length) parts.push(h("div", { class: "cm-pulse-me" }, h("b", null, "내 글에 새 " + (fresh.some(function (x) { return x.board === "qna"; }) ? "답변·댓글" : "댓글") + "이 달렸습니다"),
+          h("ul", null, fresh.slice(0, 3).map(function (x) { return h("li", null, h("a", { href: url("view", { id: x.id }) }, x.title), h("span", { class: "cm-pulse-n" }, " +" + (x.comment_count - seen[String(x.id)]))); }))));
+      }
+      var g = rs[0] && rs[0].data;
+      if (g && g.length) {
+        var names = g.map(function (x) { return nick(x); }).filter(function (n, i, a) { return n !== "탈퇴한 회원" && a.indexOf(n) === i; });
+        parts.push(h("p", { class: "cm-pulse-hi" }, h("b", null, "이번 주 새로 오신 분 " + (rs[0].count || g.length) + "명"), " — " + names.slice(0, 5).join(", ") + (names.length > 5 ? " 외" : "") + " 님 환영합니다. ",
+          h("a", { href: url("", { b: "free", c: GREET_CAT }) }, "인사 보기 →")));
+      }
+      var qn = rs[1] && rs[1].data;
+      if (qn && qn.length) {
+        parts.push(h("div", { class: "cm-pulse-q" }, h("p", { class: "cm-pulse-t" }, h("b", null, "최근 질문"), h("a", { href: url("", { b: "qna" }) }, "Q&A 전체 →")),
+          h("ul", null, qn.map(function (x) {
+            var st = x.accepted_comment_id ? ["cm-st-ok", "채택 완료"] : x.comment_count ? ["cm-st-ans", "답변 " + x.comment_count] : ["cm-st-wait", "답변 대기"];
+            return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-st " + st[0] }, st[1]), " ", x.title));
+          })),
+          h("p", { class: "cm-pulse-cta" }, "현장 경험으로 답해 주시면 다른 분께 큰 도움이 됩니다. 궁금한 것이 있으면 ", h("a", { href: ME ? url("write", { b: "qna" }) : url("account", { next: url("write", { b: "qna" }) }) }, "질문하기"), ".")));
+      }
+      if (parts.length) { parts.forEach(function (x) { add(box, x); }); box.hidden = false; }
+    }, function () {});
+    return box;
   }
 
   // ---------------------------------------------------------------- 글 보기
@@ -395,6 +462,7 @@
       if (!post) return show(h("div", { class: "empty" }, h("p", null, "삭제되었거나 없는 글입니다."), h("p", { class: "btns" }, h("a", { class: "btn btn-ghost", href: url("") }, "목록으로"))));
       var job = post.board === "job", jm = (job && post.meta) || {}, jst = job ? jobState(jm) : null; navJob(job);
       var qna = post.board === "qna", cms = rs[1].data || [], mine = ME && ME.id === post.author_id, admin = ME && ME.role === "admin", word = qna ? "답변" : "댓글";
+      if (mine) { var sm = seenGet() || {}; sm[String(post.id)] = cms.length; seenSet(sm); }
       document.title = post.title + " | " + document.title.split(" | ").pop();
       // 검색엔진용 글별 정적 페이지(board/post/ID/)가 만들어진 글이면 그 주소를 대표 주소(canonical)로 알린다 — 마지막 사이트 빌드 전에 쓴 커뮤니티·Q&A 글만
       try {
@@ -506,7 +574,8 @@
         ((CFG.cats && CFG.cats[selB.value]) || []).forEach(function (c) { add(selC, h("option", { value: c }, c)); });
       }
       fillCats(); selB.addEventListener("change", fillCats);
-      selC.value = (post && post.category) || saved.category || "";
+      selC.value = (post && post.category) || saved.category || (!post && qs("c")) || "";
+      var greetNew = !post && selC.value === GREET_CAT;
       var indSel = h("select", { "aria-label": "업종" }, [h("option", { value: "" }, "업종 선택")].concat(SHARE_INDS.map(function (v) { return h("option", { value: v }, v.replace(/^제조-/, "제조 · ")); })));
       var shareNote = h("div", { class: "cm-share-note" }, h("p", null, h("b", null, "자료 공유 안내")),
         h("ul", null,
@@ -514,9 +583,10 @@
           h("li", null, "파일은 네이버 MYBOX·구글 드라이브 등의 '링크 공유' 주소를 본문에 붙여 주세요. 화면·문서 사진은 3장까지 바로 붙일 수 있습니다."),
           h("li", null, "회사명·사람 이름·서명·연락처·주민등록번호는 지우고 올려 주세요."),
           h("li", null, "책·교재·유료 강의자료를 찍거나 스캔한 것, 다른 사이트 자료를 통째로 옮긴 것은 저작권 때문에 올릴 수 없습니다. 공단 공개자료는 원문 링크로 알려 주세요.")));
-      var title = h("input", { type: "text", name: "title", maxlength: "80", required: true, placeholder: "제목 (2~80자)", "aria-label": "제목", value: (saved.title != null ? saved.title : (post && post.title)) || "" });
+      var title = h("input", { type: "text", name: "title", maxlength: "80", required: true, placeholder: "제목 (2~80자)", "aria-label": "제목", value: (saved.title != null ? saved.title : (post && post.title)) || (greetNew ? "가입 인사드립니다" : "") });
       var body = h("textarea", { name: "body", rows: "14", maxlength: "5000", required: true, "aria-label": "본문", placeholder: "내용 (5~5,000자)\n\n· 사람 이름·연락처·사업장명 등 개인이나 회사를 알아볼 수 있는 정보는 적지 마세요.\n· 사고 사례는 누구인지 알 수 없게 적어 주세요." });
       body.value = (saved.body != null ? saved.body : (post && post.body)) || "";
+      if (greetNew && !body.value) body.placeholder = "예) 경기 남부 제조업에서 안전관리자로 일한 지 2년 됐습니다. 위험성평가·교육 자료를 많이 참고하고 싶어 가입했습니다.\n\n· 업종·하는 일·관심 있는 주제를 한두 줄 남겨 주시면 비슷한 일을 하는 회원과 이야기하기 쉽습니다.\n· 회사명·이름·연락처는 적지 마세요.";
       var cnt = h("span", { class: "hint" }), out = h("p", { class: "cm-note cm-err", role: "alert", hidden: true }), btn = h("button", { type: "submit", class: "btn" }, post ? "수정 저장" : "등록");
       // 채용공고 전용 칸
       var pm = (post && post.meta) || {}, sm = saved.meta || {};
@@ -660,8 +730,7 @@
         h("img", { src: REL + "assets/img/ico/cheer.webp", width: "96", height: "96", alt: "" }),
         h("h2", { class: "h-sm" }, "가입이 완료되었습니다"),
         h("p", { class: "cm-note cm-ok" }, "이메일 인증이 끝났습니다. ", h("b", null, ME.nickname), " 님으로 로그인되어 있어 다시 로그인할 필요가 없습니다."),
-        h("p", { class: "btns" }, h("a", { class: "btn btn-block", href: url("") }, "게시판 둘러보기")),
-        h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("write") }, "첫 글 쓰기")),
+        welcomeNext(),
         h("p", { class: "cm-alt" }, h("a", { href: url("account") }, "마이페이지(닉네임·비밀번호 변경)"))));
     }
     if (ME) {
@@ -763,8 +832,7 @@
               h("img", { src: REL + "assets/img/ico/cheer.webp", width: "96", height: "96", alt: "" }),
               h("h2", { class: "h-sm" }, "가입이 완료되었습니다"),
               h("p", { class: "cm-note cm-ok" }, h("b", null, (ME && ME.nickname) || n), " 님으로 로그인되었습니다. 글·댓글·채용공고를 처음 쓸 때 가입한 이메일로 한 번만 인증하면 됩니다."),
-              h("p", { class: "btns" }, h("a", { class: "btn btn-block", href: url("") }, "게시판 둘러보기")),
-              h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("write") }, "첫 글 쓰기"))));
+              welcomeNext()));
           });
         }
         result(out, "인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 끝납니다. 메일이 안 보이면 스팸함을 확인하세요. 이미 가입한 이메일이라면 메일이 가지 않으니 로그인하거나 비밀번호 찾기를 이용하세요.", true);
