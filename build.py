@@ -2421,6 +2421,13 @@ def render_free_tool(t, hazards, site=None, penalties=None):
         src = src.replace("</head>", _og + "</head>", 1)
     if "og:image" not in src and "</head>" in src:
         src = src.replace("</head>", og_image_tags(site, f"tools/{t['id']}/") + "\n" + tool_ld(t, site) + "\n</head>", 1)
+    # 2026-12-16 레드팀 E-01: 헤더 없는 단독 작성기에는 게시판·오픈채팅으로 가는 길이 없었다 — 화면 맨 아래 한 줄(인쇄 제외)
+    if "</body>" in src and "board/" not in src and "sp-ask" not in src and (site.get("community") or {}).get("supabase_url"):
+        _oc = OPENCHAT.get("url") if OPENCHAT else ""
+        _ask = ('<style id="sp-ask-css">.sp-ask{max-width:960px;margin:24px auto 8px;padding:12px 16px;border-top:1px solid #E3E8EF;font-size:14px;line-height:1.6;color:#4B5563;text-align:center}.sp-ask a{color:#1D4ED8;text-decoration:underline;text-underline-offset:2px}@media print{.sp-ask{display:none}}</style>'
+                f'<p class="sp-ask no-print">작성하다 막히거나 양식에 빠진 항목이 있으면 <a href="../../board/write/?b=qna">Q&amp;A 게시판에 질문</a>'
+                + (f' · <a href="{e(_oc)}" target="_blank" rel="noopener">카카오톡 오픈채팅</a>' if _oc else "") + '</p>\n')
+        src = src.replace("</body>", _ask + "</body>", 1)
     if "</body>" in src and "assets/ping.js" not in src:   # 단독 화면(헤더 없는 작성기)도 방문자 수에 포함
         src = src.replace("</body>", ping_tag(site, "../../") + "</body>", 1)
     if t["id"] in SPW_BAR and ">← SafePlum</a>" in src:   # 2026-11-23 단독 작성기 머리줄 통일: 흰 머리줄 + 사이트 로고(assets/writer-bar.css)
@@ -4124,9 +4131,9 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   <h2>5. 글의 책임과 권리</h2>
   <p>글의 내용에 대한 책임은 글을 쓴 회원에게 있습니다. 글의 저작권은 쓴 회원에게 있으며, SafePlum은 게시판 운영에 필요한 범위(게시·검색·목록 표시)에서 글을 보여 줍니다.</p>
   <h2>6. 삭제·이용 제한</h2>
-  <p>이 수칙에 어긋나거나 신고가 들어온 글은 운영자가 확인한 뒤 알리지 않고 가리거나 삭제할 수 있습니다. 위반이 반복되면 기간을 정해 글쓰기를 정지하거나, 정도가 심하면 강제로 탈퇴시키고 다시 가입하지 못하게 할 수 있습니다. 정지된 회원은 마이페이지에서 기간과 사유를 확인할 수 있고, 이의가 있으면 문의 창구로 알려 주세요. 회원은 자기 글과 댓글을 언제든 삭제할 수 있습니다.</p>
+  <p>이 수칙에 어긋나는 글은 운영자가 확인한 뒤 가리거나 삭제할 수 있고, 그 사실과 사유를 작성자에게 알립니다(스팸·불법 광고처럼 명백한 경우는 알리지 않을 수 있습니다). 위반이 반복되면 기간을 정해 글쓰기를 정지하거나, 정도가 심하면 강제로 탈퇴시키고 다시 가입하지 못하게 할 수 있습니다. 정지된 회원은 마이페이지에서 기간과 사유를 확인할 수 있고, 이의가 있으면 문의 창구로 알려 주세요. 회원은 자기 글과 댓글을 언제든 삭제할 수 있습니다.</p>
   <h2>7. 권리 침해 신고</h2>
-  <p>내 권리(명예·사생활·저작권 등)를 침해하는 글을 발견하면 글의 '신고' 버튼 또는 아래 문의 창구로 알려 주세요. 회원이 아니어도 문의 창구로 요청할 수 있습니다. 확인한 뒤 가림·삭제 등 필요한 조치를 합니다.</p>
+  <p>내 권리(명예·사생활·저작권 등)를 침해하는 글을 발견하면 글의 '신고' 버튼 또는 아래 문의 창구로 알려 주세요. 회원이 아니어도 문의 창구로 요청할 수 있습니다. 요청에는 해당 글 주소와 침해 사실을 적어 주세요.</p><ul><li>요청을 받으면 지체 없이 삭제 또는 임시조치(30일 이내 가림)를 하고, 요청한 분과 글쓴이에게 바로 알립니다.</li><li>권리 침해인지 판단하기 어렵거나 다툼이 예상되면 30일 이내 기간을 정해 가립니다(임시조치). 글쓴이는 그 기간 안에 다시 게시해 달라고 요청할 수 있습니다.</li><li>근거: 정보통신망 이용촉진 및 정보보호 등에 관한 법률 제44조의2</li></ul>
   <p>{op_line}</p>
   <h2>8. 탈퇴</h2>
   <p>'마이페이지'에서 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 이메일은 바로 삭제되고, 쓴 글과 댓글은 작성자가 '탈퇴한 회원'으로 바뀐 채 남습니다(글에 붙인 사진도 글과 함께 남고, 글에 붙지 않았거나 지운 글의 사진은 탈퇴할 때 지웁니다). 남기고 싶지 않은 글은 탈퇴 전에 직접 삭제하세요.</p>
