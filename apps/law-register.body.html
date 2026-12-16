@@ -265,7 +265,7 @@
   $("lrCsv").addEventListener("click", function () {
     if (!st.rows.length) { toast("먼저 조문을 넣어 주세요."); return; }
     sortRows();
-    var q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [["사업장", st.co, "작성·검토", st.by, "작성일", st.date, "검토 주기", st.cycle].map(q).join(","), HEAD.map(q).join(",")]
       .concat(st.rows.map(function (r, i) { return cells(r, i).map(q).join(","); }));
     var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });

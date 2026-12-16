@@ -17,6 +17,15 @@
       localStorage.setItem(P + "migrated", "1");
     }
   } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  // 2026-12-16 레드팀 D-12: 저장된 내용이 있으면 브라우저에 '지우지 말아 달라(persist)'고 요청한다.
+  // 크롬·엣지는 대개 받아 주고, 아이폰 Safari는 7일 넘게 안 쓰면 지울 수 있어(홈 화면 추가 시 덜함) 백업 창에서 따로 안내한다.
+  try {
+    var hasData = false;
+    for (var pi = 0; pi < localStorage.length; pi++) { var pk = localStorage.key(pi); if (pk && pk.indexOf(P) === 0 && pk !== P + "migrated") { hasData = true; break; } }
+    if (hasData && navigator.storage && navigator.storage.persisted && navigator.storage.persist)
+      navigator.storage.persisted().then(function (ok) { if (!ok) return navigator.storage.persist(); }).catch(function () {});
+  } catch (e) {}
+  var IS_SAFARI = /^((?!chrome|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent || "");
   // 2026-11-27 보안: 사진 data URL 은 끝까지 base64 인지 검사한다(백업 파일에 '" onerror=…' 를 끼워 넣는 XSS 차단)
   var BAD_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|math|link|meta|style|base|form|frame)\b|\bon[a-z]{3,}\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i;
   var IMG_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+=*$/;
@@ -505,6 +514,7 @@
     m.className = "ad-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "adDataT");
     m.innerHTML = '<div class="ad-box"><h2 id="adDataT">작성 내용 백업 · 옮기기</h2>' +
       '<p>SafePlum 작성 도구에 쓴 내용은 서버나 회원 계정이 아니라 <b>이 기기의 이 브라우저</b>에만 저장됩니다. 기기를 바꾸거나 브라우저 기록을 지우면 보이지 않으니, 백업 파일로 옮겨 두세요.</p>' +
+      (IS_SAFARI ? '<p class="ad-caut">아이폰·맥 Safari는 이 사이트를 7일 넘게 열지 않으면 저장 내용을 지울 수 있습니다. 홈 화면에 추가해 쓰거나, 작성한 날 백업 파일을 받아 두세요.</p>' : '') +
       '<p class="ad-sum" data-sum>저장된 내용을 세는 중…</p>' +
       '<div class="ad-step"><h3>1. 백업 받기</h3>' +
       '<p>버튼을 누르면 <b>SafePlum_백업_날짜.json</b> 파일 하나가 다운로드 폴더(휴대폰은 \'다운로드\' 또는 \'파일\' 앱)에 저장됩니다. 서식 입력값, 보관함 일지, 결재란, 서명, 첨부 사진이 모두 들어 있습니다.</p>' +
@@ -567,8 +577,10 @@
     m.querySelector("[data-imp]").addEventListener("change", function (ev) {
       var f = ev.target.files[0]; ev.target.value = "";
       if (!f) return;
-      if (!window.confirm("'" + f.name + "' 내용으로 이 브라우저의 같은 항목을 덮어씁니다. 계속할까요?")) return;
-      importAll(f).then(function (r) { toast("불러왔습니다 — 항목 " + r.keys + "개, 사진 " + r.photos + "장" + (r.skipped ? " (건너뜀 " + r.skipped + ")" : "") + ". 새로고침합니다."); sum(); setTimeout(function () { location.reload(); }, 1400); })
+      if (!window.confirm("'" + f.name + "' 내용으로 이 브라우저의 같은 항목을 덮어씁니다. 계속할까요?\n\n덮어쓰기 전에 지금 내용을 백업 파일로 먼저 받습니다(실수로 옛 파일을 넣었을 때 되돌리는 용도).")) return;
+      // 2026-12-16 레드팀 D-13: 옛 백업을 잘못 넣어도 되돌릴 수 있게 지금 내용을 먼저 받는다(저장된 것이 있을 때만)
+      (localKeys().length ? exportAll().catch(function () {}) : Promise.resolve())
+      .then(function () { return importAll(f); }).then(function (r) { toast("불러왔습니다 — 항목 " + r.keys + "개, 사진 " + r.photos + "장" + (r.skipped ? " (건너뜀 " + r.skipped + ")" : "") + ". 새로고침합니다."); sum(); setTimeout(function () { location.reload(); }, 1400); })
         .catch(function (e) { toast(e.message || "불러오지 못했습니다."); });
     });
     setTimeout(function () { var f = m.querySelector('[data-b="exp"]'); if (f) f.focus(); }, 30);

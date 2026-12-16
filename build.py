@@ -136,7 +136,21 @@ def fetch_board_posts(url, key):
             chunk = ",".join(str(x) for x in ids[i:i + 150])
             cms += get(f"comments?select=id,post_id,body,created_at,author_nick,author:profiles(nickname)&deleted_at=is.null&post_id=in.({chunk})&order=id.asc&limit=5000")
         return {"posts": posts, "comments": cms}
-    except Exception as ex:   # 네트워크 차단·정책 변경 등 — 사이트 빌드는 멈추지 않는다
+    except Exception as ex:   # 네트워크 차단·정책 변경·Supabase 일시정지 등
+        # 2026-12-16 레드팀 D-03: 예전에는 경고만 남기고 정적 글 페이지 전체를 뺀 채 배포해, 이미 색인된 글 주소가 한꺼번에 404가 됐다.
+        # 직전 배포가 공개한 스냅샷(assets/data/board-snap.json, deploy.yml 이 BOARD_FALLBACK 으로 받아 둠)으로 만들고, 그것도 없으면 CI 에서는 배포를 멈춘다(지금 배포된 사이트 유지).
+        fb = os.environ.get("BOARD_FALLBACK")
+        if fb and Path(fb).is_file():
+            try:
+                snap = json.loads(Path(fb).read_text(encoding="utf-8"))
+                if snap.get("posts"):
+                    warn(f"게시판을 읽지 못해({type(ex).__name__}) 직전 배포의 스냅샷 {len(snap['posts'])}건으로 글별 정적 페이지를 만듦")
+                    snap["_fallback"] = True
+                    return snap
+            except Exception:
+                pass
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            raise SystemExit(f"게시판 글을 읽지 못했고 직전 스냅샷도 없음 — 정적 글 페이지가 모두 사라지지 않게 배포를 멈춥니다({type(ex).__name__}: {str(ex)[:120]})")
         warn(f"게시판 글을 읽지 못해 글별 정적 페이지를 만들지 않음({type(ex).__name__}: {str(ex)[:120]})")
         return None
 
@@ -975,7 +989,7 @@ WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-dril
 HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
                     ("accident", "alarm"), ("ppe-ledger", "goggles")]
-CALC_TOOLS = ["selection", "hpp", "machines", "penalty", "safety-cost", "edu-hours", "headcount", "cvd", "msd-check", "sling"]
+CALC_TOOLS = ["selection", "hpp", "machines", "penalty", "safety-cost", "edu-hours", "headcount", "health-exam", "wem", "cvd", "msd-check", "sling"]   # 12-16 보건관리자 길(레드팀 B-17): 건강진단·작업환경측정 추가
 LOOKUP_TOOLS = ["edu-kit", "first-job", "risk-guide", "fatal-cases", "precedents", "ai", "law-ai", "gear-cert", "schedule", "duties", "retention", "cost-use", "inspect", "docmap"]
 # 주 메뉴 4개. 예전 경로(brief/, jobs/ …)로 넘어온 active 값은 속한 묶음으로 바꿔 표시한다
 JOB_HOME = "https://www.work24.go.kr/cm/f/c/0100/selectUnifySearch.do?topQuerySearchArea=tb_workinfo&topQueryData=" + quote("안전관리자")
@@ -1068,16 +1082,24 @@ def mnav_html(site, rel, active):
 
 def dock_html(rel, active):
     grp = ACTIVE_GROUP.get(active, "")
-    items = [("", "🏠", "홈", "home")] + [(href, ic, label.replace("안전 ", "").replace("브리핑·소식", "소식").replace("작성기·도구", "작성기").replace("양식·파일", "파일"), key) for (key, label, href), ic in zip(NAV4, ["📝", "📂", "⚖️", "📰", "💼", "💬"])]
+    # 2026-12-16 레드팀 B-23·B-24: 이모지 대신 선 아이콘, '작성기'는 검색되는 작성기 목록(tools/forms/)으로
+    ic = {"home": '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', "lib": '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/>',
+          "files": '<path d="M3 6h7l2 2h9v11H3z"/>', "law": '<path d="M12 4v16M6 8h12"/><path d="M6 8l-3 6h6zM18 8l-3 6h6z"/>',
+          "brief": '<path d="M4 5h13v14H4z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7"/>', "jobs": '<path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/>',
+          "board": '<path d="M4 5h16v11H9l-5 4z"/>'}
+    items = [("", "홈", "home")] + [(("tools/forms/" if key == "lib" else href), label.replace("안전 ", "").replace("브리핑·소식", "소식").replace("작성기·도구", "작성기").replace("양식·파일", "파일"), key) for (key, label, href) in NAV4]
     return '<nav class="dock" aria-label="빠른 이동">' + "".join(
-        f'<a href="{e(href if href.startswith("http") else rel + href)}"{" target=_blank rel=noopener" if href.startswith("http") else ""}{" aria-current=" + chr(34) + "page" + chr(34) if key == grp else ""}><span aria-hidden="true">{ic}</span>{e(label)}</a>' for href, ic, label, key in items) + "</nav>"
+        f'<a href="{e(href if href.startswith("http") else rel + href)}"{" target=_blank rel=noopener" if href.startswith("http") else ""}{" aria-current=" + chr(34) + "page" + chr(34) if key == grp else ""}>'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true">{ic.get(key, "")}</svg>{e(label)}</a>' for href, label, key in items) + "</nav>"
 
 
 def _asset_ver():
     import hashlib
     h = hashlib.sha1()
-    for f in ("assets/style.css", "assets/docs.js", "assets/ai.js", "assets/worklog.js", "assets/app.js", "assets/community.js", "assets/home-cal.js", "assets/ping.js", "assets/writer-bar.css", "assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"):
-        h.update((ROOT / f).read_bytes())
+    # 2026-12-16 레드팀 D-11: oskit.js·oskit.css·xlsx-lite.js 등 목록에 없던 파일이 바뀌어도 버전이 바뀌게 assets/ 바로 아래 js·css 전부
+    fs = sorted({p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").glob("*.js")} | {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").glob("*.css")})
+    for f in fs + ["assets/favicon.png", "assets/img/plum/logo.webp", "assets/img/plum/hero.webp", "assets/img/ico/tbm.webp"]:
+        h.update(f.encode() + (ROOT / f).read_bytes())
     return h.hexdigest()[:8]
 
 
@@ -1252,6 +1274,9 @@ def stale(checked, today=None):
     return ((today or dt.date.today()) - d).days > int(manifest().get("stale_after_days", 45))
 
 
+UNREG_LAW = []   # 법령 버전 목록(law_manifest)에 없는 근거를 쓰는 도구 — 빌드 끝에 경고로 알림
+
+
 def lawver_html(tool_id, rel_root, fallback=""):
     """도구·서식 하단: 법적 근거 확인일 / 적용 법령 버전 / 원문 링크."""
     m = manifest()
@@ -1271,8 +1296,10 @@ def lawver_html(tool_id, rel_root, fallback=""):
     if not rows:
         if not fallback:
             return ""
-        return (f'<aside class="wrap"><p class="lawver"><b>관련 근거</b> {e(fallback)}<br><b>적용 법령 버전</b> 법령 버전 목록(law_manifest)에 등록되지 않은 근거입니다 — <span class="stale">공식 원문 재확인 필요</span><br>'
-                f'<b>원문</b> <a href="https://www.law.go.kr/" target="_blank" rel="noopener">국가법령정보센터</a> · <a href="{rel_root}laws/#status">법령 버전 보기</a></p></aside>')
+        UNREG_LAW.append(tool_id)   # 2026-12-16 레드팀 B-03: 내부 용어(law_manifest)는 화면 대신 빌드 로그로
+        return (f'<aside class="wrap"><p class="lawver"><b>관련 근거</b> {e(fallback)}<br>'
+                f'<b>원문</b> <a href="https://www.law.go.kr/" target="_blank" rel="noopener">국가법령정보센터</a> · <a href="{rel_root}laws/#status">법령 버전·시행 예정 보기</a>'
+                '<br>이 화면의 판정·계산·예시 문구는 SafePlum이 법령 원문을 바탕으로 정리한 참고 자료입니다. 적용 전 원문을 확인하세요.</p></aside>')
     oldest = min(d for d in dates if d)
     warn_s = ' <span class="stale">· 확인일이 오래되었습니다 — 공식 원문 재확인 필요</span>' if stale(oldest) else ""
     return (f'<aside class="wrap"><p class="lawver"><b>법적 근거 확인일</b> {e(oldest)}{warn_s}<br><b>적용 법령 버전</b> ' + " / ".join(rows)
@@ -1293,6 +1320,11 @@ def operator_html(site, rel_root):
 OG_SECTIONS = [("tools/tbm/", "tbm"), ("tools/risk/", "risk"), ("tools/", "tools"), ("laws/qa/", "qa"), ("laws/", "laws"), ("brief/", "brief"),
                ("jobs/", "jobs"), ("resources/", "resources"), ("board/", "board"), ("videos/", "videos")]
 
+
+
+def ld_safe(obj):
+    """<script type="application/ld+json"> 안에 넣을 JSON. '</'만 바꾸면 회원 글의 '<!--<script>' 로 스크립트 영역이 안 닫힌다(2026-12-16 레드팀 D-02) — < > & 를 모두 \\u 이스케이프."""
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
 def csp_meta(site):
@@ -1366,14 +1398,14 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
                "url": base + "/", "inLanguage": "ko", "description": site.get("description", "")}
         if BLOG:
             _ld["sameAs"] = [BLOG["url"]]
-        canon_tags += '\n<script type="application/ld+json">' + json.dumps(_ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        canon_tags += '\n<script type="application/ld+json">' + ld_safe(_ld) + "</script>"
         # 2026-11-30: 운영 주체(Organization)와 로고 — 검색 결과의 사이트 이름·로고 표시용
         _org = {"@context": "https://schema.org", "@type": "Organization", "name": site["name"], "alternateName": site.get("name_ko") or "세이프플럼",
                 "url": base + "/", "logo": base + "/assets/apple-touch-icon.png"}
         _same = [x for x in ([BLOG["url"]] if BLOG else []) + [str(x) for x in (site.get("same_as") or [])] if str(x).startswith("https://")]
         if _same:
             _org["sameAs"] = _same
-        canon_tags += '\n<script type="application/ld+json">' + json.dumps(_org, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+        canon_tags += '\n<script type="application/ld+json">' + ld_safe(_org) + "</script>"
     # 2026-11-30: 화면 경로(.crumbs)를 BreadcrumbList 로도 알린다(검색 결과의 경로 표시)
     if base and path and path != "404.html":
         _cm = re.search(r'<p class="crumbs">(.*?)</p>', body, re.S)
@@ -1388,7 +1420,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
             if len(_items) >= 2:
                 _bl = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
                     {"@type": "ListItem", "position": i + 1, "name": html_lib.unescape(t)[:110], "item": u} for i, (u, t) in enumerate(_items)]}
-                canon_tags += '\n<script type="application/ld+json">' + json.dumps(_bl, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+                canon_tags += '\n<script type="application/ld+json">' + ld_safe(_bl) + "</script>"
     cur = ' aria-current="page"'
     on_news = (site.get("features") or {}).get("public_api", False)
     nav = gnb_html(site, rel_root, active)
@@ -2055,7 +2087,7 @@ def tool_ld(t, site):
           "description": t.get("desc", ""), "applicationCategory": "BusinessApplication", "operatingSystem": "All", "inLanguage": "ko",
           "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
           "publisher": {"@type": "Organization", "name": site["name"], "url": base + "/"}}
-    return '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+    return '<script type="application/ld+json">' + ld_safe(ld) + "</script>"
 
 
 def onboard_cut(c, rel, edition_title):
@@ -2374,6 +2406,10 @@ def render_free_tool(t, hazards, site=None, penalties=None):
         src, _nc = re.subn(r'(<meta\s+charset="?utf-8"?\s*/?>)', lambda m: m.group(1) + "\n" + csp_meta(site), src, count=1, flags=re.I)
         if not _nc:
             src = src.replace("<head>", "<head>\n" + csp_meta(site), 1)
+    # 2026-12-16 레드팀 D-11: 단독 작성기가 ?v= 없이 부르는 공용 파일(docs.js·oskit.js·oskit.css·xlsx-lite.js 등)에 버전을 붙여 배포 직후 옛 파일과 섞이지 않게
+    src = re.sub(r'((?:\.\./)+assets/[\w.-]+\.(?:js|css))"', lambda m: f'{m.group(1)}?v={ASSET_VER}"', src)
+    if "</head>" in src and "sp-ios-zoom" not in src:   # 2026-12-16 레드팀 B-13: 휴대폰에서 입력칸 글자가 16px 미만이면 iPhone이 칸을 누를 때마다 화면을 확대한다(표 안 작은 칸은 제외)
+        src = src.replace("</head>", '<style id="sp-ios-zoom">@media (max-width:640px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(td input):not(th input),select:not(td select):not(th select),textarea:not(td textarea):not(th textarea){font-size:16px!important}}</style>\n</head>', 1)
     if "og:title" not in src and "</head>" in src:   # 2026-11-27: 단독 작성기 8종에 og:title·description·type 없어 카카오톡 공유 미리보기가 약하던 것
         _ot = re.search(r"<title>(.*?)</title>", src, re.S)
         _od = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', src)
@@ -2634,7 +2670,8 @@ SEARCH_BODY = """
     var ws = v.toLowerCase().split(/\\s+/).filter(Boolean), res = {}; if (!ws.length || !IDX) return res;
     IDX.forEach(function (r) {
       var t = r[1].toLowerCase(), all = t + " " + r[3].toLowerCase() + " " + r[0].toLowerCase();
-      for (var i = 0; i < ws.length; i++) if (all.indexOf(ws[i]) < 0) return;
+      if (r._c == null) r._c = all.replace(/\\s+/g, "");   // 띄어쓰기를 무시하고도 찾게(작업전안전점검회의 = 작업 전 안전점검회의)
+      for (var i = 0; i < ws.length; i++) if (all.indexOf(ws[i]) < 0 && r._c.indexOf(ws[i]) < 0) return;
       var sc = 0; ws.forEach(function (w) { var p = t.indexOf(w); sc += p === 0 ? 0 : p > 0 ? 1 : 3; });
       (res[r[0]] = res[r[0]] || []).push([sc, r]);
     });
@@ -2677,7 +2714,13 @@ SEARCH_BODY = """
     M.innerHTML = "";
     var tp = topicOf(v); T.innerHTML = tp ? topicCard(tp) : "";
     if (!IDX) { N.textContent = "검색 자료를 불러오는 중…"; return; }
-    var res = find(v), ks = ORDER.filter(function (k) { return res[k]; }), tot = 0;
+    var res = find(v);
+    if (tp) {   // 2026-12-16: 바로가기 상자가 뜨는 주제는 대표 낱말로 찾은 결과도 합친다(정식 명칭·다른 이름으로 찾아도 결과 0건이 되지 않게)
+      var seen = {}, more = find(tp.key);
+      Object.keys(res).forEach(function (k) { res[k].forEach(function (o) { seen[o[1][2]] = 1; }); });
+      Object.keys(more).forEach(function (k) { more[k].forEach(function (o) { if (seen[o[1][2]]) return; seen[o[1][2]] = 1; (res[k] = res[k] || []).push([o[0] + 5, o[1]]); }); });
+    }
+    var ks = ORDER.filter(function (k) { return res[k]; }), tot = 0;
     ks.forEach(function (k) { tot += res[k].length; });
     if (kind && !res[kind]) kind = "";
     K.innerHTML = ks.length ? '<button type="button" data-k="" aria-pressed="' + (!kind) + '">전체<span class="n">' + tot + "</span></button>" + ks.map(function (k) { return '<button type="button" data-k="' + esc(k) + '" aria-pressed="' + (kind === k) + '">' + esc(k) + '<span class="n">' + res[k].length + "</span></button>"; }).join("") : "";
@@ -3424,7 +3467,7 @@ def build(out, today):
         return f'<em class="go-bdg">{e(x["badge"])}</em>' if x.get("badge") else ""
     civil = "".join(f'<li><a href="{e(safe_url(x["url"]))}" target="_blank" rel="noopener" title="{e(x.get("desc", ""))}"><span>{e(x["name"])}{go_badge(x)}</span> <span aria-hidden="true">↗</span></a></li>' for x in sites.get("civil", []) if safe_url(x.get("url")))
     orgs = "".join(f'<a href="{e(safe_url(x["url"]))}" target="_blank" rel="noopener">{e(x.get("short") or x["name"])}</a>' for x in sites.get("official", []) + sites.get("quick", []) if safe_url(x.get("url")))
-    chips = "".join(f'<a class="qk" href="{h}">{e(k)}</a>' for k, h in [("첫 출근 가이드", "tools/first-job/"), ("TBM 일지", "tools/tbm/"), ("위험성평가", "tools/risk/"), ("적용범위 판정", "tools/selection/"), ("과태료", "tools/penalty/"), ("산업재해조사표", "resources/?q=" + quote("산업재해조사표")), ("MSDS 경고표지", "tools/msds/")])
+    chips = "".join(f'<a class="qk" href="{h}">{e(k)}</a>' for k, h in [("첫 출근 가이드", "tools/first-job/"), ("TBM 일지", "tools/tbm/"), ("위험성평가", "tools/risk/"), ("위험성평가 처음이라면", "tools/risk-guide/"), ("적용범위 판정", "tools/selection/"), ("과태료", "tools/penalty/"), ("산업재해조사표", "resources/?q=" + quote("산업재해조사표")), ("MSDS 경고표지", "tools/msds/")])
     home_js = """<script>
 (function () {
   var IDX = /*IDX*/[], FULL = null, ld = false;
@@ -3486,6 +3529,7 @@ def build(out, today):
     <img class="hero2-duck" src="assets/img/plum/hero.webp" width="150" height="150" alt="손을 흔드는 SafePlum 캐릭터" fetchpriority="high">
     <p class="hero2-eye">세이프플럼 SafePlum · 현장 안전지식 공유 커뮤니티</p>
     <h1>안전관리 서류, 여기서 바로</h1>
+    <p class="hero2-sub">회원가입 없이 무료 · 작성기 입력 내용은 내 기기에만 저장(서버 전송 없음) · 작성기 {WRITER_N}종</p>
     <div class="uq" role="search">
       <label for="uq" class="sr">통합 검색</label>
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -3647,7 +3691,7 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
                  "thumbnailUrl": f"https://i.ytimg.com/vi/{v['youtube']}/hqdefault.jpg", "uploadDate": v["date"] + "T08:00:00+09:00",
                  "embedUrl": f"https://www.youtube-nocookie.com/embed/{v['youtube']}", "contentUrl": f"https://www.youtube.com/watch?v={v['youtube']}"}}
                 for i, v in enumerate(_vl)]}
-            vbody += '<script type="application/ld+json">' + json.dumps(_vo, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+            vbody += '<script type="application/ld+json">' + ld_safe(_vo) + "</script>"
         write("videos/index.html", page(site, "../", "videos/", "안전보건 영상", vbody, desc="밀폐공간·끼임 등 현장 안전보건 수칙을 1분 영상으로 정리하고 근거 조문을 함께 적었습니다.", active="videos/"))
     write("brief/index.html", page(site, "../", "brief/", "안전 브리핑",
           brief_head.format(up="../", crumb="안전 브리핑") + f'<div class="wrap layout-detail"><section class="col-main">{brief_main}</section>{brief_side}</div>',
@@ -3663,7 +3707,7 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
                    "publisher": {"@type": "Organization", "name": site["name"], "logo": {"@type": "ImageObject", "url": _base + "/assets/apple-touch-icon.png"}}}
             if safe_url(x.get("url")):
                 _ad["isBasedOn"] = safe_url(x.get("url"))
-            _art = '<script type="application/ld+json">' + json.dumps(_ad, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+            _art = '<script type="application/ld+json">' + ld_safe(_ad) + "</script>"
         write(f"brief/n/{x['id']}/index.html", page(site, "../../../", f"brief/n/{x['id']}/", f'{x["title"]} — {x["cat"]}', board_detail(x, i, side2) + _art,
               desc=f'{x["cat"]} · {x.get("agency", "")} · {bdate(x, True)} — {x["summary"]}'[:150], active="brief/"))
     for b in briefs:
@@ -3958,6 +4002,9 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     BOARD_NAMES = {"free": "커뮤니티", "qna": "Q&A"}
     POST_LM = {}
     if BP and BP.get("posts"):
+        # 다음 빌드가 게시판을 못 읽을 때 쓸 공개 글 스냅샷(이미 정적 페이지로 공개되는 글·댓글과 같은 범위)
+        (out / "assets/data").mkdir(parents=True, exist_ok=True)
+        (out / "assets/data/board-snap.json").write_text(json.dumps({"posts": BP["posts"], "comments": BP.get("comments") or []}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         cm_by = {}
         for c in BP.get("comments") or []:
             cm_by.setdefault(c["post_id"], []).append(c)
@@ -3984,7 +4031,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         # 가입 인사는 검색 결과에 낼 내용이 아니다 — 글 페이지는 두되 noindex·사이트맵·최근 글 목록에서 뺀다(2026-12-15)
         def bp_greet(r):
             t = str(r.get("title") or "")
-            return r.get("board") == "free" and (r.get("category") == "가입인사" or bool(re.search(r"가입.*인사|가입했|가입.*햇", t)))
+            old_post = str(r.get("created_at") or "") < "2026-12-15T15:00"   # 제목 규칙은 '가입인사' 분류가 생기기 전 글에만(레드팀 D-19)
+            return r.get("board") == "free" and (r.get("category") == "가입인사" or (old_post and bool(re.search(r"가입.*인사|가입했|가입.*햇", t))))
         base = (site.get("base_url") or "").rstrip("/")
         for bk in BOARD_NAMES:
             for plist in ([p for p in posts if p["board"] == bk and not bp_greet(p)], [p for p in posts if p["board"] == bk and bp_greet(p)]):
@@ -4002,7 +4050,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
                       "comment": [{"@type": "Comment", "text": str(c.get("body") or "")[:2000], "datePublished": c.get("created_at"), "author": {"@type": "Person", "name": bp_nick(c)}} for c in cms[:30]]}
                 if p.get("updated_at"): ld["dateModified"] = p["updated_at"]
                 if url_c: ld["url"] = url_c; ld["mainEntityOfPage"] = url_c
-                ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
+                ld_json = ld_safe(ld)
                 body = f"""
 <section class="phead bp-head"><div class="wrap">
   <p class="crumbs"><a href="../../../">홈</a><span>/</span><a href="../../">게시판</a><span>/</span><a href="../../?b={bk}">{e(BOARD_NAMES[bk])}</a></p>
@@ -4292,6 +4340,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     {'<p class="job-member"><b>우리 회사 공고를 직접 올릴 수 있습니다.</b> 회원이면 누구나 무료로 등록합니다. <a class="btn btn-sm" href="../board/?b=job">회원 채용공고 보기 · 등록</a></p>' if JOB_POST else '<p class="job-member"><b>회원 채용공고 등록은 현재 준비 중입니다.</b> 준비가 끝나면 다시 열겠습니다. <a class="btn btn-sm btn-ghost" href="../board/?b=job">회원 채용공고 보기</a></p>'}
     {main}
     {f'<div class="more-box"><p>다른 채용 사이트에서 더 찾기</p><div class="jchips">{job_chips}</div></div>' if jobs else ''}
+    <p class="hint" style="margin-top:14px">이직·진로 고민은 <a href="../board/?b=free&amp;c={quote('이직·진로')}">게시판 '이직·진로'</a>에서 먼저 겪은 분들께 물어보세요.</p>
   </section>
 </div>"""
     write("jobs/index.html", page(site, "../", "jobs/", "채용정보", jobs_body,
@@ -4543,7 +4592,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     def sx(k, t, h, d=""):
         SX.append([k, re.sub(r"\s+", " ", str(t)).strip(), h, re.sub(r"\s+", " ", str(d or "")).strip()[:160]])
     for t in site.get("free_tools", []):
-        sx("도구" if t.get("cat") != "작성기" else "작성기", t["name"], f"tools/{t['id']}/", (t.get("short") or "") + " " + (t.get("desc") or "") + " " + (t.get("law") or ""))
+        sx("도구" if t.get("cat") != "작성기" else "작성기", t["name"], f"tools/{t['id']}/", (t.get("short") or "") + " " + (t.get("kw") or "") + " " + (t.get("desc") or "") + " " + (t.get("law") or ""))
     for f in _forms:
         if f.get("moved"):
             continue
@@ -4859,11 +4908,21 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
             _ph[u] = hashlib.sha1(t.encode("utf-8")).hexdigest()[:12]
     (out / "page-hashes.json").write_text(json.dumps(_ph, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8")
 
+    if UNREG_LAW:
+        print(f"  참고: 법령 버전 목록(law_manifest)에 근거가 없는 도구 {len(set(UNREG_LAW))}개 — {', '.join(sorted(set(UNREG_LAW)))}")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"완료: 페이지 {len(urls)}개(무료 도구 {len(site.get('free_tools', []))}개 포함), 채용 {len(jobs)}건(진행 {len(open_jobs)}), 자료 {len(resources)}건, "
           f"개정소식 {len(updates)}건, 전체 {total/1024:.0f}KB → {out}")
     if WARNINGS:
         print(f"경고 {len(WARNINGS)}건 (위 참고)")
+    _summ = __import__("os").environ.get("GITHUB_STEP_SUMMARY")   # 2026-12-16 레드팀 D-10: 성공한 배포 안의 경고도 실행 요약 화면에 보이게
+    if _summ:
+        try:
+            with open(_summ, "a", encoding="utf-8") as fh:
+                fh.write(f"### 빌드 결과\n페이지 {len(urls)}개 · 채용 {len(jobs)}건(진행 {len(open_jobs)}) · 자료 {len(resources)}건\n\n")
+                fh.write(("#### 경고 %d건\n" % len(WARNINGS) + "".join(f"- {w}\n" for w in WARNINGS)) if WARNINGS else "경고 없음\n")
+        except OSError:
+            pass
 
 
 def make_local(out):

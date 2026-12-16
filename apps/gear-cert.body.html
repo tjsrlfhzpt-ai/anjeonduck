@@ -175,7 +175,7 @@
   function csv() {
     var head = ["품목", "구분", "제조사", "형식·모델명", "인증·신고번호", "수량", "확인일", "확인 방법", "결과", "비고"];
     var keys = ["item", "type", "maker", "model", "no", "qty", "date", "how", "res", "note"];
-    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [head.map(q).join(",")].concat(st.rows.map(function (r) { return keys.map(function (k) { return q(r[k]); }).join(","); }));
     var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (st.ttl || "인증확인기록") + "_" + today() + ".csv";

@@ -400,7 +400,12 @@ on conflict (id) do update set public = true, file_size_limit = 1048576, allowed
 drop policy if exists "post_images_insert" on storage.objects;
 -- 2026-12-06: verify_on_write.sql 을 실행한 DB(is_verified 있음)에서는 다시 실행해도 '인증 회원만' 조건이 빠지지 않게
 do $$ begin
-  if to_regprocedure('public.is_verified(uuid)') is not null then
+  if to_regprocedure('public.is_verified(uuid)') is not null and to_regprocedure('public.my_image_count()') is not null then   -- 2026-12-16 회원당 60장(ops_2026-12-16.sql)
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
+                  and (public.is_verified(auth.uid()) or public.is_admin())
+                  and (public.is_admin() or public.my_image_count() < 60))$p$;
+  elsif to_regprocedure('public.is_verified(uuid)') is not null then
     execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
       with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
                   and (public.is_verified(auth.uid()) or public.is_admin()))$p$;
@@ -704,14 +709,27 @@ create table if not exists public.visits (
 alter table public.visits enable row level security;
 revoke all on public.visits from anon, authenticated;
 
+-- 2026-12-16: admin.sql·ops_2026-12-16.sql 과 같은 판(방문마다 count(*) 하지 않음, 하루 5천 상한). 예전 판으로 되돌아가지 않게 여기도 맞춤
+create table if not exists public.visit_days (
+  day date primary key,
+  n integer not null default 0
+);
+alter table public.visit_days enable row level security;
+revoke all on public.visit_days from anon, authenticated;
 create or replace function public.visit_ping(p_vid text) returns void
 language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date;
 begin
   if p_vid is null or p_vid !~ '^[0-9a-f]{16,32}$' then return; end if;
-  if (select count(*) from public.visits where day = d) >= 200000 then return; end if;   -- 비정상 폭주 방지
+  if coalesce((select n from public.visit_days where day = d), 0) >= 5000 then return; end if;   -- 비정상 폭주 방지
   insert into public.visits (day, vid) values (d, p_vid) on conflict do nothing;
-  if random() < 0.01 then delete from public.visits where day < d - 400; end if;
+  if found then
+    insert into public.visit_days (day, n) values (d, 1) on conflict (day) do update set n = public.visit_days.n + 1;
+  end if;
+  if random() < 0.01 then
+    delete from public.visits where day < d - 30;
+    delete from public.visit_days where day < d - 400;
+  end if;
 end $$;
 revoke execute on function public.visit_ping(text) from public;
 grant execute on function public.visit_ping(text) to anon, authenticated;

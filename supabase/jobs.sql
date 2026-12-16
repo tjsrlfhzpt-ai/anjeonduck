@@ -104,7 +104,12 @@ on conflict (id) do update set public = true, file_size_limit = 1048576, allowed
 drop policy if exists "post_images_insert" on storage.objects;
 -- 2026-12-06: verify_on_write.sql 을 실행한 DB(is_verified 있음)에서는 다시 실행해도 '인증 회원만' 조건이 빠지지 않게
 do $$ begin
-  if to_regprocedure('public.is_verified(uuid)') is not null then
+  if to_regprocedure('public.is_verified(uuid)') is not null and to_regprocedure('public.my_image_count()') is not null then   -- 2026-12-16 회원당 60장(ops_2026-12-16.sql)
+    execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
+      with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
+                  and (public.is_verified(auth.uid()) or public.is_admin())
+                  and (public.is_admin() or public.my_image_count() < 60))$p$;
+  elsif to_regprocedure('public.is_verified(uuid)') is not null then
     execute $p$create policy "post_images_insert" on storage.objects for insert to authenticated
       with check (bucket_id = 'post-images' and (storage.foldername(name))[1] = auth.uid()::text
                   and (public.is_verified(auth.uid()) or public.is_admin()))$p$;

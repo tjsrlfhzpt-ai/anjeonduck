@@ -304,13 +304,13 @@ language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date;
 begin
   if p_vid is null or p_vid !~ '^[0-9a-f]{16,32}$' then return; end if;
-  if coalesce((select n from public.visit_days where day = d), 0) >= 200000 then return; end if;   -- 비정상 폭주 방지
+  if coalesce((select n from public.visit_days where day = d), 0) >= 5000 then return; end if;   -- 비정상 폭주 방지(2026-12-16: 20만 → 5천)
   insert into public.visits (day, vid) values (d, p_vid) on conflict do nothing;
   if found then   -- 오늘 처음 온 방문자일 때만 1 더함
     insert into public.visit_days (day, n) values (d, 1) on conflict (day) do update set n = public.visit_days.n + 1;
   end if;
   if random() < 0.01 then
-    delete from public.visits where day < d - 400;
+    delete from public.visits where day < d - 30;   -- 방문자 번호 원본은 30일(운영 화면은 최근 14일만 씀)
     delete from public.visit_days where day < d - 400;
   end if;
 end $$;

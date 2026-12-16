@@ -230,6 +230,7 @@
   }
   .pre-fs{border:1px solid #d5dde7;border-radius:10px;padding:8px 10px;margin:8px 0 0}.pre-fs legend{font-weight:700;font-size:13px;padding:0 4px}.pre-fs small{font-weight:400;color:#64748b}
   .pre-ck{display:flex;gap:6px;align-items:flex-start;font-size:13.5px;margin:4px 0}.pre-ck input{margin-top:3px}
+  @media (max-width:640px){.pre-ck{align-items:center;min-height:42px;margin:0;padding:6px 0;border-top:1px solid #eef2f6;font-size:14.5px}.pre-ck:first-of-type{border-top:0}.pre-ck input{width:20px;height:20px;margin:0;flex:0 0 auto}}   /* 현장(장갑)에서 누르기 쉽게 — 레드팀 B-14 */
   .pre-out .pre-i{display:inline-block;margin:0 10px 2px 0;font-size:12px;white-space:nowrap}
 </style>
 <script src="../../assets/docs.js"></script>
@@ -974,7 +975,7 @@
   var TBM_TYPES = ["일반 작업", "고소작업", "중량물 취급·양중", "화기작업(용접·용단)", "밀폐공간 작업", "전기작업", "굴착·토목", "차량·건설기계", "하역·운반", "기계 정비·청소·수리", "화학물질 취급", "해체·철거", "기타"];
   var TBM_FIELDS = [
     { k: "type", label: "작업 유형", type: "select", required: true, options: TBM_TYPES },
-    { k: "proc", label: "금일 작업 내용", type: "area", required: true, rows: 2, ph: "예: 2층 배관 용접 보수, 주변에 단열재 있음", help: "오늘 무엇을 · 무엇으로 · 어떻게 하는지 한 줄로 적어 주세요. 예) 2층 배관 용접 보수(주변 단열재 있음) / 사다리로 창고 조명 교체. 6자 이상 적어 주세요. 부족하면 AI가 되묻습니다." },
+    { k: "proc", label: "금일 작업 내용", type: "area", required: true, rows: 2, ph: "예: 2층 배관 용접 보수, 주변에 단열재 있음", help: "오늘 무엇을 · 무엇으로 · 어떻게 하는지 한 줄로 적어 주세요. 예) 2층 배관 용접 보수(주변 단열재 있음) / 사다리로 창고 조명 교체. 6자 이상(띄어쓰기 제외) 적어 주세요. 부족하면 더 적어 달라고 안내합니다." },
     { k: "equip", label: "설비·장비·공구", ph: "예: 용접기, 고소작업대" },
     { k: "place", label: "작업 위치", required: true, ph: "예: 2층 기계실 배관 라인" },
     { k: "crew", label: "작업 인원", ph: "예: 3명(협력업체 1명)" },

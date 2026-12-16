@@ -178,7 +178,7 @@
   });
   $("cCancel").addEventListener("click", function () { draft.clear(); setEdit(-1); clearVals(); showJudge(); });
   $("cCsv").addEventListener("click", function () {
-    var q = function (s) { return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"'; };
+    var q = function (s) { var v = String(s == null ? "" : s); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [["측정일", "시각", "측정 시점", "밀폐공간", "작업 내용", "측정 위치", "산소(%)", "이산화탄소(%)", "일산화탄소(ppm)", "황화수소(ppm)", "그 밖의 가스", "판정", "조치", "측정·평가자", "측정장비", "감시인", "보존기한"].map(q).join(",")]
       .concat(rowsOf().map(function (p) { var r = p[0]; return [r.date, r.time, r.when, r.place, r.work, r.pos, r.o2, r.co2, r.co, r.h2s, r.etc, judge(r).label, actText(r), r.by, r.dev, r.watch, retain(r.date)].map(q).join(","); }));
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" })); a.download = "밀폐공간_가스농도_측정기록_" + year + (place ? "_" + place.replace(/[\\/:*?"<>|]/g, "") : "") + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

@@ -254,7 +254,7 @@
   $("mCsv").addEventListener("click", function () {
     var head = ["제품명", "공급자", "공급자 전화", "사용 부서·공정", "보관·사용 장소", "주요 성분(CAS)", "신호어", "그림문자", "H 코드", "MSDS 작성·개정일", "게시·비치 확인", "경고표지 확인", "최근 교육", "월 사용량", "비고"];
     var rows = S.items.map(function (i) { return [i.name, i.supplier, i.tel, i.dept, i.place, i.cas, i.signal, (i.pics || []).map(function (k) { return PIC[k] ? PIC[k].ko : k; }).join("/"), hCodes(i.h).join(" "), i.msdsDate, i.posted, i.labeled, i.trained, i.qty, i.note]; });
-    var csv = "﻿" + [head].concat(rows).map(function (r) { return r.map(function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
+    var csv = "﻿" + [head].concat(rows).map(function (r) { return r.map(function (v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "MSDS_관리대장_" + ymd() + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
   });
 

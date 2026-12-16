@@ -14,12 +14,14 @@
   var SHARE_RE = /^\[([^\]]{1,20})\]\s*/;
   // 가입 인사: 커뮤니티 첫 목록을 덮지 않게 따로 모은다. 예전 글은 분류가 없어 제목으로도 찾는다(2026-12-15).
   var GREET_CAT = "가입인사";
-  var GREET_OR = "category.eq." + GREET_CAT + ",title.ilike.*가입*인사*,title.ilike.*가입했*,title.ilike.*가입*햇*";
-  function noGreet(q) { return q.neq("category", GREET_CAT).not("title", "ilike", "%가입%인사%").not("title", "ilike", "%가입했%").not("title", "ilike", "%가입%햇%"); }
+  // 제목 규칙은 분류가 생기기 전(12/16 이전) 글에만 — 그 뒤 "산재보험 가입했는데…" 같은 실무 글이 빠지지 않게(레드팀 D-19)
+  var GREET_CUT = "2026-12-15T15:00:00Z";   // 2026-12-16 00:00 KST
+  var GREET_OR = "category.eq." + GREET_CAT + ",and(created_at.lt.\"" + GREET_CUT + "\",or(title.ilike.*가입*인사*,title.ilike.*가입했*,title.ilike.*가입*햇*))";
+  function noGreet(q) { return q.neq("category", GREET_CAT).or("created_at.gte.\"" + GREET_CUT + "\",and(title.not.ilike.*가입*인사*,title.not.ilike.*가입했*,title.not.ilike.*가입*햇*)"); }
   // 내 글 새 댓글: 마지막으로 본 댓글 수를 이 브라우저에만 적어 두고 비교한다(서버 저장 없음)
-  var SEEN_KEY = "st.cm.seen";
-  function seenGet() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "null"); } catch (e) { return null; } }
-  function seenSet(m) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) {} }
+  function seenKey() { return "st.cm.seen." + (ME ? ME.id : "-"); }   // 계정마다 따로(공용 PC — 레드팀 D-20)
+  function seenGet() { try { return JSON.parse(localStorage.getItem(seenKey()) || "null"); } catch (e) { return null; } }
+  function seenSet(m) { try { localStorage.setItem(seenKey(), JSON.stringify(m)); } catch (e) {} }
   var JOB_POST = CFG.jobPost !== false, JOB_PAUSED = "채용공고 등록은 현재 준비 중입니다. 준비가 끝나면 다시 열겠습니다.";
   var ERR = {
     LOGIN_REQUIRED: "로그인이 필요합니다.", VERIFY_REQUIRED: "글·댓글을 처음 쓰기 전에 이메일 인증을 한 번 해 주세요. 이 화면의 '인증 코드 받기'를 누르면 됩니다.",
@@ -430,7 +432,7 @@
       var g = rs[0] && rs[0].data;
       if (g && g.length) {
         var names = g.map(function (x) { return nick(x); }).filter(function (n, i, a) { return n !== "탈퇴한 회원" && a.indexOf(n) === i; });
-        parts.push(h("p", { class: "cm-pulse-hi" }, h("b", null, "이번 주 새로 오신 분 " + (rs[0].count || g.length) + "명"), " — " + names.slice(0, 5).join(", ") + (names.length > 5 ? " 외" : "") + " 님 환영합니다. ",
+        parts.push(h("p", { class: "cm-pulse-hi" }, h("b", null, "이번 주 가입 인사 " + (rs[0].count || g.length) + "건"), " — " + names.slice(0, 5).join(", ") + (names.length > 5 ? " 외" : "") + " 님 환영합니다. ",
           h("a", { href: url("", { b: "free", c: GREET_CAT }) }, "인사 보기 →")));
       }
       var qn = rs[1] && rs[1].data;

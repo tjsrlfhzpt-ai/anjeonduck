@@ -1,0 +1,32 @@
+name: 링크 점검
+
+# 2026-12-16 레드팀 D-08: 링크 점검(최대 약 1시간)이 배포 작업 안에서 돌아 그동안 다른 배포가 줄을 서던 문제 —
+# 배포와 따로 돌린다. 이 작업은 사이트를 배포하지 않고, 깨진 링크가 있으면 실패(알림 메일)로만 알린다.
+on:
+  schedule:
+    # 매주 월요일 오전 7시 20분(KST)
+    - cron: "20 22 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: 정적 페이지 생성 (게시판 글은 읽지 않음)
+        env:
+          SKIP_BOARD_FETCH: "1"
+        run: python3 build.py --out _site
+      - name: 링크 점검
+        run: python3 scripts/check_links.py _site

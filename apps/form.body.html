@@ -1375,7 +1375,7 @@ tr.q-hide{display:none}
         var cols = s.cols.map(function (c, ci) { return ci; }).filter(function (ci) { return !s.cols[ci].sign; });
         var lines = [cols.map(function (ci) { return colLabel(s, ci); })], n = tableRows(s);
         for (var r = 0; r < n; r++) { if (!qaRowHas(s, r)) continue; lines.push(cols.map(function (ci) { return s.cols[ci].auto ? String(r + 1) : cell(k, r, ci) || (s.defaults && s.defaults[r] ? s.defaults[r][ci] || "" : ""); })); }
-        var csv = "﻿" + lines.map(function (row) { return row.map(function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
+        var csv = "﻿" + lines.map(function (row) { return row.map(function (v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
         var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = (cfg.csv || docTitle()) + "_" + ymd(new Date()) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
         say("CSV 파일을 내보냈습니다(" + (lines.length - 1) + "줄) — 엑셀에서 열 수 있습니다");
       });

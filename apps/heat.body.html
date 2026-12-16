@@ -146,7 +146,7 @@
     list.splice(+b.dataset.del, 1); setEdit(-1); save(); render();
   });
   $("hCsv").addEventListener("click", function () {
-    var q = function (s) { return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"'; };
+    var q = function (s) { var v = String(s == null ? "" : s); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [["날짜", "시각", "장소·작업", "기온", "습도", "체감온도", "측정방법", "판정", "조치", "기록자"].map(q).join(",")].concat(rowsOf(year).map(function (p) { var r = p[0]; return [r.date, r.time, r.place, r.ta == null ? "" : r.ta, r.rh == null ? "" : r.rh, r.temp, r.how + (r.auto ? "(자동 계산)" : ""), judge(r.temp, r.acts).label, actText(r), r.by].map(q).join(","); }));
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" })); a.download = "폭염작업_체감온도_기록_" + year + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   });
