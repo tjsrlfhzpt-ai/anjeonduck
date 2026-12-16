@@ -75,12 +75,18 @@ def positions(o):
     return ((o.get("openingJobPosition") or {}).get("openingJobPositions")) or []
 
 
+# 제목에 안전 직무 말이 없고(위 JOB_RE 통과 못 함) 다른 직무 이름만 있으면 직군 표시와 상관없이 뺀다
+OTHER_JOB_TITLE_RE = re.compile(r"생산\s*(관리|기술|직|팀)|공정\s*기술|품질\s*(관리|보증)|영업|마케팅|회계|재무|구매|설계|연구\s*개발|R&D|인사\s*(팀|담당)|물류\s*관리|설비\s*보전", re.I)
+
+
 def is_safety(o):
     title = o.get("title") or ""
     if w24.EXCLUDE_RE.search(title) or TITLE_EXCLUDE_RE.search(title):
         return False
     if w24.JOB_RE.search(title):
         return True
+    if OTHER_JOB_TITLE_RE.search(title):
+        return False   # 제목이 다른 직무(생산관리 등)인데 직군만 '안전'으로 잘못 걸린 공고(2026-12-16 에스피네이처 생산관리)
     occ = " ".join(str(((p.get("workspaceOccupation") or {}).get("occupation")) or "") + " " + str(((p.get("workspaceJob") or {}).get("job")) or "") for p in positions(o))
     return bool(OCC_RE.search(occ)) and not OCC_EXCLUDE_RE.search(occ) and not OCC_EXCLUDE_RE.search(title)
 
@@ -550,7 +556,19 @@ def main():
         out.extend(items)
         print(f"  {site['company']}: 공고 {total}건 중 안전·보건 {len(items)}건")
     # 워크데이 채용 사이트를 쓰는 회사(주로 외국계)
-    for i, site in enumerate(cfg.get("workday", [])):
+    # 워크데이는 같은 곳에서 잇달아 부르면 429(요청 과다)로 막힌다. 막히기 시작하면 남은 회사는 부르지 않고
+    # 지난 공고를 유지(keep_failed)한다. 매일 같은 회사만 밀리지 않게 시작 순서를 날짜마다 돌린다.
+    wds = list(cfg.get("workday", []))
+    if wds:
+        k = TODAY.toordinal() % len(wds)
+        wds = wds[k:] + wds[:k]
+    blocked = 0
+    for i, site in enumerate(wds):
+        if blocked >= 2:
+            fail += 1
+            failed.append(f"co-wd-{site['tenant']}-")
+            warn(f"{site.get('company')}(workday:{site['tenant']}) 건너뜀 — 워크데이 429 계속, 지난 공고 유지")
+            continue
         if i:
             time.sleep(2)
         try:
@@ -558,8 +576,10 @@ def main():
         except Exception as e:
             fail += 1
             failed.append(f"co-wd-{site['tenant']}-")
+            blocked = blocked + 1 if "429" in str(e) else 0
             warn(f"{site.get('company')}(workday:{site['tenant']}) 읽기 실패: {str(e)[:100]}")
             continue
+        blocked = 0
         ok += 1
         out.extend(items)
         print(f"  {site['company']}: 검색 공고 {total}건 중 한국 안전·보건 {len(items)}건")
