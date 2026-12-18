@@ -1,7 +1,27 @@
 {
- "fetched": "2026-12-16",
+ "fetched": "2026-12-18",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
+  {
+   "id": "rc-dlconstruction-137575",
+   "title": "[DL건설] 건축현장 안전관리자 채용 (PJT 계약직,양산사송)",
+   "company": "DL건설",
+   "region": "양산",
+   "address": "",
+   "job": "안전관리자",
+   "career": "신입·경력",
+   "employment": "계약직",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "deadline": "2026-12-27",
+   "posted": "2026-12-18",
+   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/137575",
+   "source_name": "DL건설 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "신입·경력",
+   "education": "원문 확인",
+   "group": "DL그룹"
+  },
   {
    "id": "rc-dlconstruction-137560",
    "title": "[DL건설] 토목현장 안전관리자 채용 (PJT 계약직,하남택지)",
@@ -60,6 +80,26 @@
    "origin": "company",
    "career_detail": "경력",
    "education": "원문 확인"
+  },
+  {
+   "id": "rc-gsretail-137600",
+   "title": "[GS리테일] 홈쇼핑BU 산업안전파트 안전관리자 경력사원 채용",
+   "company": "GS리테일",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "안전관리자",
+   "career": "경력",
+   "employment": "원문 확인",
+   "company_type": "대기업",
+   "industry": "식품·유통·서비스",
+   "deadline": "2026-12-29",
+   "posted": "2026-12-18",
+   "source_url": "https://gsretail.recruiter.co.kr/career/jobs/137600",
+   "source_name": "GS리테일 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력",
+   "education": "원문 확인",
+   "group": "GS그룹"
   },
   {
    "id": "rc-psk-131167",
