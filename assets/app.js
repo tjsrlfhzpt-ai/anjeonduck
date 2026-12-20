@@ -87,6 +87,36 @@
     badge.className = "badge " + cls;
   });
 
+  // 1-2) 채용 목록 위 '이번 주 마감'(2026-12-20, 레드팀 E-17) — 방문한 날 기준 오늘~7일 안에 마감하는 공고만 짧게
+  (function () {
+    var box = document.querySelector("[data-weekdue]");
+    if (!box) return;
+    var due = [];
+    document.querySelectorAll("[data-list] [data-item][data-deadline]").forEach(function (el) {
+      var dl = el.getAttribute("data-deadline");
+      if (!isDate(dl)) return;
+      var left = daysBetween(today, dl);
+      if (left < 0 || left > 7) return;
+      var a = el.querySelector(".jrow-title"), sub = el.querySelector(".jrow-sub");
+      if (a) due.push({ left: left, dl: dl, href: a.getAttribute("href"), title: a.textContent, co: sub ? sub.textContent.split(" · ")[0] : "" });
+    });
+    if (!due.length) return;
+    due.sort(function (x, y) { return x.dl < y.dl ? -1 : x.dl > y.dl ? 1 : 0; });
+    var h = function (tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+    var head = h("div", "wk-due-h"), ul = h("ul", "wk-due-l");
+    head.appendChild(h("b", null, "이번 주 마감 " + due.length + "건"));
+    var all = h("button", "linkbtn", "마감 임박순으로 보기"); all.type = "button";
+    all.addEventListener("click", function () { var s = document.getElementById("sort"); if (s) { s.value = "deadline"; s.dispatchEvent(new Event("change", { bubbles: true })); } var l = document.querySelector("[data-list]"); if (l) l.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    head.appendChild(all);
+    due.slice(0, 6).forEach(function (d) {
+      var li = h("li"), a = h("a"); a.href = d.href;
+      a.appendChild(h("span", "badge " + (d.left <= 3 ? "badge-soon" : "badge-line"), d.left === 0 ? "오늘" : "D-" + d.left));
+      a.appendChild(document.createTextNode(" " + (d.co ? d.co + " · " : "") + d.title));
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(head); box.appendChild(ul); box.hidden = false;
+  })();
+
   // 2) 홈 검색 범위(서식 / 채용)
   var sf = document.querySelector("[data-scope-form]");
   if (sf) {

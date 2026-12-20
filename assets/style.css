@@ -2304,3 +2304,12 @@ html.mnav-on,html.mnav-on body{overflow:hidden}
 /* 2026-11-30 조문별 페이지 */
 .lart-wrap{max-width:900px;padding-bottom:48px}.lart-one{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:20px 22px}.lart-one .lrel{margin-top:22px}.lart-one .lrel .h-sm{margin-bottom:8px}.lart-one .bdn{margin-top:24px}.lart-one .src-line{margin-top:18px}@media (max-width:640px){.lart-one{padding:14px}}
 .fstatic{margin-top:18px;margin-bottom:8px;font-size:14px;color:#334155}.fstatic>summary{cursor:pointer;font-weight:700;padding:10px 0}.fstatic-l{margin:6px 0 0;padding-left:22px;display:grid;gap:8px}.fstatic-l p,.fstatic-l ul{margin:2px 0 0}.fstatic-l ul{padding-left:18px}.fstatic-law{margin-top:10px;color:#64748b;font-size:13px}
+
+/* 2026-12-20 채용 '이번 주 마감' */
+.wk-due{min-width:0;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:12px 14px;margin:10px 0 6px}
+.wk-due-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.wk-due-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.wk-due-l li{min-width:0}
+.wk-due-l a{display:block;color:inherit;text-decoration:none;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-due-l a:hover{text-decoration:underline}
+.wk-due-l .badge{margin-right:4px}
