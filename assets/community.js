@@ -447,7 +447,7 @@
     var box = h("div", { class: "cm-pulse", hidden: true });
     var since = new Date(Date.now() - 7 * 864e5).toISOString();
     var jobs = [
-      sb.from("posts").select("id,created_at," + NICKCOL + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null).eq("board", "free").or(GREET_OR).gte("created_at", since).order("created_at", { ascending: false }).limit(6),
+      Promise.resolve({ data: null }),   // 2026-12-20: 새로 온 회원 닉네임 줄은 뺌(본인 닉네임이 첫 화면에 노출되는 것을 꺼릴 수 있음)
       sb.from("posts").select("id,title,comment_count,accepted_comment_id,created_at").is("deleted_at", null).eq("board", "qna").eq("notice", false).order("created_at", { ascending: false }).limit(4),
       ME ? sb.from("posts").select("id,board,title,comment_count").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(30) : Promise.resolve({ data: null }),
       // 2026-12-20: 지금 오가는 이야기(최근 댓글) · 이번 주 공감·댓글 많은 글 · 내 알림(답글 포함)
@@ -493,13 +493,6 @@
         h("ul", null, pop.map(function (x) {
           return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-cat" }, BOARDS[x.board]), " ", x.title, h("span", { class: "cm-meta" }, (x.like_count ? " ♥ " + x.like_count : "") + (x.comment_count ? " 💬 " + x.comment_count : ""))));
         }))));
-      var g = rs[0] && rs[0].data;
-      if (g && g.length) {
-        var names = g.map(function (x) { return nick(x); }).filter(function (n, i, a) { return n !== "탈퇴한 회원" && a.indexOf(n) === i; });
-        var gn = rs[0].count || g.length, more = Math.max(0, names.length > 5 ? gn - 5 : 0);
-        parts.push(h("p", { class: "cm-pulse-hi" }, h("span", { class: "cm-pulse-l" }, "새로 오신 분"), " " + names.slice(0, 5).join(" · ") + (more ? " 외 " + more + "명" : ""), " · ",
-          h("a", { href: url("", { b: "free", c: GREET_CAT }) }, "인사 글")));
-      }
       var qn = rs[1] && rs[1].data;
       if (qn && qn.length) {
         parts.push(h("div", { class: "cm-pulse-q" }, h("p", { class: "cm-pulse-t" }, h("b", null, "최근 질문"), h("span", null, h("a", { href: url("", { b: "qna", w: "1" }) }, "답변 대기만"), " · ", h("a", { href: url("", { b: "qna" }) }, "Q&A 전체 →"))),
