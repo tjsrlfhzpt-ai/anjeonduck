@@ -26,6 +26,30 @@
       navigator.storage.persisted().then(function (ok) { if (!ok) return navigator.storage.persist(); }).catch(function () {});
   } catch (e) {}
   var IS_SAFARI = /^((?!chrome|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent || "");
+  // 2026-12-20 레드팀 E-07: 카카오톡·네이버 앱 등 앱 안 브라우저는 저장 공간이 크롬·사파리와 따로라서, 거기서 쓴 내용은 그 앱 안에서만 보인다
+  var INAPP = (function (ua) {
+    var m = /KAKAOTALK/i.test(ua) ? "카카오톡" : /NAVER\(inapp|NAVER\//i.test(ua) ? "네이버 앱" : /Instagram/i.test(ua) ? "인스타그램" : /FBAN|FBAV/i.test(ua) ? "페이스북" : /\bLine\//i.test(ua) ? "라인" : /BAND\//i.test(ua) ? "밴드" : /DaumApps/i.test(ua) ? "다음 앱" : "";
+    return m;
+  })(navigator.userAgent || "");
+  function inAppBar() {
+    if (!INAPP || !document.body) return;
+    try { if (sessionStorage.getItem("sp_inapp_hide")) return; } catch (e) {}
+    var href = location.href, android = /android/i.test(navigator.userAgent || "");
+    var ext = INAPP === "카카오톡" ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(href)
+      : android ? "intent://" + href.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end" : "";
+    var bar = document.createElement("div");
+    bar.className = "ad-inapp no-print"; bar.setAttribute("role", "note");
+    bar.style.cssText = "position:sticky;top:0;z-index:60;background:#FFF7E6;border-bottom:1px solid #F2D19B;color:#5B3B00;font-size:13.5px;line-height:1.5;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center";
+    var msg = document.createElement("span");
+    msg.textContent = INAPP + " 안에서 열린 화면입니다. 여기서 쓴 내용은 " + INAPP + " 안에만 저장되어 크롬·사파리에서는 보이지 않습니다.";
+    bar.appendChild(msg);
+    function btn(label, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "border:1px solid #D9A441;background:#fff;color:#5B3B00;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer"; b.addEventListener("click", fn); bar.appendChild(b); }
+    if (ext) btn(android || INAPP === "카카오톡" ? "크롬·기본 브라우저로 열기" : "브라우저로 열기", function () { location.href = ext; });
+    else btn("주소 복사", function () { var done = function () { toast("주소를 복사했습니다. 사파리에 붙여 넣어 여세요."); }; if (navigator.clipboard) navigator.clipboard.writeText(href).then(done, function () { window.prompt("이 주소를 복사해 사파리에서 여세요.", href); }); else window.prompt("이 주소를 복사해 사파리에서 여세요.", href); });
+    btn("닫기", function () { bar.remove(); try { sessionStorage.setItem("sp_inapp_hide", "1"); } catch (e) {} });
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  if (INAPP) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", inAppBar); else inAppBar(); }
   // 2026-11-27 보안: 사진 data URL 은 끝까지 base64 인지 검사한다(백업 파일에 '" onerror=…' 를 끼워 넣는 XSS 차단)
   var BAD_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|math|link|meta|style|base|form|frame)\b|\bon[a-z]{3,}\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i;
   var IMG_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+=*$/;
@@ -514,6 +538,7 @@
     m.className = "ad-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "adDataT");
     m.innerHTML = '<div class="ad-box"><h2 id="adDataT">작성 내용 백업 · 옮기기</h2>' +
       '<p>SafePlum 작성 도구에 쓴 내용은 서버나 회원 계정이 아니라 <b>이 기기의 이 브라우저</b>에만 저장됩니다. 기기를 바꾸거나 브라우저 기록을 지우면 보이지 않으니, 백업 파일로 옮겨 두세요.</p>' +
+      (INAPP ? '<p class="ad-caut">' + INAPP + ' 안 브라우저에서 쓴 내용은 ' + INAPP + ' 안에만 저장됩니다. 크롬·사파리로 옮기려면 여기서 백업 파일을 받아 그쪽에서 불러오세요.</p>' : '') +
       (IS_SAFARI ? '<p class="ad-caut">아이폰·맥 Safari는 이 사이트를 7일 넘게 열지 않으면 저장 내용을 지울 수 있습니다. 홈 화면에 추가해 쓰거나, 작성한 날 백업 파일을 받아 두세요.</p>' : '') +
       '<p class="ad-sum" data-sum>저장된 내용을 세는 중…</p>' +
       '<div class="ad-step"><h3>1. 백업 받기</h3>' +

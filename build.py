@@ -1447,6 +1447,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
 <meta name="theme-color" content="#0F172A">
 <link rel="icon" href="{rel_root}assets/favicon.png?v={ASSET_VER}" type="image/png">
 <link rel="apple-touch-icon" href="{rel_root}assets/apple-touch-icon.png?v={ASSET_VER}">
+<link rel="manifest" href="{rel_root}assets/manifest.webmanifest">
 <link rel="stylesheet" href="{rel_root}assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="{rel_root}assets/style.css?v={ASSET_VER}">
 <script src="{rel_root}assets/docs.js?v={ASSET_VER}"{'' if (not path or path.startswith('tools/')) else ' defer'}></script>
@@ -4325,6 +4326,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         </select>
       </div>
     </div>
+    <section class="wk-due" data-weekdue hidden aria-label="이번 주 마감"></section>
     <p class="count" aria-live="polite">공고 <strong data-count>{len(open_jobs)}</strong>건</p>
     <ul class="jlist" data-list data-page-size="40">{''.join(job_row(j, '../') for j in open_jobs)}</ul>
     <p class="more-wrap" data-more-wrap hidden><button type="button" class="btn btn-ghost btn-block" data-more>더 보기</button></p>
