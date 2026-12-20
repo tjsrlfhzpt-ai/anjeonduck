@@ -4665,7 +4665,10 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
             m = re.match(r"제(\d+)조(?:의(\d+))?", jo)
             lw.append({"t": f'{LAWS[k]["short"]} {jo}' + (f'({art["title"]})' if art.get("title") else ""),
                        "h": f"laws/{k}/#j{m.group(1)}" + (f"-{m.group(2)}" if m.group(2) else "")})
-        for kind_, i in tp.get("go", []):
+        for g_ in tp.get("go", []):
+            kind_, i = g_[0], g_[1]
+            if kind_ == "page" and len(g_) >= 3:   # 2026-12-20: 도구가 아닌 정적 페이지(예: tools/hazards/)
+                gl.append({"t": g_[2], "h": i}); continue
             nm = _tools.get(i) if kind_ == "tool" else _fby.get(i)
             if not nm:
                 warn(f"검색 주제 '{tp['key']}': 작성기·도구 없음 {kind_} {i} → 뺌")
@@ -4834,6 +4837,11 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
         if t["src"].endswith(".body.html") and t.get("kind") != "page":
             sys.exit(f"config/site.json 도구 {t['id']}: 본문 조각인데 kind가 'page'가 아닙니다")
         write(f"tools/{t['id']}/index.html", render_free_tool(t, hazards, site, penalties))
+
+    # ---- 업종별·재해형태별 위험요인 공개 페이지(2026-12-20, A-02) — hazpages.py
+    import hazpages
+    _hz = hazpages.build(hazards, page, site, write, warn=warn)
+    print(f"  위험요인 페이지: 업종 {_hz['groups']}개 · 재해형태 {_hz['types']}개 · 요인 {_hz['items']}개")
 
     # ---- 404 (어느 깊이의 주소에서 열려도 되도록 <base> 를 사이트 루트로 맞춘다)
     base = (site.get("base_url") or "").rstrip("/")
