@@ -2313,3 +2313,20 @@ html.mnav-on,html.mnav-on body{overflow:hidden}
 .wk-due-l a{display:block;color:inherit;text-decoration:none;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk-due-l a:hover{text-decoration:underline}
 .wk-due-l .badge{margin-right:4px}
+/* 2026-12-20 게시판 대화 기능: 답글·공감·알림 */
+.cm-like{border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:999px;padding:3px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:30px}
+.cm-like[aria-pressed="true"]{border-color:#e7a3b4;background:#fff1f4;color:#b4234a}
+.cm-like:disabled{cursor:default;opacity:.65}
+.cm-replies{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.cm-cms .cm-replies>li{padding:8px 0 4px;border-top:1px dashed var(--line-2)}
+.cm-cms .cm-replies>li:first-child{border-top:0}
+.cm-acts{align-items:center;flex-wrap:wrap}
+.cm-reply-slot:not(:empty){margin-top:8px;padding-left:14px}
+.cm-reply-f textarea{min-height:72px}
+.cm-op{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;font-size:11.5px;font-weight:700;background:var(--surface-2);color:var(--text-2)}
+.cm-hl{animation:cmhl 2.4s ease-out}
+@keyframes cmhl{0%{background:#fff4c2}100%{background:transparent}}
+.cm-noti-b{font-weight:800;color:var(--blue)}
+.cm-pulse-s{color:var(--text-2)}
+.cm-feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-likes{color:#b4234a}
