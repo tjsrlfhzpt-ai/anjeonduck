@@ -857,7 +857,7 @@
     document.title = "운영 관리 | " + document.title.split(" | ").pop();
     if (!ME) { location.href = url("account", { next: location.pathname + location.search }); return; }
     if (ME.role !== "admin") return show(note("운영자만 볼 수 있는 화면입니다.", "err"), h("p", { class: "btns" }, h("a", { class: "btn btn-ghost", href: url("") }, "게시판으로")));
-    var TABS = [["stats", "현황"], ["reports", "신고"], ["members", "회원"], ["deleted", "삭제한 글"], ["log", "처리 기록"], ["access", "접속 기록"]];
+    var TABS = [["stats", "현황"], ["reports", "신고"], ["members", "회원"], ["deleted", "삭제한 글"], ["log", "처리 기록"], ["access", "접속 기록"], ["backup", "백업"]];
     var tab = TABS.some(function (t) { return t[0] === qs("tab"); }) ? qs("tab") : "stats", box = h("div", { class: "cm-adm-body" });
     function go(t, extra) { var p = { tab: t }; for (var k in extra || {}) p[k] = extra[k]; history.replaceState(null, "", url("admin", p)); tab = t; draw(); }
     function head() {
@@ -915,7 +915,9 @@
             dbox,
             h("p", { class: "src-note" }, "같은 탭에서 같은 화면은 한 번만 셉니다. 방문자를 구분하는 값은 저장하지 않으며, 추적 거부(Do Not Track·GPC)를 켠 브라우저는 세지 않습니다.")]);
         }, function () { pbox.textContent = "화면별 이용 집계를 불러오지 못했습니다."; });
-        return [h("div", { class: "cm-tiles" },
+        var bkAge = backupAgeDays(), bkNote = (bkAge == null || bkAge > 7)
+          ? h("p", { class: "cm-adm-bar" }, h("span", { class: "hint" }, bkAge == null ? "게시판 백업을 받은 기록이 없습니다." : "게시판 백업이 " + bkAge + "일 전입니다."), h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: function () { go("backup"); } }, "백업 받기")) : null;
+        return [bkNote, h("div", { class: "cm-tiles" },
             tile("오늘 방문자", s.visitors_today, "어제 " + s.visitors_yesterday + "명"),
             tile("오늘 가입", s.joins_today, "전체 회원 " + s.members + "명", function () { go("members"); }),
             tile("오늘 글 · 댓글", s.posts_today + " · " + s.comments_today),
@@ -1017,7 +1019,38 @@
         h("p", { class: "src-note" }, "운영자가 회원 정보를 조회하거나 계정을 삭제한 기록입니다. 최근 200건만 보여 주며, 기록 자체는 지우지 않고 보관합니다. Supabase 대시보드에서 직접 본 기록은 여기에 남지 않습니다.")];
       });
     }
-    function draw() { show(head(), box); ({ stats: drawStats, reports: drawReports, members: drawMembers, deleted: drawDeleted, log: drawLog, access: drawAccess })[tab](); }
+    // 2026-12-20: 게시판 백업 — 무료 요금제는 DB 백업을 내려받을 수 없어 운영자 브라우저가 JSON 으로 저장한다(supabase/backup.sql)
+    var BK_KEY = "sp_board_backup_at";
+    function lastBackup() { try { return localStorage.getItem(BK_KEY) || ""; } catch (e) { return ""; } }
+    function backupAgeDays() { var t = Date.parse(lastBackup()); return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000); }
+    function drawBackup() {
+      box.textContent = "";
+      var age = backupAgeDays(), st = h("p", { class: "cm-load", role: "status" });
+      var btn = h("button", { type: "button", class: "btn" }, "백업 파일 내려받기");
+      btn.onclick = function () {
+        btn.disabled = true; st.textContent = "백업 자료를 모으는 중…";
+        sb.rpc("admin_backup", {}).then(function (r) {
+          btn.disabled = false;
+          if (r.error) {
+            st.textContent = /could not find the function|does not exist|schema cache/i.test(String(r.error.message || ""))
+              ? "백업 기능이 아직 DB에 없습니다. Supabase SQL Editor 에서 supabase/run_all_2026-12-20.sql(또는 backup.sql)을 한 번 실행해 주세요." : msg(r.error);
+            return;
+          }
+          var d = r.data || {}, n = function (k) { return Array.isArray(d[k]) ? d[k].length : 0; };
+          var day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+          var blob = new Blob([JSON.stringify(d, null, 1)], { type: "application/json" });
+          var a = h("a", { href: URL.createObjectURL(blob), download: "safeplum-board-backup-" + day + ".json" });
+          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+          try { localStorage.setItem(BK_KEY, new Date().toISOString()); } catch (e) {}
+          st.textContent = "내려받았습니다 — 글 " + n("posts") + " · 댓글 " + n("comments") + " · 회원 " + n("profiles") + " · 신고 " + n("reports") + "건";
+        }, function (e) { btn.disabled = false; st.textContent = msg(e); });
+      };
+      add(box, [
+        h("p", null, age == null ? "이 브라우저에서 백업한 기록이 없습니다." : "마지막 백업: " + (age === 0 ? "오늘" : age + "일 전") + (age > 7 ? " — 일주일이 지났습니다. 지금 한 번 받아 두세요." : "")),
+        h("p", { class: "btns" }, btn), st,
+        h("p", { class: "src-note" }, "글(삭제한 글 포함)·댓글·신고·글쓰기 정지·처리 기록·회원 닉네임과 날짜별 집계를 JSON 파일 하나로 받습니다. 이메일·비밀번호·접속 IP는 넣지 않습니다. 그래도 회원이 쓴 글과 닉네임이 들어 있으니 공개 저장소(GitHub)나 오픈채팅에 올리지 말고, 내 PC나 개인 드라이브에 보관하세요. 일주일에 한 번 받는 것을 권장합니다.")]);
+    }
+    function draw() { show(head(), box); ({ stats: drawStats, reports: drawReports, members: drawMembers, deleted: drawDeleted, log: drawLog, access: drawAccess, backup: drawBackup })[tab](); }
     draw();
   }
 
