@@ -117,6 +117,25 @@
     box.appendChild(head); box.appendChild(ul); box.hidden = false;
   })();
 
+  // 1-3) 홈 첫 방문 안내(2026-12-20): 막는 팝업 대신 한쪽 구석의 작은 카드 한 번 — 처음 온 사람만, 닫거나 누르면 다시 안 뜸
+  (function () {
+    if (!document.querySelector(".hero2")) return;
+    try {
+      if (localStorage.getItem("sp_fj_hint")) return;
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (k === "safetake.migrated") continue; if (k.indexOf("safetake.") === 0 || k.indexOf("safeplum") === 0 || k.indexOf("sp_") === 0) return; }   // 도구를 써 본 사람은 건너뜀
+    } catch (e) { return; }
+    var done = function () { try { localStorage.setItem("sp_fj_hint", "1"); } catch (e) {} };
+    setTimeout(function () {
+      var c = document.createElement("aside");
+      c.className = "fj-hint"; c.setAttribute("aria-label", "첫 출근 가이드 안내");
+      c.innerHTML = '<p><b>안전관리자로 처음 출근하시나요?</b><br>첫 주에 확인할 서류와 신고를 순서대로 정리해 두었습니다.</p>' +
+        '<div class="fj-act"><a class="btn btn-sm" href="tools/first-job/">첫 출근 가이드</a><button type="button" class="linkbtn">닫기</button></div>';
+      c.querySelector("a").addEventListener("click", done);
+      c.querySelector("button").addEventListener("click", function () { done(); c.remove(); });
+      document.body.appendChild(c);
+    }, 2500);
+  })();
+
   // 2) 홈 검색 범위(서식 / 채용)
   var sf = document.querySelector("[data-scope-form]");
   if (sf) {

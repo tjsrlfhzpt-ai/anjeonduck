@@ -1020,7 +1020,7 @@ def nav_cols(site, rel):
                                     ("https://careers.lg.com/", "LG"), ("https://recruit.lotte.co.kr/apply/announcement", "롯데"), ("https://www.hanwhain.com/", "한화"),
                                     ("https://recruit.cj.net/", "CJ"), ("https://career.doosan.com/dsp/sa/RecList.jsp", "두산"), ("https://recruit.hd.com/", "HD현대"),
                                     ("https://recruit.posco.com/", "포스코")])],
-        "board": [("게시판", [(f"{rel}board/?b=free", "커뮤니티"), (f"{rel}board/?b=free&c=%EC%9E%90%EB%A3%8C%20%EA%B3%B5%EC%9C%A0", "자료 공유 (업종별 현장 자료)"), (f"{rel}board/?b=qna", "Q&A")]),
+        "board": [("게시판", [(f"{rel}board/?b=free", "자유게시판"), (f"{rel}board/?b=free&c=%EC%9E%90%EB%A3%8C%20%EA%B3%B5%EC%9C%A0", "자료 공유 (업종별 현장 자료)"), (f"{rel}board/?b=qna", "Q&A")]),
                   ("회원·안내", [(f"{rel}board/account/", "로그인 · 마이페이지"), (f"{rel}board/rules/", "이용수칙"), (f"{rel}privacy/", "개인정보 처리방침")])],
     }
 
@@ -3469,7 +3469,7 @@ def build(out, today):
             for r in resources if r.get("category") != "웹 작성 서식"]
     idx += [{"t": "안전보건표지 40종", "k": "자료", "h": "resources/signs/", "d": "표지 금지 경고 지시 안내"}, {"t": "오늘의 안전 브리핑", "k": "소식", "h": "brief/", "d": "뉴스 리포트"},
             {"t": "채용정보", "k": "소식", "h": "jobs/", "d": "안전관리자 보건관리자 채용"},
-            {"t": "커뮤니티 게시판", "k": "게시판", "h": "board/?b=free", "d": "자유 현장 이야기 정보 공유"}, {"t": "Q&A 질문·답변", "k": "게시판", "h": "board/?b=qna", "d": "질문 답변 법령 실무"}, {"t": "법령 개정 소식·시행 예정", "k": "법령", "h": "laws/#upcoming", "d": "개정"}]
+            {"t": "자유게시판", "k": "게시판", "h": "board/?b=free", "d": "자유 커뮤니티 현장 이야기 정보 공유 잡담"}, {"t": "Q&A 질문·답변", "k": "게시판", "h": "board/?b=qna", "d": "질문 답변 법령 실무"}, {"t": "법령 개정 소식·시행 예정", "k": "법령", "h": "laws/#upcoming", "d": "개정"}]
     idx_json = json.dumps(idx, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     def go_badge(x):
         return f'<em class="go-bdg">{e(x["badge"])}</em>' if x.get("badge") else ""
@@ -3537,7 +3537,6 @@ def build(out, today):
     <img class="hero2-duck" src="assets/img/plum/hero.webp" width="150" height="150" alt="손을 흔드는 SafePlum 캐릭터" fetchpriority="high">
     <p class="hero2-eye">세이프플럼 SafePlum · 현장 안전지식 공유 커뮤니티</p>
     <h1>안전관리 서류, 여기서 바로</h1>
-    <p class="hero2-sub">회원가입 없이 무료 · 작성기 입력 내용은 내 기기에만 저장(서버 전송 없음) · 작성기 {WRITER_N}종</p>
     <div class="uq" role="search">
       <label for="uq" class="sr">통합 검색</label>
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -3579,11 +3578,12 @@ def build(out, today):
         <section><div class="bd-h"><h2>브리핑·소식</h2><a class="more" href="brief/">전체 {len(BOARD)}건 →</a></div><ul class="bd-list">{brief_rows}</ul></section>
         <section><div class="bd-h"><h2>법령 동향</h2><a class="more" href="laws/">더보기 →</a></div><ul class="bd-list">{law_rows}</ul></section>
       </div>
-      <p class="hub-links"><span>더 보기</span><a href="board/?b=free">커뮤니티</a><a href="board/?b=qna">Q&amp;A</a><a href="jobs/">채용정보</a><a href="board/?b=job">회원 채용공고</a><a href="laws/act/">산업안전보건법</a><a href="laws/sapa/">중대재해처벌법</a></p>
+      <p class="hub-links"><span>더 보기</span><a href="board/?b=free">자유게시판</a><a href="board/?b=qna">Q&amp;A</a><a href="jobs/">채용정보</a><a href="board/?b=job">회원 채용공고</a><a href="laws/act/">산업안전보건법</a><a href="laws/sapa/">중대재해처벌법</a></p>
     </div>
   </section>
   <section class="home-latest" aria-label="최신 소식">
     {board(f"최신 브리핑·소식 · {len(BOARD)}건", "brief/", brief_rows, "전체 보기") if BOARD else bd_brief}
+    <!--BOARD_HOME-->
     <div class="home-latest-2">{bd_jobs}{bd_laws}</div>
   </section>
   </div>
@@ -3978,7 +3978,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         crumb = f'<a href="{rel}board/">게시판</a><span>/</span>{e(title)}' if sub else "게시판"
         side = f"""<aside class="col-side stack">
     <div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint">
-      <li><b>커뮤니티</b> — 현장 이야기, 정보 공유, 자료 요청.</li>
+      <li><b>자유게시판</b> — 현장 이야기, 정보 공유, 자료 요청, 잡담.</li>
       <li><b>Q&amp;A</b> — 실무·법령 질문과 답변. 질문자가 답변을 채택할 수 있습니다.</li>
       <li><b>채용공고</b> — {"회원이 직접 올리는 안전·보건 직무 공고. 하루 5건까지." if JOB_POST else "안전·보건 직무 공고. 공고 등록은 현재 준비 중입니다."}</li>
       <li>읽기는 누구나, 쓰기는 이메일 인증을 마친 회원만 할 수 있습니다. 이름·전화번호는 받지 않습니다.</li>
@@ -3998,8 +3998,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         write(f"board/{sub}index.html", page(site, rel, f"board/{sub}", title, body, desc=desc, active="board/"),
               noindex=sub in ("write/", "admin/", "account/"))   # 2026-11-27: 로그인·글쓰기·운영 화면은 검색 결과에 낼 필요 없음
 
-    cm_page("", "list", "게시판", "안전·보건 일을 하는 사람들이 묻고 답하고 나누는 곳입니다. 커뮤니티와 Q&A 두 게시판이 있습니다.", "../",
-            "안전관리자·보건관리자가 현장 이야기와 실무 질문을 나누는 SafePlum 커뮤니티·Q&A 게시판.")
+    cm_page("", "list", "게시판", "안전·보건 일을 하는 사람들이 묻고 답하고 나누는 곳입니다. 자유게시판과 Q&A가 있습니다.", "../",
+            "안전관리자·보건관리자가 현장 이야기와 실무 질문을 나누는 SafePlum 자유게시판·Q&A.")
     cm_page("view/", "view", "글 보기", "게시판의 글과 답변은 회원 개인의 의견입니다.", "../../", "SafePlum 게시판 글 보기.")
     cm_page("write/", "write", "글쓰기", "제목과 내용을 적어 등록합니다. 개인·사업장을 알아볼 수 있는 정보는 적지 마세요.", "../../", "SafePlum 게시판 글쓰기.", wide=True)
     cm_page("admin/", "admin", "운영 관리", "신고 처리, 회원 글쓰기 정지, 삭제한 글 복구, 처리 기록. 운영자 계정으로 로그인해야 보입니다.", "../../", "SafePlum 게시판 운영 관리(운영자 전용).", wide=True)
@@ -4007,7 +4007,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 
     # ---- 게시판 글별 정적 페이지(board/post/{id}/): 검색엔진·자바스크립트를 끈 사용자도 실제 글 내용을 읽을 수 있게.
     #      화면의 게시판(board/view/?id=)과 같은 공개 글만 담고, 댓글 쓰기·추천 같은 기능은 게시판 화면으로 연결한다.
-    BOARD_NAMES = {"free": "커뮤니티", "qna": "Q&A"}
+    BOARD_NAMES = {"free": "자유게시판", "qna": "Q&A"}
     POST_LM = {}
     if BP and BP.get("posts"):
         # 다음 빌드가 게시판을 못 읽을 때 쓸 공개 글 스냅샷(이미 정적 페이지로 공개되는 글·댓글과 같은 범위)
@@ -4087,6 +4087,13 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         b_src = b_src.replace('<div id="cm" class="cm" data-page="list"><noscript>', '<div id="cm" class="cm" data-page="list">' + BOARD_STATIC + "<noscript>", 1)
         (out / "board/index.html").write_text(b_src, encoding="utf-8")
         print(f"  게시판 글 정적 페이지 {len(POST_LM)}개")
+        # 2026-12-20 홈에 자유게시판 최근 글 — 빌드할 때 읽은 글로(하루 1회 이상 갱신). 화면 게시판과 같은 공개 글만, 가입 인사 제외
+        free_recent = [x for x in recent if x.get("board") == "free"][:6]
+        if free_recent:
+            rows = "".join(bd_row(f"board/post/{x['id']}/", x["title"], (f"댓글 {x['comment_count']} · " if x.get("comment_count") else "") + md(bp_date(x.get("created_at"))), (x.get("category") or "")[:6]) for x in free_recent)
+            h_src = (out / "index.html").read_text(encoding="utf-8")
+            h_src = h_src.replace("<!--BOARD_HOME-->", board("자유게시판 · 최근 글", "board/?b=free", rows, "글 보기·쓰기"), 1)
+            (out / "index.html").write_text(h_src, encoding="utf-8")
 
     op_line = operator_html(site, "../../")
     _po = (site.get("operator") or {}).get("privacy_officer") or {}
@@ -4100,7 +4107,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">게시판</a><span>/</span>이용수칙</p>
   <h1>게시판 이용수칙</h1>
-  <p>SafePlum 게시판(커뮤니티 · Q&amp;A · 채용공고)을 쓰는 모든 회원에게 적용됩니다. 글을 등록하면 이 수칙에 동의한 것으로 봅니다.</p>
+  <p>SafePlum 게시판(자유게시판 · Q&amp;A · 채용공고)을 쓰는 모든 회원에게 적용됩니다. 글을 등록하면 이 수칙에 동의한 것으로 봅니다.</p>
 </div></section>
 <div class="wrap legal-doc" style="max-width:860px;padding-bottom:48px">
   <h2>1. 가입과 계정</h2>
@@ -4115,7 +4122,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     <li>다른 사람의 저작물(유료 교재·기사 전문·타 사이트 자료 등)을 허락 없이 옮긴 글. 필요한 만큼만 인용하고 출처를 적어 주세요.</li>
     <li>욕설·혐오·차별 표현, 음란물, 불법 행위를 권하거나 법 위반을 숨기는 방법을 알려 주는 글</li>
   </ul>
-  <p><b>자료 공유</b>(커뮤니티 '자료 공유' 분류)에는 회원이 현장에서 직접 만들었거나 써 본 양식·체크리스트·교육자료·개선 사례를 올립니다. 파일은 네이버 MYBOX·구글 드라이브 등의 공유 링크로, 문서 화면은 사진(3장까지)으로 붙입니다. 회사명·이름·서명·연락처는 지우고, 책·교재·유료 강의자료의 촬영·스캔본이나 다른 사이트 자료를 통째로 옮긴 것은 올리지 않습니다. 링크로 연결된 파일은 SafePlum이 보관하지 않으며, 내려받은 파일은 열기 전에 백신으로 검사하세요.</p>
+  <p><b>자료 공유</b>(자유게시판 '자료 공유' 분류)에는 회원이 현장에서 직접 만들었거나 써 본 양식·체크리스트·교육자료·개선 사례를 올립니다. 파일은 네이버 MYBOX·구글 드라이브 등의 공유 링크로, 문서 화면은 사진(3장까지)으로 붙입니다. 회사명·이름·서명·연락처는 지우고, 책·교재·유료 강의자료의 촬영·스캔본이나 다른 사이트 자료를 통째로 옮긴 것은 올리지 않습니다. 링크로 연결된 파일은 SafePlum이 보관하지 않으며, 내려받은 파일은 열기 전에 백신으로 검사하세요.</p>
   <h2>3. 질문과 답변</h2>
   <p>Q&amp;A의 답변은 회원 개인의 경험과 의견입니다. 법령 해석은 원문과 관할 기관 안내를 기준으로 하세요. 답변할 때는 근거(법 조문·고시·공식 자료)를 함께 적어 주세요. 법 적용 여부와 행정 처분에 관한 판단은 법령 원문과 고용노동부 등 소관 기관에서 확인해야 합니다.</p>
   <h2>4. 채용공고</h2>
@@ -4140,7 +4147,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   <p>'마이페이지'에서 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 이메일은 바로 삭제되고, 쓴 글과 댓글은 작성자가 '탈퇴한 회원'으로 바뀐 채 남습니다(글에 붙인 사진도 글과 함께 남고, 글에 붙지 않았거나 지운 글의 사진은 탈퇴할 때 지웁니다). 남기고 싶지 않은 글은 탈퇴 전에 직접 삭제하세요.</p>
   <p class="src-note">시행일 {e(cmc.get("rules_effective") or today)}. 수칙이 바뀌면 이 페이지에 알립니다.</p>
 </div>"""
-    write("board/rules/index.html", page(site, "../../", "board/rules/", "게시판 이용수칙", rules_body, desc="SafePlum 커뮤니티·Q&A·채용공고 게시판 이용수칙.", active="board/"))
+    write("board/rules/index.html", page(site, "../../", "board/rules/", "게시판 이용수칙", rules_body, desc="SafePlum 자유게시판·Q&A·채용공고 게시판 이용수칙.", active="board/"))
 
     pv = cmc.get("privacy") or {}
     def pv_val(k):
@@ -4228,7 +4235,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     <li><a href="../tools/"><b>계산·조회 도구</b><span>적용범위 판정, 법정교육 시간, 산업안전보건관리비, 과태료 기준, 안전검사 주기 등</span></a></li>
     <li><a href="../laws/"><b>법령</b><span>산업안전보건법령·중대재해처벌법령 현행 조문{f", 고용노동부 질의회시 {_gq_n:,}건" if _gq_n else ""}</span></a></li>
     <li><a href="../tools/ai/"><b>AI 도구</b><span>법령 AI 질문, 서식 AI 작성 도우미 등 — Google Gemini API 키(무료 발급)가 필요한 기능</span></a></li>
-    <li><a href="../board/"><b>게시판</b><span>커뮤니티·Q&amp;A·채용공고. 읽기는 누구나, 쓰기는 이메일 인증 회원</span></a></li>
+    <li><a href="../board/"><b>게시판</b><span>자유게시판·Q&amp;A·채용공고. 읽기는 누구나, 쓰기는 이메일 인증 회원</span></a></li>
     <li><a href="../brief/"><b>브리핑·소식</b><span>법령 개정·입법예고 등 안전보건 소식</span></a></li>
   </ul></section>
   <section><h2 class="h-sm">문의 · 오류 신고 · 제안</h2><p class="hint">목적에 맞는 창구를 골라 주세요. 회사명·실명·연락처 같은 개인정보는 꼭 필요한 경우가 아니면 적지 마세요.</p><ul class="ab-chs">{"".join(_chs)}</ul></section>

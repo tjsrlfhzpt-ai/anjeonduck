@@ -6,7 +6,7 @@
   var CFG = window.ST_CM || {}, root = document.getElementById("cm");
   if (!root) return;
   var PAGE = root.dataset.page, REL = CFG.root || "../", PER = 20;
-  var BOARDS = { free: "커뮤니티", qna: "Q&A", job: "채용공고" };
+  var BOARDS = { free: "자유게시판", qna: "Q&A", job: "채용공고" };   // 2026-12-20 커뮤니티 → 자유게시판(주소 b=free·데이터는 그대로)
   // 회원 채용공고 등록을 열어 둘지(config/site.json features.job_posting). 닫혀 있어도 이미 올라온 공고의 열람·수정·삭제는 된다.
   // 자료 공유(커뮤니티 분류): 업종을 제목 앞 [업종]으로 붙여 제목 검색으로 모아 본다(DB 변경 없이). '제조-'로 시작하면 제조업 전체에 묶인다.
   var SHARE_CAT = "자료 공유";
@@ -487,8 +487,7 @@
         h("ul", null, feed.map(function (c) {
           var s = String(c.body || "").replace(/\s+/g, " ").slice(0, 60);
           return h("li", null, h("a", { href: url("view", { id: c.post_id }) + "#c" + c.id }, h("b", null, nick(c)), " ", s, h("span", { class: "cm-meta" }, " — " + c.post.title)));
-        })),
-        h("p", { class: "cm-pulse-cta" }, "이야기에 한마디 보태 주세요. 댓글마다 '답글'로 바로 이어서 말할 수 있습니다.")));
+        }))));
       var pop = ((rs[4] && rs[4].data) || []).filter(function (x) { return (x.like_count || 0) + (x.comment_count || 0) > 0; });
       if (pop.length) parts.push(h("div", { class: "cm-pulse-q" }, h("p", { class: "cm-pulse-t" }, h("b", null, "이번 주 공감·댓글 많은 글")),
         h("ul", null, pop.map(function (x) {
@@ -497,8 +496,9 @@
       var g = rs[0] && rs[0].data;
       if (g && g.length) {
         var names = g.map(function (x) { return nick(x); }).filter(function (n, i, a) { return n !== "탈퇴한 회원" && a.indexOf(n) === i; });
-        parts.push(h("p", { class: "cm-pulse-hi" }, h("b", null, "이번 주 가입 인사 " + (rs[0].count || g.length) + "건"), " — " + names.slice(0, 5).join(", ") + (names.length > 5 ? " 외" : "") + " 님 환영합니다. ",
-          h("a", { href: url("", { b: "free", c: GREET_CAT }) }, "인사 보기 →")));
+        var gn = rs[0].count || g.length, more = Math.max(0, names.length > 5 ? gn - 5 : 0);
+        parts.push(h("p", { class: "cm-pulse-hi" }, h("span", { class: "cm-pulse-l" }, "새로 오신 분"), " " + names.slice(0, 5).join(" · ") + (more ? " 외 " + more + "명" : ""), " · ",
+          h("a", { href: url("", { b: "free", c: GREET_CAT }) }, "인사 글")));
       }
       var qn = rs[1] && rs[1].data;
       if (qn && qn.length) {
@@ -506,8 +506,7 @@
           h("ul", null, qn.map(function (x) {
             var st = x.accepted_comment_id ? ["cm-st-ok", "채택 완료"] : x.comment_count ? ["cm-st-ans", "답변 " + x.comment_count] : ["cm-st-wait", "답변 대기"];
             return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-st " + st[0] }, st[1]), " ", x.title));
-          })),
-          h("p", { class: "cm-pulse-cta" }, "현장 경험으로 답해 주시면 다른 분께 큰 도움이 됩니다. 궁금한 것이 있으면 ", h("a", { href: ME ? url("write", { b: "qna" }) : url("account", { next: url("write", { b: "qna" }) }) }, "질문하기"), ".")));
+          }))));
       }
       if (parts.length) { parts.forEach(function (x) { add(box, x); }); box.hidden = false; }
       if (location.hash === "#noti") { var nt = document.getElementById("noti"); if (nt) nt.scrollIntoView({ block: "center" }); }

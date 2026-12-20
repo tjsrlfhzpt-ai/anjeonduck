@@ -2330,3 +2330,10 @@ html.mnav-on,html.mnav-on body{overflow:hidden}
 .cm-pulse-s{color:var(--text-2)}
 .cm-feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-likes{color:#b4234a}
+
+/* 2026-12-20 홈 첫 방문 '첫 출근 가이드' 카드(막지 않는 작은 안내) */
+.fj-hint{position:fixed;right:16px;bottom:16px;z-index:70;max-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 8px 28px rgba(15,23,42,.14);padding:14px 16px;font-size:14px;line-height:1.5}
+.fj-hint p{margin:0 0 10px}
+.fj-act{display:flex;align-items:center;gap:12px}
+@media (max-width:767px){.fj-hint{left:12px;right:12px;bottom:76px;max-width:none}}
+@media print{.fj-hint{display:none}}
