@@ -16,7 +16,7 @@ declare
 begin
   if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   -- 표가 아직 없는 DB(SQL 일부만 실행)에서도 멈추지 않도록 있는 표만 담는다
-  foreach t in array array['posts', 'comments', 'reports', 'suspensions', 'admin_log', 'visit_days', 'utm_hits', 'page_hits'] loop
+  foreach t in array array['posts', 'comments', 'reports', 'suspensions', 'admin_log', 'visit_days', 'utm_hits', 'page_hits', 'reactions'] loop
     if to_regclass('public.' || t) is not null then
       execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', t) into rows;
       out := out || jsonb_build_object(t, rows);
