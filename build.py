@@ -117,7 +117,7 @@ def fetch_board_posts(url, key):
     """게시판(커뮤니티·Q&A)의 공개 글과 댓글을 빌드 때 읽어 온다 — 검색엔진이 읽을 수 있는 글별 정적 페이지를 만들기 위해서다.
     - 브라우저 게시판과 같은 공개(anon) 키·같은 읽기 정책(삭제되지 않은 글)만 쓴다. 채용공고(job)는 연락처 등이 있어 만들지 않는다.
     - 접속에 실패하면 None(이번 빌드는 정적 글 페이지 없이 진행). 시험용으로 BOARD_FIXTURE=파일 경로를 주면 그 파일을 쓴다."""
-    import os, urllib.request
+    import os, urllib.request, urllib.error
     fx = os.environ.get("BOARD_FIXTURE")
     if fx:
         return json.loads(Path(fx).read_text(encoding="utf-8"))
@@ -128,8 +128,12 @@ def fetch_board_posts(url, key):
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read().decode("utf-8"))
     try:
-        posts = get("posts?select=id,board,category,title,body,created_at,updated_at,comment_count,accepted_comment_id,notice,author_nick,author:profiles(nickname)"
-                    "&deleted_at=is.null&board=in.(free,qna)&order=id.desc&limit=1000")
+        q = ("&deleted_at=is.null&board=in.(free,qna)&order=id.desc&limit=1000")
+        cols = "id,board,category,title,body,created_at,updated_at,comment_count,accepted_comment_id,notice,author_nick,author:profiles(nickname)"
+        try:   # 2026-12-22 운영자 정리(digest) 열 — supabase/board_tidy_2026-12-22.sql 실행 전이면 없으므로 빼고 다시 읽는다
+            posts = get("posts?select=" + cols + ",digest" + q)
+        except urllib.error.HTTPError:
+            posts = get("posts?select=" + cols + q)
         ids = [p["id"] for p in posts]
         cms = []
         for i in range(0, len(ids), 150):
@@ -4080,9 +4084,11 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         (out / "board/index.html").write_text(b_src, encoding="utf-8")
         print(f"  게시판 글 정적 페이지 {len(POST_LM)}개")
         # 2026-12-20 홈에 자유게시판 최근 글 — 빌드할 때 읽은 글로(하루 1회 이상 갱신). 화면 게시판과 같은 공개 글만, 가입 인사 제외
-        free_recent = [x for x in recent if x.get("board") == "free"][:6]
+        # 2026-12-22 운영자 정리 글은 빼고, 옛 분류 이름은 새 이름으로(board_tidy_2026-12-22.sql)
+        cat_old = {"현장 이야기": "현장·일상", "잡담": "현장·일상", "자격·교육": "진로·자격", "이직·진로": "진로·자격"}
+        free_recent = [x for x in recent if x.get("board") == "free" and not x.get("digest")][:6]
         if free_recent:
-            rows = "".join(bd_row(f"board/post/{x['id']}/", x["title"], (f"댓글 {x['comment_count']} · " if x.get("comment_count") else "") + md(bp_date(x.get("created_at"))), (x.get("category") or "")[:6]) for x in free_recent)
+            rows = "".join(bd_row(f"board/post/{x['id']}/", x["title"], (f"댓글 {x['comment_count']} · " if x.get("comment_count") else "") + md(bp_date(x.get("created_at"))), cat_old.get(x.get("category") or "", x.get("category") or "")[:6]) for x in free_recent)
             h_src = (out / "index.html").read_text(encoding="utf-8")
             h_src = h_src.replace("<!--BOARD_HOME-->", board("자유게시판 · 최근 글", "board/?b=free", rows, "글 보기·쓰기"), 1)
             (out / "index.html").write_text(h_src, encoding="utf-8")
@@ -4349,7 +4355,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     {'<p class="job-member"><b>우리 회사 공고를 직접 올릴 수 있습니다.</b> 회원이면 누구나 무료로 등록합니다. <a class="btn btn-sm" href="../board/?b=job">회원 채용공고 보기 · 등록</a></p>' if JOB_POST else '<p class="job-member"><b>회원 채용공고 등록은 현재 준비 중입니다.</b> 준비가 끝나면 다시 열겠습니다. <a class="btn btn-sm btn-ghost" href="../board/?b=job">회원 채용공고 보기</a></p>'}</div>
     {main}
     {f'<div class="more-box"><p>다른 채용 사이트에서 더 찾기</p><div class="jchips">{job_chips}</div></div>' if jobs else ''}
-    <p class="hint" style="margin-top:14px">이직·진로 고민은 <a href="../board/?b=free&amp;c={quote('이직·진로')}">게시판 '이직·진로'</a>에서 먼저 겪은 분들께 물어보세요.</p>
+    <p class="hint" style="margin-top:14px">이직·진로 고민은 <a href="../board/?b=free&amp;c={quote('진로·자격')}">게시판 '진로·자격'</a>에서 먼저 겪은 분들께 물어보세요.</p>
   </section>
 </div>"""
     write("jobs/index.html", page(site, "../", "jobs/", "채용정보", jobs_body,
