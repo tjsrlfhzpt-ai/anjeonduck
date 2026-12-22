@@ -255,6 +255,8 @@
   }
   function setHead(title) {   // 정적 머리말(게시판/글 보기 …) 대신 지금 보는 게시판 이름. 설명 문장은 쓰지 않음
     var ph = document.querySelector(".phead h1"); if (ph) ph.textContent = title;
+    var cr = document.querySelector(".phead .crumbs"), last = cr && cr.lastChild;   // 경로 마지막 칸(글자)도 같은 이름으로
+    if (last && last.nodeType === 3 && last.textContent.trim()) last.textContent = title;
   }
   // 채용공고 마감 상태: 마감일이 없으면 상시, 지났으면 마감
   // 사업자등록번호: 숫자 10자리 + 국세청 검증번호 계산식
@@ -428,7 +430,7 @@
             h("input", { type: "search", name: "q", value: kw, placeholder: "제목 검색", "aria-label": "제목 검색", maxlength: "40" }), h("button", { type: "submit", class: "btn btn-sm btn-ghost" }, "검색")),
           job && !JOB_POST ? h("span", { class: "cm-paused" }, "공고 등록 준비 중") : h("a", { class: "btn btn-sm cm-write-b", href: writeHref }, writeLabel)));
       function row(x, hotRow) {
-        var qna = x.board === "qna", c = x.notice ? "공지" : hotRow ? "인기" : (x.category || "");
+        var qna = x.board === "qna", c = x.notice ? "공지" : hotRow ? "인기" + (x.category ? " · " + x.category : "") : (x.category || "");
         var qs_ = qna && !x.notice ? (x.accepted_comment_id ? h("span", { class: "cm-qs cm-qs-ok" }, "채택") : !(x.answer_count != null ? x.answer_count : x.comment_count) ? h("span", { class: "cm-qs" }, "답변 대기") : null) : null;
         return h("li", { class: x.notice ? "is-notice" : hotRow ? "is-hot" : null }, h("a", { href: url("view", { id: x.id }) },
           h("span", { class: "cm-r-c" }, c),
