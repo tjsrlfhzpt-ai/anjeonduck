@@ -3306,7 +3306,7 @@ def build(out, today):
   </div>
 </section>"""
     sched = load("data/schedule.json")
-    MO_KEYS = ("key", "title", "freq", "month", "day", "weekday", "qmonth", "hmonth", "m0", "anchor", "work", "time", "tool", "form", "off", "ind", "every", "y0", "site", "site_only", "at")
+    MO_KEYS = ("key", "title", "freq", "month", "day", "weekday", "qmonth", "hmonth", "m0", "anchor", "work", "time", "tool", "form", "off", "ind", "every", "y0", "site", "site_only", "at", "contract", "size_min", "size_min_by", "size_on")
     mo_tasks = [{k: t[k] for k in MO_KEYS if k in t} for t in sched["tasks"]]
     mo_json = json.dumps(mo_tasks, ensure_ascii=False).replace("</", "<\\/")
     month_box = f"""<section class="side-box" id="moBox">
@@ -4352,8 +4352,8 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 </div></section>
 <div class="wrap layout-list{' no-side' if not side else ''}">
   {f'<aside class="col-filter">{side}</aside>' if side else ''}
-  <section class="col-list">{job_info_html(site, "job-no")}<a class="job-today" href="today/"><b>오늘의 채용 모음</b> 대기업·공공기관·외국계·중견기업 등 마감 전 주요 공고를 업종별로 보기 →</a>{chat_banner()}
-    {'<p class="job-member"><b>우리 회사 공고를 직접 올릴 수 있습니다.</b> 회원이면 누구나 무료로 등록합니다. <a class="btn btn-sm" href="../board/?b=job">회원 채용공고 보기 · 등록</a></p>' if JOB_POST else '<p class="job-member"><b>회원 채용공고 등록은 현재 준비 중입니다.</b> 준비가 끝나면 다시 열겠습니다. <a class="btn btn-sm btn-ghost" href="../board/?b=job">회원 채용공고 보기</a></p>'}
+  <section class="col-list">{job_info_html(site, "job-no")}<div class="job-intro"><a class="job-today" href="today/"><b>오늘의 채용 모음</b> 대기업·공공기관·외국계·중견기업 등 마감 전 주요 공고를 업종별로 보기 →</a>{chat_banner()}
+    {'<p class="job-member"><b>우리 회사 공고를 직접 올릴 수 있습니다.</b> 회원이면 누구나 무료로 등록합니다. <a class="btn btn-sm" href="../board/?b=job">회원 채용공고 보기 · 등록</a></p>' if JOB_POST else '<p class="job-member"><b>회원 채용공고 등록은 현재 준비 중입니다.</b> 준비가 끝나면 다시 열겠습니다. <a class="btn btn-sm btn-ghost" href="../board/?b=job">회원 채용공고 보기</a></p>'}</div>
     {main}
     {f'<div class="more-box"><p>다른 채용 사이트에서 더 찾기</p><div class="jchips">{job_chips}</div></div>' if jobs else ''}
     <p class="hint" style="margin-top:14px">이직·진로 고민은 <a href="../board/?b=free&amp;c={quote('이직·진로')}">게시판 '이직·진로'</a>에서 먼저 겪은 분들께 물어보세요.</p>

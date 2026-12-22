@@ -63,23 +63,29 @@
     sel.addEventListener("change", function () { IND = sel.value; try { if (IND) localStorage.setItem(IK, IND); else localStorage.removeItem(IK); } catch (e) {} T = tasks(); draw(); });
     box.insertBefore(sel, cal);
   })();
+  // 규모·도급(법정 주기업무 달력 tools/schedule 과 같은 저장값·같은 규칙)
+  var PR = { size: 0, contract: "" };
+  function readProf() { PR = { size: 0, contract: "" }; try { var p = JSON.parse(localStorage.getItem("safetake.schedprof") || "{}") || {}; PR.size = +p.size > 0 ? +p.size : 0; PR.contract = p.contract === "no" || p.contract === "yes" ? p.contract : ""; } catch (e) {} }
+  function sizeMin(t) { if (!t.size_min) return 0; var by = t.size_min_by || {}; if (IND) return Object.prototype.hasOwnProperty.call(by, IND) ? (by[IND] || 0) : t.size_min; return Object.keys(by).reduce(function (m, k) { return by[k] ? Math.min(m, by[k]) : m; }, t.size_min); }
+  function profOn(t, on) { if (PR.contract === "no" && t.contract) return false; var mi = sizeMin(t); if (PR.size && mi && PR.size < mi) return false; if (PR.size && t.size_on && PR.size >= t.size_on) return true; return on; }
   // 기본 업무 + 사용자가 법정 주기업무 달력에서 바꾼 값
   var mine = false;
   function tasks() {
     var S = {};
     try { S = JSON.parse(localStorage.getItem("safetake.schedule") || "{}") || {}; } catch (e) { S = {}; }
+    readProf();
     var ov = S.ov && typeof S.ov === "object" ? S.ov : {}, custom = Array.isArray(S.custom) ? S.custom : [];
     SITE = null;
     // 착공일 기준은 건설업만
     if (IND === "construction" && S.site && S.site.on && dOf(S.site.start)) { var e0 = dOf(S.site.end); SITE = { start: dOf(S.site.start), end: e0 && e0 >= dOf(S.site.start) ? e0 : null }; }
-    mine = Object.keys(ov).length > 0 || custom.length > 0;
+    mine = Object.keys(ov).length > 0 || custom.length > 0 || !!(PR.size || PR.contract);
     var out = [];
     D.forEach(function (t) {
       if (t.site_only && !SITE) return;
       var o = ov[t.key] || {}, x = {}, k;
       for (k in t) x[k] = t[k];
       for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) x[k] = o[k];
-      x.on = Object.prototype.hasOwnProperty.call(o, "on") ? o.on : (IND && Array.isArray(t.ind) ? t.ind.indexOf(IND) >= 0 : !t.off);
+      x.on = Object.prototype.hasOwnProperty.call(o, "on") ? o.on : profOn(t, IND && Array.isArray(t.ind) ? t.ind.indexOf(IND) >= 0 : !t.off);
       if (x.on) out.push(x);
     });
     custom.forEach(function (c) {

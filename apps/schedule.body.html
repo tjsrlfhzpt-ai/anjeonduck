@@ -11,6 +11,11 @@
       <div class="field"><span class="label">우리 사업장 업종</span>
         <div class="seg" role="radiogroup" aria-label="업종" id="sInd"></div>
         <p class="hint" id="sIndNote" style="margin-top:4px"></p></div>
+      <div class="field"><span class="label">상시근로자 수</span>
+        <div class="seg" role="radiogroup" aria-label="상시근로자 수" id="sSize"></div></div>
+      <div class="field"><span class="label">우리 사업장 안에서 협력업체(수급인)가 작업하나요?</span>
+        <div class="seg" role="radiogroup" aria-label="도급 여부" id="sCon"><button type="button" data-c="" aria-pressed="true">모름</button><button type="button" data-c="yes" aria-pressed="false">있음</button><button type="button" data-c="no" aria-pressed="false">없음</button></div>
+        <p class="hint" id="sProfNote" style="margin-top:4px"></p></div>
       <div class="field" id="sBaseF" hidden><span class="label">날짜 기준 <span class="muted">(건설업)</span></span>
         <div class="seg" role="radiogroup" aria-label="날짜 기준" id="sBase">
           <button type="button" data-b="cal" aria-pressed="true">달력 기준(회사)</button>
@@ -95,6 +100,7 @@
 .sc-now-h h2{margin:0}
 .sc-now-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sc-col{min-width:0;border:1px solid var(--line-2);border-radius:10px;padding:10px 12px}
+.sc-prof-d{display:inline}.sc-prof-d summary{display:inline;cursor:pointer;color:var(--link,#1D4ED8);text-decoration:underline;text-underline-offset:2px}.sc-prof-d[open]{display:block;margin-top:4px}
 .sc-col h3{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--text-2);margin:0 0 6px}
 .sc-col h3 b{font-size:18px;color:var(--navy)}
 .sc-col.late{border-color:var(--red)}
@@ -229,11 +235,23 @@
   try { IND = localStorage.getItem(IK) || ""; } catch (e) { IND = ""; }
   if (!(D.industries || []).some(function (x) { return x[0] === IND; })) IND = "";
   function indOn(t, base) { if (!IND || !Array.isArray(t.ind)) return base; return t.ind.indexOf(IND) >= 0; }
+  // 규모·도급(2026-12-22, 레드팀 B-16): 고르면 해당 없는 업무를 기본값에서 끈다. 업무별로 직접 켜고 끈 값(S.ov.on)이 항상 먼저
+  var PK = "safetake.schedprof", P = { size: 0, contract: "" };
+  try { var _p = JSON.parse(localStorage.getItem(PK) || "{}") || {}; P.size = (D.sizes || []).some(function (x) { return x[0] === +_p.size; }) ? +_p.size : 0; P.contract = _p.contract === "yes" || _p.contract === "no" ? _p.contract : ""; } catch (e) {}
+  function sizeMin(t) {
+    if (!t.size_min) return 0;
+    var by = t.size_min_by || {};
+    if (IND) return by.hasOwnProperty(IND) ? (by[IND] || 0) : t.size_min;
+    // 업종을 안 골랐으면 가장 낮은 기준으로(해당될 수 있는 업무를 끄지 않도록)
+    return Object.keys(by).reduce(function (m, k) { return by[k] ? Math.min(m, by[k]) : m; }, t.size_min);
+  }
+  function profNo(t) { if (P.contract === "no" && t.contract) return true; var mi = sizeMin(t); return !!(P.size && mi && P.size < mi); }
+  function profOn(t, on) { if (profNo(t)) return false; if (P.size && t.size_on && P.size >= t.size_on) return true; return on; }
   function tasks() {
     var base = D.tasks.map(function (t) {
       var o = S.ov[t.key] || {};
       var x = {}; Object.keys(t).forEach(function (k) { x[k] = t[k]; }); Object.keys(o).forEach(function (k) { x[k] = o[k]; });
-      x.on = o.hasOwnProperty("on") ? o.on : indOn(t, !t.off); x.indNo = !!(IND && Array.isArray(t.ind) && t.ind.indexOf(IND) < 0); x.edited = Object.keys(o).some(function (k) { return k !== "on"; });
+      x.on = o.hasOwnProperty("on") ? o.on : profOn(t, indOn(t, !t.off)); x.profNo = profNo(t); x.indNo = !!(IND && Array.isArray(t.ind) && t.ind.indexOf(IND) < 0); x.edited = Object.keys(o).some(function (k) { return k !== "on"; });
       return x;
     });
     if (!SITE()) base = base.filter(function (t) { return !t.site_only; });
@@ -307,7 +325,7 @@
     var links = (t.form ? '<a href="' + LINK.form(t.form) + '">서식 작성 →</a>' : "") + (t.tool ? '<a href="' + LINK.tool(t.tool) + '">도구 열기 →</a>' : "");
     return '<li class="task' + (t.on ? "" : " off") + '">' +
       '<div class="task-top"><label class="switch" title="우리 사업장 해당"><input type="checkbox" data-on="' + esc(t.key) + '"' + (t.on ? " checked" : "") + '><span class="sr">사용</span></label>' +
-      '<div class="task-main"><p class="task-when">' + esc(when(t)) + (t.time ? " · " + esc(t.time) : "") + ' <span class="' + (/^lst/.test(b[0]) ? b[0] : "badge " + b[0]) + '"' + (b[0] === "lst-chk" ? ' tabindex="0"' : "") + '>' + b[1] + "</span>" + (t.edited ? ' <span class="badge badge-line">수정함</span>' : "") + (Array.isArray(t.ind) && !t.custom ? ' <span class="badge ' + (t.indNo ? "badge-muted" : "badge-blue") + '">' + esc(t.ind.map(function (k) { return (D.industries || []).filter(function (x) { return x[0] === k; }).map(function (x) { return x[1]; })[0] || k; }).join("·")) + (t.indNo ? " 해당" : "") + "</span>" : "") + "</p>" +
+      '<div class="task-main"><p class="task-when">' + esc(when(t)) + (t.time ? " · " + esc(t.time) : "") + ' <span class="' + (/^lst/.test(b[0]) ? b[0] : "badge " + b[0]) + '"' + (b[0] === "lst-chk" ? ' tabindex="0"' : "") + '>' + b[1] + "</span>" + (t.profNo ? ' <span class="badge badge-muted">규모·도급 해당 없음</span>' : "") + (t.edited ? ' <span class="badge badge-line">수정함</span>' : "") + (Array.isArray(t.ind) && !t.custom ? ' <span class="badge ' + (t.indNo ? "badge-muted" : "badge-blue") + '">' + esc(t.ind.map(function (k) { return (D.industries || []).filter(function (x) { return x[0] === k; }).map(function (x) { return x[1]; })[0] || k; }).join("·")) + (t.indNo ? " 해당" : "") + "</span>" : "") + "</p>" +
       '<h3 class="task-title">' + esc(t.title) + "</h3>" +
       (t.basis ? '<p class="task-basis">' + esc(t.basis) + (laws ? ' <span class="task-laws">조문 ' + laws + "</span>" : "") + "</p>" : "") +
       (t.cond ? '<p class="task-cond">대상: ' + esc(t.cond) + "</p>" : "") +
@@ -476,9 +494,23 @@
     box.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-ind]"); if (!b) return;
       IND = b.dataset.ind; try { if (IND) localStorage.setItem(IK, IND); else localStorage.removeItem(IK); } catch (e) {}
-      draw(); render();
+      draw(); if (window.__drawProf) window.__drawProf(); render();
     });
     draw(); window.__drawInd = draw;
+  })();
+  // 규모·도급 선택
+  (function () {
+    var sz = document.getElementById("sSize"), cn = document.getElementById("sCon"); if (!sz || !cn) return;
+    function draw() {
+      sz.innerHTML = (D.sizes || []).map(function (x) { var v = x[0] === "" ? 0 : +x[0]; return '<button type="button" data-s="' + v + '" aria-pressed="' + (v === P.size) + '">' + esc(x[1]) + "</button>"; }).join("");
+      cn.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.c === P.contract ? "true" : "false"); });
+      var n = D.tasks.filter(function (t) { return !(S.ov[t.key] || {}).hasOwnProperty("on") && indOn(t, !t.off) && profNo(t) && !(t.site_only && !SITE()); }).length;
+      document.getElementById("sProfNote").innerHTML = esc(P.size || P.contract ? (n ? "해당 없는 업무 " + n + "건을 껐습니다." : "꺼진 업무는 없습니다.") : "고르면 해당 없는 업무를 끕니다. 홈 달력에도 같이 적용됩니다.") + ' <details class="sc-prof-d"><summary>무엇이 꺼지나요</summary>' + esc(D.prof_note || "") + "</details>";
+    }
+    function keep() { try { if (P.size || P.contract) localStorage.setItem(PK, JSON.stringify(P)); else localStorage.removeItem(PK); } catch (e) {} draw(); render(); }
+    sz.addEventListener("click", function (ev) { var b = ev.target.closest("[data-s]"); if (!b) return; P.size = +b.dataset.s || 0; keep(); });
+    cn.addEventListener("click", function (ev) { var b = ev.target.closest("[data-c]"); if (!b) return; P.contract = b.dataset.c; keep(); });
+    draw(); window.__drawProf = draw;
   })();
   // 세그먼트
   document.querySelectorAll("[data-seg]").forEach(function (g) {

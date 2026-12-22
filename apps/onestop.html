@@ -1268,6 +1268,15 @@
       .catch(function (e) { REF.busy = false; REF.err = (e && e.message) || "사례 자료를 불러오지 못했습니다."; renderLeft(); });
   }
   // 작업 특성 칩: 고른 것 + 작업명으로 짐작한 것(점선)
+  // 2026-12-22 레드팀 A-07: 자주 하는 작업 — 누르면 작업명·업종이 들어가고 바로 위험요인 자동 찾기
+  var QUICK = {"식품가공": ["포장기 필름 교체 및 라인 세척", "혼합기·분쇄기 원료 투입", "살균기·증기 배관 점검", "냉동창고 입출고"], "육가공": ["원료육 발골·정형 작업", "절단기·민서기 세척", "냉장실 대차 운반", "원료육 상차·하차"], "실험실": ["시약 조제 및 폐액 처리", "가스 실린더 교체", "흄후드 안 유기용제 취급", "고압멸균기 사용"], "품질검사": ["원료 시료 채취", "완제품 중량·외관 검사", "라인 중 이물 검사", "검사 장비 교정"], "폐수처리": ["집수조 슬러지 제거 작업", "응집제·가성소다 약품 투입", "탈수기 점검·청소", "맨홀 내부 점검"], "밀폐공간": ["저장탱크 내부 점검·청소", "맨홀 안 배관 작업", "정화조 청소", "사일로 내부 점검"], "환경관리": ["폐기물 보관장 정리", "집진기 필터 교체", "대기 배출시설 점검", "폐유 드럼 운반"], "농장": ["트랙터 작업", "농약 살포", "사료 운반·급이", "퇴비장 작업"], "축사": ["축사 분뇨 처리 및 깔짚 교체", "가축 이동·선별", "축사 소독", "환기팬 점검"], "물류": ["지게차 상·하차 작업", "컨테이너 수작업 하역", "팔레트 랩핑·적재", "도크 레벨러 점검"], "창고": ["랙 고단 적재·입고 정리", "사다리 이용 피킹", "랙 점검·보수", "핸드파레트 운반"], "설비": ["보일러 정기 점검", "공기압축기 점검", "배관 용접·절단 작업", "냉동기 점검"], "전기": ["분전반 차단기 교체", "정전 작업(검전·접지)", "수변전 설비 점검", "조명 교체"], "정비": ["컨베이어 감속기 교체 정비", "설비 정비(전원 차단·잠금)", "체인블록 중량물 인양", "그라인더 연삭 작업"], "건설": ["외부 비계 위 외벽 도장 작업", "거푸집 설치·해체", "철골 볼트 체결", "굴착기 터파기"], "고소작업": ["고소작업대를 이용한 천장 조명 교체", "지붕 위 보수 작업", "이동식 사다리 작업", "외벽 간판 보수"], "제조": ["프레스 금형 교환 작업", "사출기 금형 청소", "용접 라인 작업", "원자재 크레인 인양"], "기계가공": ["CNC 선반 가공 및 칩 제거", "연삭기 작업", "밀링 공작물 교체", "드릴링 작업"], "시설관리": ["옥상 설비 점검", "사다리 이용 천장 작업", "승강기 기계실 점검", "소방시설 점검"], "조경": ["예초기 제초 및 수목 전정", "엔진톱 벌목", "고소 가지치기", "농약 방제"]};
+  var QUICK0 = [["물류", "지게차 상·하차 작업"], ["정비", "설비 정비(전원 차단·잠금)"], ["고소작업", "고소작업대를 이용한 천장 조명 교체"], ["전기", "분전반 차단기 교체"], ["밀폐공간", "저장탱크 내부 점검·청소"], ["건설", "외부 비계 위 외벽 도장 작업"], ["제조", "프레스 금형 교환 작업"], ["식품가공", "포장기 필름 교체 및 라인 세척"], ["창고", "랙 고단 적재·입고 정리"], ["설비", "배관 용접·절단 작업"], ["폐수처리", "집수조 슬러지 제거 작업"], ["조경", "예초기 제초 및 수목 전정"]];
+  function quickBox() {
+    var i = ST.info; if (i.work.trim() || ST.rows.length) return "";
+    var L = i.grp && QUICK[i.grp] ? QUICK[i.grp].map(function (w) { return [i.grp, w]; }) : QUICK0;
+    return '<div class="qk"><p class="hint" style="margin:10px 0 6px"><b>자주 하는 작업</b> — 누르면 작업명' + (i.grp ? "" : "·업종") + '이 들어가고 위험요인을 바로 찾습니다</p><div class="tg">' +
+      L.map(function (x) { return '<button type="button" data-act="quick" data-g="' + esc(x[0]) + '" data-w="' + esc(x[1]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div></div>";
+  }
   function featBox() {
     var on = ST.info.feat, sug = featDetect(ST.info.work + " " + ST.info.place);
     return '<div class="feat"><p class="hint" style="margin:10px 0 6px"><b>작업 특성</b> — 해당하는 것을 고르면 그 작업의 핵심 위험요인과 작업허가 확인이 꼭 들어갑니다' + (sug.some(function (k) { return on.indexOf(k) < 0; }) ? ' <span style="color:#1D4ED8">(점선은 작업명으로 짐작한 것)</span>' : "") + '</p>' + FEAT_C.map(function (c) {
@@ -1283,7 +1292,7 @@
       fld("평가일", "info.date", i.date, { type: "date" }) + fld("평가 구분", "info.kind", i.kind, { sel: [["최초", "최초평가"], ["정기", "정기평가"], ["수시", "수시평가"], ["상시", "상시평가"]] }) +
       fld("평가 담당자(실시자)", "info.assessor", i.assessor, { ph: "예: 관리감독자 김태호" }) + fld("근로자대표(참여 시)", "info.rep", i.rep, { ph: "요구가 있을 때 참여" }) +
       fld("참여 근로자", "info.workers", i.workers, { w: "w3", ph: "예: 이준영(작업자), 박성민(조장) — 순회점검·면담 등으로 참여" }) +
-      '</div>' + featBox() + '<label class="chk" style="margin-top:8px"><input type="checkbox" data-k="info.pre"' + (i.pre ? " checked" : "") + '> 실시 전에 평가 일정을 근로자에게 알렸음</label><label class="chk" style="margin-top:6px"><input type="checkbox" data-k="info.post"' + (i.post ? " checked" : "") + '> 평가 결과 전체(요인·결정 결과·개선대책·이행 결과)를 교육·게시 등으로 공유함</label></div>';
+      '</div>' + quickBox() + featBox() + '<label class="chk" style="margin-top:8px"><input type="checkbox" data-k="info.pre"' + (i.pre ? " checked" : "") + '> 실시 전에 평가 일정을 근로자에게 알렸음</label><label class="chk" style="margin-top:6px"><input type="checkbox" data-k="info.post"' + (i.post ? " checked" : "") + '> 평가 결과 전체(요인·결정 결과·개선대책·이행 결과)를 교육·게시 등으로 공유함</label></div>';
     h += '<div class="card"><h2>평가 기준</h2><div class="grid2">' + fld("평가 기법", "info.method", i.method, { sel: Object.keys(METHODS).map(function (k) { return [k, METHODS[k].name]; }) }) +
       (i.method === "lv3" ? '<div class="fld"><span>허용 기준</span><p class="hint" style="margin:8px 0 0">\'하\'만 허용</p></div>' : fld("허용 가능(이하)", "info.accept", accept(), { type: "number" })) + "</div>" +
       '<p class="hint" style="margin-top:8px">' + m.cuts.map(function (c, n) { return '<span class="lv lv-' + c[3] + '">' + c[1] + bandTxt(m, n) + "</span> " + esc(c[2]); }).join(" · ") + ". 사업장 실시규정의 기준이 다르면 기법과 허용 기준을 맞춰 고치세요.</p></div>";
@@ -1775,6 +1784,13 @@
 
   function act(a, btn) {
     var i = ST.info;
+    if (a === "quick") {
+      var qw = btn.getAttribute("data-w") || "", qg = btn.getAttribute("data-g") || "";
+      if (!qw) return;
+      i.work = qw.slice(0, 200); if (qg && (HZ.groups || []).indexOf(qg) >= 0) i.grp = qg;
+      act("find", btn); if (!ST.rows.length) touch({ left: true });
+      return;
+    }
     if (a === "find" || a === "more") {
       if (a === "find" && !i.work.trim() && !i.grp && !i.feat.length) { toast("작업명이나 업종을 먼저 넣으세요."); var f = document.querySelector('[data-k="info.work"]'); if (f) f.focus(); return; }
       var edited = ST.rows.length && (a === "find" || ST.rows.some(function (r) { return r.rv; }));
