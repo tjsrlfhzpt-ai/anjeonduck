@@ -3976,34 +3976,26 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     def cm_page(sub, kind, title, lead, rel, desc, wide=False):
         conf = json.dumps({"url": cm_url if cm_on else "", "key": cm_key if cm_on else "", "root": rel, "cats": cm_cats, "chat": OPENCHAT, "jobPost": JOB_POST, "verifyLater": VERIFY_LATER, "jobsOpen": JOBS_OPEN, "jobNo": ((site.get("operator") or {}).get("job_info_no") or ""), "jobOrg": ((site.get("operator") or {}).get("job_info_org") or ""), "built": BOARD_BUILT if (BP and BP.get("posts")) else ""}, ensure_ascii=False).replace("</", "<\\/")
         crumb = f'<a href="{rel}board/">게시판</a><span>/</span>{e(title)}' if sub else "게시판"
-        side = f"""<aside class="col-side stack">
-    <div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint">
-      <li><b>자유게시판</b> — 현장 이야기, 정보 공유, 자료 요청, 잡담.</li>
-      <li><b>Q&amp;A</b> — 실무·법령 질문과 답변. 질문자가 답변을 채택할 수 있습니다.</li>
-      <li><b>채용공고</b> — {"회원이 직접 올리는 안전·보건 직무 공고. 하루 5건까지." if JOB_POST else "안전·보건 직무 공고. 공고 등록은 현재 준비 중입니다."}</li>
-      <li>읽기는 누구나, 쓰기는 이메일 인증을 마친 회원만 할 수 있습니다. 이름·전화번호는 받지 않습니다.</li>
-      <li>개인·사업장을 알아볼 수 있는 정보는 적지 마세요.</li>
-    </ul><p class="btns" style="margin-top:12px"><a class="btn btn-sm btn-ghost" href="{rel}board/rules/">이용수칙</a></p></div>
-    <div class="side-box"><h2 class="h-sm">답변을 볼 때</h2><p>게시판의 답변은 회원 개인의 의견입니다. 법 적용 여부는 <a href="{rel}laws/">법령 원문</a>과 소관 기관에서 확인하세요.</p></div></aside>"""
+        # 2026-12-20 디자인 검토: 모든 게시판 화면에 붙던 '게시판 안내'·'답변을 볼 때' 상자는 뺌(이용수칙은 탭 줄 오른쪽 링크, 면책은 푸터·Q&A 답변 아래 1줄)
         body = f"""
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="{rel}">홈</a><span>/</span>{crumb}</p>
   <h1>{e(title)}</h1>
-  <p>{e(lead)}</p>
+  {f"<p>{e(lead)}</p>" if lead else ""}
 </div></section>
-<div class="wrap {'cm-narrow' if wide else 'layout-detail cm-layout'}"><section class="col-main"><div id="cm" class="cm" data-page="{kind}"><noscript><p class="cm-note">게시판을 보려면 자바스크립트를 켜야 합니다.</p></noscript></div></section>{'' if wide else side}</div>
+<div class="wrap {'cm-narrow' if wide else 'cm-wide'}"><section class="col-main"><div id="cm" class="cm" data-page="{kind}"><noscript><p class="cm-note">게시판을 보려면 자바스크립트를 켜야 합니다.</p></noscript></div></section></div>
 <script>window.ST_CM={conf};</script>
 {f'<script src="{rel}assets/vendor/supabase.js?v={ASSET_VER}"></script>' if cm_on else ''}
 <script src="{rel}assets/community.js?v={ASSET_VER}"></script>"""
         write(f"board/{sub}index.html", page(site, rel, f"board/{sub}", title, body, desc=desc, active="board/"),
               noindex=sub in ("write/", "admin/", "account/"))   # 2026-11-27: 로그인·글쓰기·운영 화면은 검색 결과에 낼 필요 없음
 
-    cm_page("", "list", "게시판", "안전·보건 일을 하는 사람들이 묻고 답하고 나누는 곳입니다. 자유게시판과 Q&A가 있습니다.", "../",
+    cm_page("", "list", "게시판", "", "../",
             "안전관리자·보건관리자가 현장 이야기와 실무 질문을 나누는 SafePlum 자유게시판·Q&A.")
-    cm_page("view/", "view", "글 보기", "게시판의 글과 답변은 회원 개인의 의견입니다.", "../../", "SafePlum 게시판 글 보기.")
-    cm_page("write/", "write", "글쓰기", "제목과 내용을 적어 등록합니다. 개인·사업장을 알아볼 수 있는 정보는 적지 마세요.", "../../", "SafePlum 게시판 글쓰기.", wide=True)
+    cm_page("view/", "view", "글 보기", "", "../../", "SafePlum 게시판 글 보기.")
+    cm_page("write/", "write", "글쓰기", "", "../../", "SafePlum 게시판 글쓰기.", wide=True)
     cm_page("admin/", "admin", "운영 관리", "신고 처리, 회원 글쓰기 정지, 삭제한 글 복구, 처리 기록. 운영자 계정으로 로그인해야 보입니다.", "../../", "SafePlum 게시판 운영 관리(운영자 전용).", wide=True)
-    cm_page("account/", "account", "로그인 · 마이페이지", ("누구나 무료로 바로 가입합니다. 이름·전화번호는 받지 않고, 이메일 인증은 글을 처음 쓸 때 한 번만 합니다." if VERIFY_LATER else "누구나 무료로 가입합니다. 이메일 인증만 하면 되고 이름·전화번호는 받지 않습니다."), "../../", "SafePlum 로그인·회원가입·마이페이지.", wide=True)
+    cm_page("account/", "account", "로그인 · 마이페이지", "", "../../", "SafePlum 로그인·회원가입·마이페이지.", wide=True)
 
     # ---- 게시판 글별 정적 페이지(board/post/{id}/): 검색엔진·자바스크립트를 끈 사용자도 실제 글 내용을 읽을 수 있게.
     #      화면의 게시판(board/view/?id=)과 같은 공개 글만 담고, 댓글 쓰기·추천 같은 기능은 게시판 화면으로 연결한다.
@@ -4165,6 +4157,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     <tr><th>비밀번호</th><td>로그인. 원문이 아닌 암호화(해시)된 값으로 저장됩니다.</td><td>회원가입</td></tr>
     <tr><th>닉네임</th><td>글·댓글의 작성자 표시(공개)</td><td>회원가입</td></tr>
     <tr><th>글·댓글·첨부 사진·신고 내용</th><td>게시판 제공, 신고 처리. 첨부 사진은 올릴 때 다시 저장되어 촬영 위치 등 사진 속 부가 정보(EXIF)는 남지 않습니다.</td><td>작성할 때</td></tr>
+    <tr><th>공감 기록(어느 글·댓글에 공감했는지)</th><td>같은 회원이 두 번 공감하지 않게 하고 하루 횟수를 제한하기 위해서입니다. 다른 회원에게는 공감 <b>수만</b> 보이고 누가 눌렀는지는 공개하지 않습니다. 공감을 취소하거나 탈퇴하면 바로 지워집니다.</td><td>공감을 누를 때</td></tr>
     <tr><th>접속 기록(접속 일시·IP 주소 등)</th><td>부정 이용 방지, 장애 대응. 인증·호스팅 서비스가 자동으로 남깁니다.</td><td>이용할 때 자동</td></tr>
     <tr><th>채용공고 등록 정보(회사명·사업자등록번호·근무지·급여·채용 담당 연락처·지원 방법 등)</th><td>직업정보제공사업 운영: 구인자 확인(직업안정법 시행령 제28조), 공고 게시·신고 처리. <b>공고 내용과 채용 담당 연락처·사업자등록번호는 공고 화면에 공개</b>되므로 담당자 개인 휴대전화 대신 회사 대표 전화나 채용 메일을 적어 주세요.</td><td>회원이 채용공고를 등록할 때</td></tr>
   </tbody></table></div>
@@ -4174,7 +4167,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   <h3>파기 절차와 방법</h3>
   <p>보유 기간이 끝나거나 처리 목적을 이루면 지체 없이 파기합니다. 전자 파일 형태의 정보는 데이터베이스와 파일 저장소에서 복구할 수 없는 방법으로 삭제하고, 종이 문서로 보관하는 개인정보는 없습니다.</p>
   <h3>브라우저 저장소(자동 수집 장치)의 사용과 거부</h3>
-  <p>SafePlum은 광고·추적용 쿠키를 쓰지 않습니다. 다만 다음 용도로 이용자 브라우저의 저장소(localStorage·sessionStorage·IndexedDB)를 씁니다: ① 로그인 상태 유지(회원), ② 작성 도구에 입력한 문서·서명·사진 보관(서버로 보내지 않음), ③ 하루 방문자 수를 하루 한 번만 세기 위한 날짜 표시, ④ 같은 유입 링크·같은 화면을 한 탭에서 한 번만 세기 위한 표시. 브라우저 설정에서 이 사이트의 데이터 저장을 막거나 지울 수 있으며, 이 경우 로그인 유지와 작성 내용 보관이 되지 않습니다.</p>
+  <p>SafePlum은 광고·추적용 쿠키를 쓰지 않습니다. 다만 다음 용도로 이용자 브라우저의 저장소(localStorage·sessionStorage·IndexedDB)를 씁니다: ① 로그인 상태 유지(회원), ② 작성 도구에 입력한 문서·서명·사진 보관(서버로 보내지 않음), ③ 하루 방문자 수를 하루 한 번만 세기 위한 날짜 표시, ④ 같은 유입 링크·같은 화면을 한 탭에서 한 번만 세기 위한 표시, ⑤ 게시판 알림을 어디까지 읽었는지 표시와 최근 알림 목록(2분간), 쓰다 만 글·댓글 임시 보관(회원). 알림은 내 글에 달린 댓글과 나에게 단 답글을 그때그때 불러와 보여 주며, 읽음 여부는 서버에 저장하지 않습니다. 브라우저 설정에서 이 사이트의 데이터 저장을 막거나 지울 수 있으며, 이 경우 로그인 유지와 작성 내용 보관이 되지 않습니다.</p>
   <h2>3. 처리 위탁과 보관 위치</h2>
   <div class="cm-tblw"><table class="cm-tbl"><thead><tr><th>맡기는 곳</th><th>맡기는 일</th><th>보관 위치</th></tr></thead><tbody>
     <tr><th>Supabase Inc.</th><td>회원 인증, 게시판 데이터베이스·첨부 사진 저장소 운영</td><td>{pv_val("db_region")}</td></tr>
@@ -4201,7 +4194,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   {po_html}
   <p>{operator_html(site, "../")}</p>
   <p>개인정보 침해에 대한 상담은 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118), 개인정보분쟁조정위원회(kopico.go.kr)에서도 받을 수 있습니다.</p>
-  <p class="src-note">시행일 {pv_val("effective")}. 내용이 바뀌면 이 페이지에 알립니다. 변경 이력: 2026-11-30 채용공고 등록 정보·유입 집계·화면별 이용 횟수 집계·브라우저 저장소·파기 방법 추가, 외부 글꼴 CDN 사용 중단(이전 방침 시행일 2026-10-07).</p>
+  <p class="src-note">시행일 {pv_val("effective")}. 내용이 바뀌면 이 페이지에 알립니다. 변경 이력: 2026-12-22 공감 기록·알림 읽음 표시(브라우저 저장) 추가. 2026-11-30 채용공고 등록 정보·유입 집계·화면별 이용 횟수 집계·브라우저 저장소·파기 방법 추가, 외부 글꼴 CDN 사용 중단(이전 방침 시행일 2026-10-07).</p>
 </div>"""
     write("privacy/index.html", page(site, "../", "privacy/", "개인정보 처리방침", privacy_body, desc="SafePlum 개인정보 처리방침."))
 

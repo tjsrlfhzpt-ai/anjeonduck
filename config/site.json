@@ -8,7 +8,7 @@
   "_job_sources_comment": "2026-12-06 운영자 결정: 잡코리아에서 옮긴 공고는 새로 넣지 않고 마감과 함께 사라지게 두되, 검색 노출(noindex·사이트맵)은 끄고, 마감일이 없는 '상시' 공고는 내림(옛 주소는 '내린 공고' 안내 화면). 되돌리려면 두 목록을 비움",
   "contact_email": "",
   "operator": {
-    "name": "SafePlum 운영팀",
+    "name": "SafePlum 운영자",
     "contact_url": "https://open.kakao.com/o/gbg3K3Qi",
     "contact_label": "문의용 카카오톡 오픈채팅",
     "_comment": "contact_url 에 카카오톡 오픈채팅·구글 폼 주소 또는 mailto:공용메일 을 넣으면 푸터·안내 페이지에 문의 링크가 나타납니다. 개인 이메일은 넣지 마세요.",
@@ -894,7 +894,7 @@
     },
     "rules_effective": "2026-12-16",
     "privacy": {
-      "effective": "2026-11-30",
+      "effective": "2026-12-22",
       "db_region": "대한민국(AWS 서울 리전)",
       "mail_provider": "Supabase 기본 메일 발송(Supabase Inc.)",
       "deleted_retention": "삭제일부터 3개월",
@@ -903,7 +903,7 @@
     "openchat": {
       "url": "https://open.kakao.com/o/glnqB5Qi",
       "title": "안전·보건관리자 실무·취업 오픈채팅방",
-      "desc": "안전·보건 채용정보가 올라옵니다. 실무 정보 공유, 자료 요청·공유, 이직 이야기도 편하게 나눠요. 세이프플럼 수정·기능 요청도 여기 남겨 주세요.",
+      "desc": "안전·보건 채용정보와 빠른 소식이 올라옵니다. 이직 이야기, 세이프플럼 수정·기능 요청도 편하게 남겨 주세요. 두고두고 찾아볼 실무 질문은 게시판 Q&A에 올리면 답이 쌓입니다.",
       "_comment": "홍보용 오픈채팅방(문의 창구 operator.contact_url 과 다름). url 을 비우면 배너가 사라집니다."
     },
     "blog": {
