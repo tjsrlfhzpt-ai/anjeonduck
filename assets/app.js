@@ -40,7 +40,78 @@
       [my, ad, out].forEach(function (a) { if (!a) return; var c = a.cloneNode(true); c.className = "mnav-acc-a"; acc.appendChild(c); });
       mp.parentNode.insertBefore(acc, mp.nextSibling);
     }
+    bell(box, ses);
   })();
+
+  // 0-0) 알림 종(2026-12-20, 게시판 대화 기능): 모든 화면 헤더에서 내 글의 댓글·내 댓글의 답글을 본다.
+  //      게시판이 저장해 둔 로그인 값으로 Supabase 함수 my_notifications 하나만 부른다(5분 동안은 이 탭에 저장해 둔 결과를 씀).
+  //      읽음 표시는 게시판과 같은 키(sp_noti:회원 id)에 이 브라우저에만 둔다.
+  function bell(box, ses) {
+    var sc = document.querySelector("script[data-url][data-key]");
+    if (!sc || !ses.user || !ses.user.id) return;
+    var stale = !!(ses.expires_at && ses.expires_at * 1000 < Date.now());   // 로그인 토큰이 오래됨 — 게시판을 열면 새로 이어진다(여기서 갱신하면 게시판과 겹쳐 로그인이 풀릴 수 있어 하지 않음)
+    var api = sc.getAttribute("data-url").replace(/\/+$/, ""), key = sc.getAttribute("data-key"), uid = ses.user.id;
+    var acct = box.getAttribute("data-acct"), boardRoot = acct.replace(/account\/$/, "");
+    var RK = "sp_noti:" + uid, CK = "sp_noti_c:" + uid;
+    function rd() { try { return JSON.parse(localStorage.getItem(RK) || "null") || { all: "", post: {} }; } catch (e) { return { all: "", post: {} }; } }
+    function wr(v) { try { localStorage.setItem(RK, JSON.stringify(v)); } catch (e) {} }
+    function unread(x, v) { return x.created_at > (v.all || "") && x.created_at > ((v.post || {})[String(x.post_id)] || ""); }
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "hd-bell"; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", "알림");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="hd-bell-n" hidden></span>';
+    box.parentNode.insertBefore(btn, box);
+    var cnt = btn.querySelector(".hd-bell-n"), panel = null, rows = [];
+    function paint() {
+      var v = rd(), n = rows.filter(function (x) { return unread(x, v); }).length;
+      cnt.textContent = n > 9 ? "9+" : String(n); cnt.hidden = !n;
+      btn.setAttribute("aria-label", n ? "알림 " + n + "개 읽지 않음" : "알림");
+    }
+    function fmt(iso) { var d = new Date(iso); if (isNaN(d)) return ""; var m = Math.round((Date.now() - d) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : (d.getMonth() + 1) + "." + d.getDate(); }
+    function close() { if (panel) { panel.remove(); panel = null; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", esc); } }
+    function outside(ev) { if (panel && !panel.contains(ev.target) && !btn.contains(ev.target)) close(); }
+    function esc(ev) { if (ev.key === "Escape") { close(); btn.focus(); } }
+    function open() {
+      var v = rd();
+      panel = document.createElement("div"); panel.className = "hd-noti"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "알림");
+      var head = document.createElement("div"); head.className = "hd-noti-h";
+      var t = document.createElement("b"); t.textContent = "알림"; head.appendChild(t);
+      var all = document.createElement("button"); all.type = "button"; all.className = "linkbtn"; all.textContent = "모두 읽음";
+      all.addEventListener("click", function () { var w = rd(); w.all = rows.reduce(function (m, r) { return r.created_at > m ? r.created_at : m; }, w.all || ""); wr(w); paint(); close(); });   // 기기 시계가 틀려도 맞도록 서버 시각 기준
+      var x = document.createElement("button"); x.type = "button"; x.className = "linkbtn hd-noti-x"; x.textContent = "닫기"; x.addEventListener("click", close);
+      head.appendChild(all); head.appendChild(x); panel.appendChild(head);
+      var ul = document.createElement("ul");
+      if (stale) { var sl = document.createElement("li"); sl.className = "hd-noti-e"; sl.appendChild(document.createTextNode("로그인한 지 오래되어 새 알림을 확인하지 못했습니다. ")); var sa = document.createElement("a"); sa.href = boardRoot; sa.textContent = "게시판 열기"; sl.appendChild(sa); ul.appendChild(sl); }
+      else if (!rows.length) { var e = document.createElement("li"); e.className = "hd-noti-e"; e.textContent = "최근 30일 알림이 없습니다."; ul.appendChild(e); }
+      rows.forEach(function (r) {
+        var li = document.createElement("li"); if (!unread(r, v)) li.className = "is-read";
+        var a = document.createElement("a"); a.href = boardRoot + "view/?id=" + r.post_id + "#c" + r.comment_id;
+        var l1 = document.createElement("span"); l1.className = "hd-noti-1";
+        l1.textContent = r.nick + "님이 " + (r.kind === "reply" ? "답글을" : r.board === "qna" ? "답변을" : "댓글을") + " 남겼습니다 · " + fmt(r.created_at);
+        var l2 = document.createElement("span"); l2.className = "hd-noti-2"; l2.textContent = r.snippet;
+        var l3 = document.createElement("span"); l3.className = "hd-noti-3"; l3.textContent = r.post_title;
+        a.appendChild(l1); a.appendChild(l2); a.appendChild(l3); li.appendChild(a); ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+      document.body.appendChild(panel);
+      var r = btn.getBoundingClientRect();
+      if (window.innerWidth >= 768) { panel.style.top = (r.bottom + window.scrollY + 8) + "px"; panel.style.right = Math.max(12, window.innerWidth - r.right - 8) + "px"; }
+      btn.setAttribute("aria-expanded", "true");
+      setTimeout(function () { document.addEventListener("click", outside, true); document.addEventListener("keydown", esc); }, 0);
+      all.focus();
+    }
+    btn.addEventListener("click", function () { if (panel) close(); else open(); });
+    function load(force) {
+      try { var c = JSON.parse(sessionStorage.getItem(CK) || "null"); if (c && (stale || (!force && Date.now() - c.t < 120000))) { rows = c.rows || []; paint(); return; } } catch (e) {}
+      if (stale) return;
+      fetch(api + "/rest/v1/rpc/my_notifications", { method: "POST", headers: { "apikey": key, "Authorization": "Bearer " + ses.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_since: new Date(Date.now() - 30 * 864e5).toISOString(), p_limit: 30 }) })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (!Array.isArray(d)) return; rows = d; try { sessionStorage.setItem(CK, JSON.stringify({ t: Date.now(), rows: d })); } catch (e) {} paint(); }, function () {});
+    }
+    load(false);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") load(false); });   // 다른 탭에서 돌아오면 2분 지난 경우만 다시 확인
+    window.SPNoti = { refresh: function (force) { if (force) load(true); else paint(); } };   // 게시판이 글을 열어 알림을 읽음으로 바꾸면 다시 셈
+  }
 
   // 0-1) PC 펼침 메뉴: 마우스를 아래 메뉴로 비스듬히 옮길 때 옆 항목(채용·게시판 등)을 스치면
   //      펼친 메뉴가 바로 바뀌어 사라지던 문제를 막는다. 다른 항목으로 바꿀 때만 잠깐(0.2초) 기다린다.

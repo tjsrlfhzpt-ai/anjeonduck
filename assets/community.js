@@ -17,7 +17,6 @@
   // 제목 규칙은 분류가 생기기 전(12/16 이전) 글에만 — 그 뒤 "산재보험 가입했는데…" 같은 실무 글이 빠지지 않게(레드팀 D-19)
   var GREET_CUT = "2026-12-15T15:00:00Z";   // 2026-12-16 00:00 KST
   var GREET_OR = "category.eq." + GREET_CAT + ",and(created_at.lt.\"" + GREET_CUT + "\",or(title.ilike.*가입*인사*,title.ilike.*가입했*,title.ilike.*가입*햇*))";
-  var GREET_TITLE = /가입.*인사|가입했|가입.*햇/;   // 2026-12-20 최근 댓글 목록에서 예전 인사 글 빼기(GREET_OR 과 같은 기준)
   function noGreet(q) { return q.neq("category", GREET_CAT).or("created_at.gte.\"" + GREET_CUT + "\",and(title.not.ilike.*가입*인사*,title.not.ilike.*가입했*,title.not.ilike.*가입*햇*)"); }
   // 내 글 새 댓글: 마지막으로 본 댓글 수를 이 브라우저에만 적어 두고 비교한다(서버 저장 없음)
   function seenKey() { return "st.cm.seen." + (ME ? ME.id : "-"); }   // 계정마다 따로(공용 PC — 레드팀 D-20)
@@ -25,9 +24,9 @@
   function seenSet(m) { try { localStorage.setItem(seenKey(), JSON.stringify(m)); } catch (e) {} }
   var JOB_POST = CFG.jobPost !== false, JOB_PAUSED = "채용공고 등록은 현재 준비 중입니다. 준비가 끝나면 다시 열겠습니다.";
   var ERR = {
-    LOGIN_REQUIRED: "로그인이 필요합니다.", SELF_REACTION: "내 글·댓글에는 공감할 수 없습니다.", BAD_PARENT: "답글을 달 댓글이 삭제되었거나 다른 글의 댓글입니다. 새로 고침 후 다시 시도하세요.", VERIFY_REQUIRED: "글·댓글을 처음 쓰기 전에 이메일 인증을 한 번 해 주세요. 이 화면의 '인증 코드 받기'를 누르면 됩니다.",
+    LOGIN_REQUIRED: "로그인이 필요합니다.", SELF_REACTION: "내 글·댓글에는 공감할 수 없습니다.", BAD_PARENT: "답글을 달 댓글이 삭제되었거나 다른 글의 댓글입니다. 새로 고침 후 다시 시도하세요.", VERIFY_REQUIRED: "글·댓글·공감은 이메일 인증을 한 번 마친 뒤 쓸 수 있습니다.",
     "Token has expired or is invalid": "인증 코드가 맞지 않거나 시간이 지났습니다. 코드를 다시 받아 주세요.", "Signups not allowed for otp": "가입된 이메일이 아닙니다.", RATE_LIMIT: "너무 빠르게 연속으로 등록했습니다. 잠시 뒤 다시 시도하세요.",
-    DAILY_LIMIT: "하루 등록 한도를 넘었습니다. 내일 다시 시도하세요.", SUSPENDED: "글쓰기가 정지된 계정입니다. 마이페이지에서 기간과 사유를 확인할 수 있습니다.", ADMIN_ONLY: "운영자만 쓸 수 있는 기능입니다.",
+    DAILY_LIMIT: "오늘 쓸 수 있는 횟수를 넘었습니다. 내일 다시 시도하세요.", SUSPENDED: "글쓰기가 정지된 계정입니다. 마이페이지에서 기간과 사유를 확인할 수 있습니다.", ADMIN_ONLY: "운영자만 쓸 수 있는 기능입니다.",
     CANNOT_SUSPEND_ADMIN: "운영자 계정과 자기 자신은 정지할 수 없습니다.", REASON_REQUIRED: "사유를 2자 이상 적어 주세요.", BAD_DAYS: "기간은 1~3650일 사이로 정하세요.", USER_NOT_FOUND: "회원을 찾을 수 없습니다.", "Database error saving new user": "가입을 처리하지 못했습니다. 이용이 제한된 이메일일 수 있습니다. 문의 창구로 알려 주세요.", SIGNUP_BLOCKED: "이용이 제한된 이메일입니다. 문의 창구로 알려 주세요.",
     NOT_FOUND: "대상을 찾을 수 없습니다. 이미 처리되었을 수 있습니다.",
     NOT_ALLOWED: "권한이 없거나 이미 삭제된 글입니다.",
@@ -36,17 +35,18 @@
     JOB_PAUSED: JOB_PAUSED,
     JOB_META_INVALID: "회사명(2~60자)과 지원 방법(5~300자)을 적고, 마감일은 날짜로 고르거나 비워 두세요.", IMAGES_INVALID: "사진은 3장까지, 이 화면에서 올린 사진만 붙일 수 있습니다.", JOB_DAILY_LIMIT: "채용공고는 하루 5건까지 등록할 수 있습니다.", JOB_BIZNO_INVALID: "사업자등록번호 10자리를 정확히 적어 주세요(직업안정법 시행령 제28조 — 구인자 확인).", JOB_CONTACT_INVALID: "채용 담당 연락처를 회사 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다.", JOB_PAY_REQUIRED: "급여를 적어 주세요. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다.",
     "Invalid login credentials": "이메일 또는 비밀번호가 맞지 않습니다.", "Email not confirmed": "이메일 인증이 끝나지 않았습니다. 받은 메일의 인증 링크를 눌러 주세요.",
-    "email rate limit": "지금 가입·인증 메일 요청이 몰려 발송이 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 메일·서버 용량을 넉넉하게 두지 못했습니다. 불편을 드려 죄송합니다. 시간을 조금 두고 다시 시도해 주세요. 작성 도구와 자료는 가입 없이도 바로 쓸 수 있습니다.",
-    "over_email_send_rate_limit": "지금 가입·인증 메일 요청이 몰려 발송이 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 메일·서버 용량을 넉넉하게 두지 못했습니다. 불편을 드려 죄송합니다. 시간을 조금 두고 다시 시도해 주세요. 작성 도구와 자료는 가입 없이도 바로 쓸 수 있습니다.",
-    "aborted": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", "AbortError": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", "Failed to fetch": "게시판 서버에 연결하지 못했습니다. 회사망에서 막혀 있을 수 있습니다. 다른 망(휴대전화 데이터 등)에서 다시 열어 보세요.",
-    "rate limit": "요청이 몰려 잠시 막혔습니다. SafePlum은 운영자가 개인 비용으로 운영하는 무료 사이트라 서버 용량이 넉넉하지 않습니다. 불편을 드려 죄송합니다. 몇 분 뒤 다시 시도해 주세요.", "posts_title_check": "제목은 2~80자로 적어 주세요.",
+    "email rate limit": "인증 메일 발송이 잠시 막혔습니다. 10분쯤 뒤 다시 눌러 주세요.",
+    "over_email_send_rate_limit": "인증 메일 발송이 잠시 막혔습니다. 10분쯤 뒤 다시 눌러 주세요.",
+    "aborted": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", "AbortError": "서버 응답이 15초 넘게 없어 멈췄습니다. 회사망·와이파이 연결을 확인하고 새로 고침해 주세요.", 
+    "rate limit": "요청이 몰려 잠시 막혔습니다. 몇 분 뒤 다시 시도해 주세요.", "posts_title_check": "제목은 2~80자로 적어 주세요.",
     "posts_body_check": "본문은 5~5,000자로 적어 주세요.", "comments_body_check": "댓글은 1~2,000자로 적어 주세요.",
-    "Failed to fetch": "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.", "JWT expired": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
+    "Failed to fetch": "게시판 서버에 연결하지 못했습니다. 회사망에서 막혀 있을 수 있으니 휴대전화 데이터 등 다른 망에서 다시 열어 보세요.", "JWT expired": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
     "should be at least": "비밀번호는 8자 이상으로 정해 주세요.", "same as the old": "이전과 다른 비밀번호를 적어 주세요."
   };
   function msg(e) {
     var m = String((e && (e.message || e.error_description)) || e || "") + (e && e.code ? " " + e.code : "");
-    for (var k in ERR) if (m.toLowerCase().indexOf(k.toLowerCase()) >= 0) return ERR[k];
+    var ks = Object.keys(ERR).sort(function (a, b) { return b.length - a.length; }), lm = m.toLowerCase();
+    for (var i = 0; i < ks.length; i++) if (lm.indexOf(ks[i].toLowerCase()) >= 0) return ERR[ks[i]];
     if (window.console) console.error("[게시판]", e);
     return "처리하지 못했습니다. 잠시 뒤 다시 시도하세요." + (m ? " (" + m.slice(0, 80) + ")" : "");
   }
@@ -69,7 +69,7 @@
     if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
     else el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
   }
-  function show() { root.textContent = ""; for (var i = 0; i < arguments.length; i++) add(root, arguments[i]); }
+  function show() { root.textContent = ""; if (SLOWAUTH) add(root, h("p", { class: "cm-note", role: "status" }, "로그인 정보를 불러오지 못해 읽기만 할 수 있습니다. 새로 고침하면 다시 확인합니다.")); for (var i = 0; i < arguments.length; i++) add(root, arguments[i]); }
   function note(text, kind) { return h("p", { class: "cm-note" + (kind ? " cm-" + kind : ""), role: kind === "err" ? "alert" : "status" }, text); }
   function loading() { show(h("p", { class: "cm-load", role: "status" }, "불러오는 중…")); }
   function qs(k) { return new URLSearchParams(location.search).get(k) || ""; }
@@ -89,31 +89,54 @@
   // 2026-12-20 대화 기능(supabase/community_2026-12-20.sql): 답글(parent_id)·공감(like_count). DB에 아직 없으면 한 번 실패 후 빼고 다시 불러온다.
   var CX = "parent_id,like_count,", PX = "like_count,";
   function noCols(e) { return /parent_id|like_count/.test(String((e && e.message) || "")); }
+  // 2026-12-22(supabase/community_2026-12-22.sql): 질문자 본인 댓글을 뺀 답변 수. 없으면 댓글 수로 판단한다
+  var AX = "answer_count,";
+  function noAns(e) { return /answer_count/.test(String((e && e.message) || "")); }
   // 알림 읽음 표시: 계정별로 '마지막으로 모두 읽은 때'와 '글별로 마지막으로 본 때'를 이 브라우저에만 둔다(서버 저장 없음)
   function notiKey() { return "sp_noti:" + (ME ? ME.id : ""); }
   function notiGet() { try { return JSON.parse(localStorage.getItem(notiKey()) || "null") || { all: "", post: {} }; } catch (e) { return { all: "", post: {} }; } }
   function notiSet(v) { try { var ks = Object.keys(v.post || {}); if (ks.length > 200) ks.sort(function (a, b) { return v.post[a] < v.post[b] ? -1 : 1; }).slice(0, ks.length - 200).forEach(function (k) { delete v.post[k]; }); localStorage.setItem(notiKey(), JSON.stringify(v)); } catch (e) {} }
-  function notiSince() { var v = notiGet(), d = new Date(Date.now() - 30 * 864e5).toISOString(); return v.all && v.all > d ? v.all : d; }
-  function notiUnread(rows) { var v = notiGet(); return (rows || []).filter(function (x) { return x.created_at > (v.all || "") && x.created_at > ((v.post || {})[String(x.post_id)] || ""); }); }
-  function loadNoti() { return ME ? sb.rpc("my_notifications", { p_since: notiSince(), p_limit: 30 }).then(function (r) { return r.error ? null : notiUnread(r.data); }, function () { return null; }) : Promise.resolve(null); }
   // 공감 버튼: 누가 눌렀는지는 공개하지 않고 수만 보인다. 내 글·댓글에는 누를 수 없다
   function likeBtn(type, id, count, liked, own) {
-    var b = h("button", { type: "button", class: "cm-like", "aria-pressed": String(!!liked), title: own ? "내 " + (type === "post" ? "글" : "댓글") + "입니다" : "도움이 됐다면 공감을 눌러 주세요" });
     var n = +count || 0;
-    function paint() { b.textContent = (b.getAttribute("aria-pressed") === "true" ? "♥ 공감 " : "♡ 공감 ") + (n || ""); }
+    if (own) return n ? h("span", { class: "cm-like is-own" }, "공감 " + n) : null;   // 내 글·댓글: 버튼 없이 수만
+    var b = h("button", { type: "button", class: "cm-like" + (type === "post" ? " cm-like-big" : ""), "aria-pressed": String(!!liked) });
+    function paint() { b.textContent = "공감" + (n ? " " + n : ""); }
     paint();
     b.setLiked = function (v) { b.setAttribute("aria-pressed", String(!!v)); paint(); };
-    if (own) { b.disabled = true; return b; }
     b.addEventListener("click", function () {
-      if (!ME) { location.href = url("account", { next: location.pathname + location.search }); return; }
+      if (!ME) {
+        var old = b.parentNode && b.parentNode.querySelector(".cm-like-tip"); if (old) old.remove();
+        var tip = h("span", { class: "cm-like-tip", role: "status" }, "로그인 후 공감할 수 있습니다 · ", h("a", { href: url("account", { next: location.pathname + location.search }) }, "로그인"));
+        b.insertAdjacentElement("afterend", tip); setTimeout(function () { tip.remove(); }, 4000); return;
+      }
       b.disabled = true;
       sb.rpc("toggle_reaction", { p_type: type, p_id: id }).then(function (r) {
         b.disabled = false;
-        if (r.error) return window.alert(msg(r.error));
+        if (r.error) {
+          if (/VERIFY_REQUIRED/.test(String(r.error.message || ""))) { var o = b.parentNode && b.parentNode.querySelector(".cm-like-tip"); if (o) o.remove(); var t2 = h("span", { class: "cm-like-tip", role: "status" }, "공감은 이메일 인증 후 누를 수 있습니다 · ", h("a", { href: url("account") }, "인증하기")); b.insertAdjacentElement("afterend", t2); setTimeout(function () { t2.remove(); }, 6000); return; }
+          return window.alert(msg(r.error));
+        }
         n = r.data.count; b.setAttribute("aria-pressed", String(!!r.data.liked)); paint();
       }, function (e) { b.disabled = false; window.alert(msg(e)); });
     });
     return b;
+  }
+  // '⋯' 메뉴: 신고·삭제·수정처럼 자주 안 쓰는 동작을 한곳에. 바깥을 누르면 닫힘
+  function moreMenu(items) {
+    items = items.filter(Boolean); if (!items.length) return null;
+    var d = h("details", { class: "cm-mm" }, h("summary", { "aria-label": "더보기" }, "⋯"), h("div", { class: "cm-mm-p" }, items));
+    d.addEventListener("toggle", function () {
+      if (!d.open) return;
+      var sm = d.querySelector("summary");
+      function close(focus) { d.open = false; document.removeEventListener("click", off, true); document.removeEventListener("keydown", key, true); if (focus) sm.focus(); }
+      function off(ev) { if (!d.contains(ev.target)) close(false); }
+      function key(ev) { if (ev.key === "Escape") { ev.preventDefault(); close(true); } }
+      setTimeout(function () { document.addEventListener("click", off, true); }, 0);
+      document.addEventListener("keydown", key, true);
+      var first = d.querySelector(".cm-mm-p button, .cm-mm-p a"); if (first) setTimeout(function () { first.focus(); }, 0);
+    });
+    return d;
   }
   function nick(row) {
     // 글·댓글은 쓸 당시 닉네임(author_nick)을 보여 준다. 탈퇴해 작성자 정보가 없으면 '탈퇴한 회원'.
@@ -159,10 +182,13 @@
     init = Object.assign({}, init || {}, { signal: ac.signal });
     return fetch(input, init).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
   }
-  var sb = window.supabase.createClient(CFG.url, CFG.key, { global: { fetch: fetchT } }), ME = null, RECOVERY = false;
+  var sb = window.supabase.createClient(CFG.url, CFG.key, { global: { fetch: fetchT } }), ME = null, RECOVERY = false, SLOWAUTH = false;
 
   function loadMe() {
-    return sb.auth.getSession().then(function (r) {
+    // 토큰 갱신이 멈추면(회사망 등) 화면 전체가 '불러오는 중'에 갇힌다 → 10초 뒤 로그인 없이 읽기로 연다
+    var slow = new Promise(function (res) { setTimeout(function () { res({ data: { session: null }, slow: true }); }, 10000); });
+    return Promise.race([sb.auth.getSession(), slow]).then(function (r) {
+      if (r.slow) { ME = null; SLOWAUTH = true; return null; }
       var s = r.data && r.data.session;
       if (!s) { ME = null; try { localStorage.removeItem("safetake.adm"); } catch (e) {} return null; }
       return sb.from("profiles").select("id,nickname,role,nickname_changed_at").eq("id", s.user.id).maybeSingle().then(function (p) {
@@ -212,30 +238,23 @@
       sb.auth.signInWithOtp({ email: ME.email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + location.search } }).then(function (r) {
         if (r.error) throw r.error;
         busy(bSend, false, "코드 다시 받기");
-        out.textContent = ME.email + " 로 인증 메일을 보냈습니다. 메일의 숫자 코드를 아래에 넣거나, 메일의 링크를 누르세요. 메일이 안 보이면 스팸함을 확인하세요. 다시 받으려면 1분쯤 기다려 주세요.";
+        out.textContent = ME.email + " 로 보냈습니다. 메일이 안 보이면 스팸함을 확인하세요(다시 받기는 1분 뒤).";
         out.className = "cm-note cm-ok"; out.hidden = false; step2.hidden = false; code.focus();
       }).catch(function (e) { busy(bSend, false, "인증 코드 받기"); out.textContent = msg(e); out.className = "cm-note cm-err"; out.hidden = false; });
     });
     return h("div", { class: "cm-verify" + (compact ? " cm-verify-s" : "") },
-      h("p", null, h("b", null, "처음 한 번만 이메일 인증을 해 주세요")),
-      compact ? null : h("p", { class: "hint" }, "광고·도배 글을 막기 위해 글·댓글·채용공고를 처음 쓸 때 가입한 이메일로 한 번만 확인합니다. 인증은 한 번이면 끝나고, 쓰던 글은 이 기기에 임시 저장됩니다."),
+      h("p", null, h("b", null, "등록 전에 이메일 인증 한 번")),
+      h("p", { class: "hint" }, "가입한 메일로 받은 숫자 코드를 넣으면 바로 등록됩니다. 처음 한 번만 합니다."),
       h("p", { class: "btns" }, bSend), step2, out);
   }
-  function userBar() {
-    var bar = h("div", { class: "cm-user" });
-    if (ME) {
-      var nb = h("a", { class: "cm-noti-b", href: url("") + "#noti", hidden: true });
-      loadNoti().then(function (rs) { if (rs && rs.length) { nb.textContent = "새 알림 " + rs.length; nb.hidden = false; } });
-      add(bar, nb);
-    }
-    if (ME) add(bar, [h("span", null, h("b", null, ME.nickname), " 님"), h("a", { href: url("account") }, "마이페이지"), ME.role === "admin" ? h("a", { class: "cm-adm", href: url("admin") }, "운영 관리") : null,
-      h("button", { type: "button", class: "linkbtn", onclick: function () { sb.auth.signOut().then(function () { location.href = url(""); }); } }, "로그아웃")]);
-    else add(bar, [h("a", { href: url("account", { next: location.pathname + location.search }) }, "로그인"), h("a", { href: url("account", { mode: "join" }) }, "회원가입")]);
-    return bar;
-  }
+  // 2026-12-20 디자인 검토: 탭은 밑줄형, 회원 줄(닉네임·마이페이지·로그아웃·새 알림)은 사이트 헤더(마이페이지·로그아웃·알림 종)와 겹쳐 뺌
   function tabs(cur) {
-    return h("div", { class: "cm-top" }, h("div", { class: "seg cm-tabs", role: "group", "aria-label": "게시판" },
-      Object.keys(BOARDS).map(function (b) { return h("a", { class: "cm-tab", href: url("", { b: b }), "aria-current": b === cur ? "page" : null }, BOARDS[b]); })), userBar());
+    return h("div", { class: "cm-top" },
+      h("nav", { class: "cm-tabs2", "aria-label": "게시판" }, Object.keys(BOARDS).map(function (b) { return h("a", { class: "cm-tab2", href: url("", { b: b }), "aria-current": b === cur ? "page" : null }, BOARDS[b]); })),
+      h("p", { class: "cm-top-r" }, ME && ME.role === "admin" ? h("a", { href: url("admin") }, "운영 관리") : null, h("a", { href: url("rules") }, "이용수칙")));
+  }
+  function setHead(title) {   // 정적 머리말(게시판/글 보기 …) 대신 지금 보는 게시판 이름. 설명 문장은 쓰지 않음
+    var ph = document.querySelector(".phead h1"); if (ph) ph.textContent = title;
   }
   // 채용공고 마감 상태: 마감일이 없으면 상시, 지났으면 마감
   // 사업자등록번호: 숫자 10자리 + 국세청 검증번호 계산식
@@ -373,61 +392,86 @@
   // ---------------------------------------------------------------- 목록
   function pageList() {
     var b = BOARDS[qs("b")] ? qs("b") : "free", cat = qs("c"), kw = qs("q").slice(0, 40), p = Math.max(1, parseInt(qs("p"), 10) || 1), wait = b === "qna" && qs("w") === "1";
-    document.title = "게시판 · " + BOARDS[b] + " | " + document.title.split(" | ").pop();   // 화면 제목(게시판)과 탭 제목을 맞춤
+    document.title = BOARDS[b] + " · 게시판 | " + document.title.split(" | ").pop();
+    setHead(BOARDS[b]);
     navJob(b === "job");
     loading();
     var job = b === "job";
-    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
+    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + (b === "qna" ? AX : "") + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
       .eq("board", b).order("notice", { ascending: false }).order("created_at", { ascending: false }).range((p - 1) * PER, p * PER - 1);
     var home = b === "free" && !cat && !kw;
     if (cat === GREET_CAT && b === "free") q = q.or(GREET_OR);
     else if (cat) q = q.eq("category", cat);
     if (home) q = noGreet(q);
     if (kw) q = q.ilike("title", "%" + kw.replace(/[\\%_]/g, "\\$&") + "%");
-    if (wait) q = q.eq("comment_count", 0).eq("notice", false);   // 2026-12-20: 답을 기다리는 질문만
-    var pulse = home && p === 1 ? pulseBox() : null;
-    q.then(function (r) {
+    if (wait) q = q.eq(AX ? "answer_count" : "comment_count", 0).eq("notice", false);
+    // 이번 주 인기글: 자유게시판 첫 쪽에만, 목록과 같은 모양의 행 최대 2개(공감 3 이상)
+    var hot = home && p === 1 && PX ? noGreet(sb.from("posts").select("id,board,category,title,created_at,comment_count,like_count," + NICKCOL + "author:profiles(nickname)").is("deleted_at", null).eq("board", "free").eq("notice", false)
+      .gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).gte("like_count", 3)).order("like_count", { ascending: false }).limit(2) : Promise.resolve({ data: [] });
+    Promise.all([q, hot.then(function (r) { return r; }, function () { return { data: [] }; })]).then(function (res) {
+      var r = res[0], hotRows = (res[1] && res[1].data) || [];
       if (r.error && NICKCOL && /author_nick/.test(String(r.error.message || ""))) { NICKCOL = ""; return pageList(); }
+      if (r.error && AX && noAns(r.error)) { AX = ""; return pageList(); }
       if (r.error && PX && noCols(r.error)) { PX = ""; CX = ""; return pageList(); }
-      if (r.error && job && /meta/.test(String(r.error.message || ""))) return show(tabs(b), chatBox(), h("div", { class: "empty" }, h("p", { class: "cm-empty-t" }, "채용공고 게시판을 준비하고 있습니다"), h("p", null, "곧 회원이 직접 채용공고를 올릴 수 있게 됩니다.")));
+      if (r.error && job && /meta/.test(String(r.error.message || ""))) return show(tabs(b), chatBox(), h("div", { class: "empty" }, h("p", { class: "cm-empty-t" }, "채용공고 게시판을 준비하고 있습니다")));
       if (r.error) return show(tabs(b), note(msg(r.error), "err"), h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", onclick: pageList }, "다시 시도")));
       var rows = r.data || [], total = r.count || 0, pages = Math.max(1, Math.ceil(total / PER));
+      if (!rows.length && p > pages && total) { location.replace(url("", { b: b, c: cat, q: kw, w: wait ? "1" : "", p: pages > 1 ? pages : "" })); return; }
       var cats = (CFG.cats && CFG.cats[b]) || [];
+      var writeHref = ME ? url("write", { b: b }) : url("account", { next: url("write", { b: b }) }), writeLabel = b === "qna" ? "질문하기" : job ? "공고 등록" : "글쓰기";
       var filter = h("div", { class: "cm-filter" },
-        h("div", { class: "chips" }, [h("a", { class: "chip", href: url("", { b: b, q: kw }), "aria-current": !cat && !wait ? "true" : null }, "전체")].concat(
-          b === "qna" ? [h("a", { class: "chip", href: url("", { b: b, w: "1" }), "aria-current": wait ? "true" : null }, "답변 대기")] : [],
-          cats.map(function (c) { return h("a", { class: "chip", href: url("", { b: b, c: c, q: kw }), "aria-current": c === cat ? "true" : null }, c); }))),
-        h("form", { class: "cm-search", role: "search", onsubmit: function (ev) { ev.preventDefault(); location.href = url("", { b: b, c: cat, q: this.q.value.trim() }); } },
-          h("input", { type: "search", name: "q", value: kw, placeholder: "제목 검색", "aria-label": "제목 검색", maxlength: "40" }), h("button", { type: "submit", class: "btn btn-sm btn-ghost" }, "검색")),
-        job && !JOB_POST ? h("span", { class: "cm-paused" }, "공고 등록 준비 중")
-          : h("a", { class: "btn btn-sm", href: ME ? url("write", { b: b }) : url("account", { next: url("write", { b: b }) }) }, b === "qna" ? "질문하기" : job ? "공고 등록" : "글쓰기"));
-      var list = h("ul", { class: "cm-list" }, rows.map(function (x) {
-        var state = b === "qna" ? h("span", { class: "cm-st " + (x.accepted_comment_id ? "cm-st-ok" : x.comment_count ? "cm-st-ans" : "cm-st-wait") }, x.accepted_comment_id ? "채택 완료" : x.comment_count ? "답변 " + x.comment_count : "답변 대기") : null;
-        if (job && !x.notice) {
-          var m = x.meta || {}, js = jobState(m);
-          return h("li", { class: js.closed ? "cm-closed" : null }, h("a", { href: url("view", { id: x.id }) },
-            h("span", { class: "cm-cat" }, x.category || "채용"),
-            h("span", { class: "cm-t" }, h("b", { class: "cm-co" }, m.company || ""), " ", x.title, m.region ? h("span", { class: "cm-rg" }, " · " + m.region) : null),
-            h("span", { class: "cm-st " + js.cls }, js.text), h("span", { class: "cm-meta" }, h("time", { datetime: x.created_at }, when(x.created_at)))));
-        }
-        return h("li", { class: x.notice ? "cm-notice" : null }, h("a", { href: url("view", { id: x.id }) },
-          h("span", { class: "cm-cat" }, x.notice ? "공지" : (x.category || BOARDS[b])),
-          h("span", { class: "cm-t" }, x.title, b !== "qna" && x.comment_count ? h("em", { "aria-label": "댓글 " + x.comment_count + "개" }, " [" + x.comment_count + "]") : null),
-          state, h("span", { class: "cm-meta" }, nick(x), " · ", h("time", { datetime: x.created_at }, when(x.created_at)), x.like_count ? h("span", { class: "cm-likes", "aria-label": "공감 " + x.like_count }, " · ♥ " + x.like_count) : null)));
+        cats.length ? h("div", { class: "chips cm-chips" }, [h("a", { class: "chip", href: url("", { b: b, q: kw, w: wait ? "1" : "" }), "aria-current": !cat ? "true" : null }, "전체")].concat(
+          cats.map(function (c) { return h("a", { class: "chip", href: url("", { b: b, c: c, q: kw, w: wait ? "1" : "" }), "aria-current": c === cat ? "true" : null }, c); }))) : null,
+        h("div", { class: "cm-filter-r" },
+          b === "qna" ? h("label", { class: "cm-wait" }, h("input", { type: "checkbox", checked: wait, onchange: function () { location.href = url("", { b: b, c: cat, q: kw, w: this.checked ? "1" : "" }); } }), "답변 대기만") : null,
+          h("form", { class: "cm-search", role: "search", onsubmit: function (ev) { ev.preventDefault(); location.href = url("", { b: b, c: cat, w: wait ? "1" : "", q: this.q.value.trim() }); } },
+            h("input", { type: "search", name: "q", value: kw, placeholder: "제목 검색", "aria-label": "제목 검색", maxlength: "40" }), h("button", { type: "submit", class: "btn btn-sm btn-ghost" }, "검색")),
+          job && !JOB_POST ? h("span", { class: "cm-paused" }, "공고 등록 준비 중") : h("a", { class: "btn btn-sm cm-write-b", href: writeHref }, writeLabel)));
+      function row(x, hotRow) {
+        var qna = x.board === "qna", c = x.notice ? "공지" : hotRow ? "인기" : (x.category || "");
+        var qs_ = qna && !x.notice ? (x.accepted_comment_id ? h("span", { class: "cm-qs cm-qs-ok" }, "채택") : !(x.answer_count != null ? x.answer_count : x.comment_count) ? h("span", { class: "cm-qs" }, "답변 대기") : null) : null;
+        return h("li", { class: x.notice ? "is-notice" : hotRow ? "is-hot" : null }, h("a", { href: url("view", { id: x.id }) },
+          h("span", { class: "cm-r-c" }, c),
+          h("span", { class: "cm-r-t" }, qs_, h("span", { class: "cm-r-tt" }, x.title), x.comment_count ? h("em", { class: "cm-r-n", "aria-label": (qna ? "답변 " : "댓글 ") + x.comment_count + "개" }, "[" + x.comment_count + "]") : null),
+          h("span", { class: "cm-r-a" }, nick(x)),
+          h("time", { class: "cm-r-d", datetime: x.created_at }, when(x.created_at)),
+          h("span", { class: "cm-r-l", "aria-label": x.like_count ? "공감 " + x.like_count : null }, x.like_count ? "공감 " + (x.like_count > 999 ? "999+" : x.like_count) : "")));
+      }
+      var list;
+      if (job) list = h("ul", { class: "cm-list" }, rows.map(function (x) {
+        if (x.notice) return h("li", { class: "cm-notice" }, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-cat" }, "공지"), h("span", { class: "cm-t" }, x.title), h("span", { class: "cm-meta" }, h("time", { datetime: x.created_at }, when(x.created_at)))));
+        var m = x.meta || {}, js = jobState(m);
+        return h("li", { class: js.closed ? "cm-closed" : null }, h("a", { href: url("view", { id: x.id }) },
+          h("span", { class: "cm-cat" }, x.category || "채용"),
+          h("span", { class: "cm-t" }, h("b", { class: "cm-co" }, m.company || ""), " ", x.title, m.region ? h("span", { class: "cm-rg" }, " · " + m.region) : null),
+          h("span", { class: "cm-st " + js.cls }, js.text), h("span", { class: "cm-meta" }, h("time", { datetime: x.created_at }, when(x.created_at)))));
       }));
-      var empty = !rows.length ? h("div", { class: "empty" }, kw || cat ? null : h("img", { class: "cm-empty-i", src: REL + "assets/img/ico/" + (b === "qna" ? "ask" : job ? "helmet" : "chat") + ".webp", width: "96", height: "96", alt: "" }), h("p", null, wait ? "답을 기다리는 질문이 없습니다. 모든 질문에 답이 달렸어요." : kw || cat ? "조건에 맞는 글이 없습니다." : (b === "qna" ? "아직 질문이 없습니다. 첫 질문을 남겨 보세요." : job ? (JOB_POST ? "회원이 직접 올린 채용공고는 아직 없습니다. 회원이면 누구나 공고를 올릴 수 있습니다." : "아직 등록된 채용공고가 없습니다. " + JOB_PAUSED) : "아직 글이 없습니다. 첫 글을 남겨 보세요."))) : null;
-      var pager = pages > 1 ? h("nav", { class: "cm-pager", "aria-label": "페이지" },
-        p > 1 ? h("a", { class: "btn btn-sm btn-ghost", href: url("", { b: b, c: cat, q: kw, w: wait ? "1" : "", p: p - 1 }) }, "← 이전") : null,
-        h("span", null, p + " / " + pages), p < pages ? h("a", { class: "btn btn-sm btn-ghost", href: url("", { b: b, c: cat, q: kw, w: wait ? "1" : "", p: p + 1 }) }, "다음 →") : null) : null;
-      var jobLink = job && CFG.jobsOpen ? h("a", { class: "job-today", href: REL + "jobs/" }, h("b", null, "SafePlum이 고른 채용공고 " + CFG.jobsOpen + "건"), " 대기업·공공기관·중견기업 안전·보건 공고 보기 →") : null;
-      var shareBar = b === "free" && cat === SHARE_CAT ? h("div", { class: "cm-filter cm-share" },
-        h("p", { class: "cm-share-t" }, h("b", null, "현장에서 직접 만든 자료를 나눠요."), " 양식·체크리스트·교육자료·개선 사례를 업종별로 모아 봅니다."),
-        h("div", { class: "chips" }, [h("a", { class: "chip", href: url("", { b: b, c: cat }), "aria-current": !kw ? "true" : null }, "모든 업종"),
+      else {
+        var hotIds = hotRows.map(function (x) { return x.id; });
+        list = h("ul", { class: "cm-rows" }, [h("li", { class: "cm-rows-h", "aria-hidden": "true" }, h("span", null, "분류"), h("span", null, "제목"), h("span", null, "글쓴이"), h("span", null, "날짜"), h("span", null, "공감"))]
+          .concat(rows.filter(function (x) { return x.notice; }).map(function (x) { return row(x); }),
+            hotRows.map(function (x) { return row(x, true); }),
+            rows.filter(function (x) { return !x.notice && hotIds.indexOf(x.id) < 0; }).map(function (x) { return row(x); })));
+      }
+      var filtered = kw || cat || wait;
+      var empty = !rows.length ? h("div", { class: "cm-empty" }, h("p", null, wait ? "답변 대기 중인 질문이 없습니다." : filtered ? "조건에 맞는 글이 없습니다." : b === "qna" ? "등록된 질문이 없습니다." : job ? (JOB_POST ? "회원이 올린 채용공고가 없습니다." : "등록된 채용공고가 없습니다. " + JOB_PAUSED) : "등록된 글이 없습니다."),
+        filtered ? h("p", null, h("a", { href: url("", { b: b }) }, "전체 보기")) : null) : null;
+      function pgUrl(n) { return url("", { b: b, c: cat, q: kw, w: wait ? "1" : "", p: n > 1 ? n : "" }); }
+      var pager = null;
+      if (pages > 1) {
+        var s0 = Math.max(1, Math.min(p - 4, pages - 9)), nums = [];
+        for (var i = s0; i <= Math.min(pages, s0 + 9); i++) nums.push(i === p ? h("span", { class: "cm-pg is-cur", "aria-current": "page" }, String(i)) : h("a", { class: "cm-pg", href: pgUrl(i) }, String(i)));
+        pager = h("nav", { class: "cm-pager", "aria-label": "페이지" }, p > 1 ? h("a", { class: "cm-pg cm-pg-w", href: pgUrl(p - 1) }, "이전") : null,
+          h("span", { class: "cm-pg-nums" }, nums), h("span", { class: "cm-pg-m" }, p + " / " + pages), p < pages ? h("a", { class: "cm-pg cm-pg-w", href: pgUrl(p + 1) }, "다음") : null);
+      }
+      var jobLink = job && CFG.jobsOpen ? h("a", { class: "job-today", href: REL + "jobs/" }, h("b", null, "SafePlum이 고른 채용공고 " + CFG.jobsOpen + "건"), " 대기업·공공기관·중견기업 안전·보건 공고") : null;
+      var shareBar = b === "free" && cat === SHARE_CAT ? h("div", { class: "cm-filter cm-share" }, h("span", { class: "cm-share-l" }, "업종"),
+        h("div", { class: "chips cm-chips" }, [h("a", { class: "chip", href: url("", { b: b, c: cat }), "aria-current": !kw ? "true" : null }, "전체"),
           h("a", { class: "chip", href: url("", { b: b, c: cat, q: "[제조-" }), "aria-current": kw === "[제조-" ? "true" : null }, "제조업 전체")].concat(
           SHARE_INDS.map(function (v) { var k = "[" + v + "]"; return h("a", { class: "chip", href: url("", { b: b, c: cat, q: k }), "aria-current": kw === k ? "true" : null }, v.replace(/^제조-/, "제조 · ")); })))) : null;
-      var greetBar = b === "free" && cat === GREET_CAT ? h("p", { class: "cm-filter cm-share-t" }, h("b", null, "새로 오신 분들의 인사입니다."), " 인사에 댓글로 환영해 주세요. 궁금한 점은 ", h("a", { href: url("", { b: "qna" }) }, "Q&A"), "에 올리면 답을 받기 쉽습니다.") : null;
-      show(tabs(b), jobLink, job ? chatBox() : null, pulse, filter, shareBar, greetBar, empty || list, pager,
-        job ? h("p", { class: "cm-more" }, h("a", { href: REL + "jobs/" }, "고용24·사람인 등 다른 채용 사이트에서 더 찾기 →")) : null,
+      var fab = !(job && !JOB_POST) ? h("a", { class: "cm-fab", href: writeHref }, writeLabel) : null;   // 휴대폰: 스크롤해도 따라오는 글쓰기
+      show(tabs(b), jobLink, job ? chatBox() : null, filter, shareBar, empty || list, pager, fab,
+        job ? h("p", { class: "cm-more" }, h("a", { href: REL + "jobs/" }, "고용24·사람인 등 다른 채용 사이트에서 더 찾기")) : null,
         job && CFG.jobNo ? h("p", { class: "job-no" }, "직업정보제공사업 신고번호 ", h("b", null, CFG.jobNo), CFG.jobOrg ? " (" + CFG.jobOrg + ")" : "") : null,
         job ? h("p", { class: "src-note" }, "채용공고는 회원이 직접 올린 것입니다. SafePlum은 채용을 알선하거나 내용을 보증하지 않으며, 조건·마감일은 공고를 올린 회사에 확인하세요. 금전·개인 금융정보를 요구하는 공고는 신고해 주세요.") : null);
     }, function (e) { show(tabs(b), note(msg(e), "err")); });
@@ -436,75 +480,8 @@
   // 가입 직후: 인사만 남기고 끝나지 않게 — 질문하기를 먼저, 인사는 따로 모이는 분류로
   function welcomeNext() {
     return h("div", { class: "cm-next" },
-      h("p", { class: "hint" }, "무엇부터 해 볼까요?"),
-      h("p", { class: "btns" }, h("a", { class: "btn btn-block", href: url("write", { b: "qna" }) }, "궁금한 점 질문하기 (Q&A)")),
-      h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("write", { b: "free", c: GREET_CAT }) }, "가입 인사 남기기")),
-      h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("") }, "게시판 둘러보기")));
-  }
-
-  // ---------------------------------------------------------------- 커뮤니티 첫 화면 위: 지금 오가는 이야기
-  function pulseBox() {
-    var box = h("div", { class: "cm-pulse", hidden: true });
-    var since = new Date(Date.now() - 7 * 864e5).toISOString();
-    var jobs = [
-      Promise.resolve({ data: null }),   // 2026-12-20: 새로 온 회원 닉네임 줄은 뺌(본인 닉네임이 첫 화면에 노출되는 것을 꺼릴 수 있음)
-      sb.from("posts").select("id,title,comment_count,accepted_comment_id,created_at").is("deleted_at", null).eq("board", "qna").eq("notice", false).order("created_at", { ascending: false }).limit(4),
-      ME ? sb.from("posts").select("id,board,title,comment_count").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(30) : Promise.resolve({ data: null }),
-      // 2026-12-20: 지금 오가는 이야기(최근 댓글) · 이번 주 공감·댓글 많은 글 · 내 알림(답글 포함)
-      sb.from("comments").select("id,body,created_at,post_id," + NICKCOL + "author:profiles(nickname),post:posts(id,title,board,category,deleted_at)").is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
-      PX ? noGreet(sb.from("posts").select("id,board,title,like_count,comment_count").is("deleted_at", null).in("board", ["free", "qna"]).eq("notice", false).gte("created_at", since)).order("like_count", { ascending: false }).order("comment_count", { ascending: false }).limit(5) : Promise.resolve({ data: null }),
-      loadNoti()
-    ];
-    Promise.all(jobs).then(function (rs) {
-      var parts = [];
-      var noti = rs[5];
-      if (noti) {   // 서버 알림(내 글의 댓글 + 내 댓글의 답글)
-        if (noti.length) parts.push(h("div", { class: "cm-pulse-me", id: "noti" },
-          h("p", { class: "cm-pulse-t" }, h("b", null, "새 알림 " + noti.length), h("button", { type: "button", class: "linkbtn", onclick: function () { var v = notiGet(); v.all = new Date().toISOString(); notiSet(v); this.closest(".cm-pulse-me").remove(); var nb = document.querySelector(".cm-noti-b"); if (nb) nb.hidden = true; } }, "모두 읽음")),
-          h("ul", null, noti.slice(0, 5).map(function (x) {
-            return h("li", null, h("a", { href: url("view", { id: x.post_id }) + "#c" + x.comment_id },
-              h("b", null, x.nick), x.kind === "reply" ? " 님이 내 댓글에 답글: " : " 님이 " + (x.board === "qna" ? "내 질문에 답변: " : "내 글에 댓글: "),
-              h("span", { class: "cm-pulse-s" }, x.snippet), h("span", { class: "cm-meta" }, " — " + x.post_title)));
-          }))));
-      } else {      // 대화 기능 SQL 전: 예전 방식(이 브라우저에 본 댓글 수를 적어 두고 비교)
-        var mine = rs[2] && rs[2].data;
-        if (mine) {
-          var seen = seenGet(), first = !seen, fresh = [];
-          seen = seen || {};
-          mine.forEach(function (x) {
-            var k = String(x.id);
-            if (first) seen[k] = x.comment_count;
-            else if (seen[k] == null) seen[k] = 0;
-            if (x.comment_count > seen[k]) fresh.push(x);
-          });
-          seenSet(seen);
-          if (fresh.length) parts.push(h("div", { class: "cm-pulse-me", id: "noti" }, h("b", null, "내 글에 새 " + (fresh.some(function (x) { return x.board === "qna"; }) ? "답변·댓글" : "댓글") + "이 달렸습니다"),
-            h("ul", null, fresh.slice(0, 3).map(function (x) { return h("li", null, h("a", { href: url("view", { id: x.id }) }, x.title), h("span", { class: "cm-pulse-n" }, " +" + (x.comment_count - seen[String(x.id)]))); }))));
-        }
-      }
-      var feed = ((rs[3] && rs[3].data) || []).filter(function (c) { return c.post && !c.post.deleted_at && c.post.board !== "job" && c.post.category !== GREET_CAT && !GREET_TITLE.test(c.post.title || ""); }).slice(0, 5);
-      if (feed.length) parts.push(h("div", { class: "cm-pulse-q cm-feed" }, h("p", { class: "cm-pulse-t" }, h("b", null, "지금 오가는 이야기"), h("span", { class: "hint" }, "최근 댓글")),
-        h("ul", null, feed.map(function (c) {
-          var s = String(c.body || "").replace(/\s+/g, " ").slice(0, 60);
-          return h("li", null, h("a", { href: url("view", { id: c.post_id }) + "#c" + c.id }, h("b", null, nick(c)), " ", s, h("span", { class: "cm-meta" }, " — " + c.post.title)));
-        }))));
-      var pop = ((rs[4] && rs[4].data) || []).filter(function (x) { return (x.like_count || 0) + (x.comment_count || 0) > 0; });
-      if (pop.length) parts.push(h("div", { class: "cm-pulse-q" }, h("p", { class: "cm-pulse-t" }, h("b", null, "이번 주 공감·댓글 많은 글")),
-        h("ul", null, pop.map(function (x) {
-          return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-cat" }, BOARDS[x.board]), " ", x.title, h("span", { class: "cm-meta" }, (x.like_count ? " ♥ " + x.like_count : "") + (x.comment_count ? " 💬 " + x.comment_count : ""))));
-        }))));
-      var qn = rs[1] && rs[1].data;
-      if (qn && qn.length) {
-        parts.push(h("div", { class: "cm-pulse-q" }, h("p", { class: "cm-pulse-t" }, h("b", null, "최근 질문"), h("span", null, h("a", { href: url("", { b: "qna", w: "1" }) }, "답변 대기만"), " · ", h("a", { href: url("", { b: "qna" }) }, "Q&A 전체 →"))),
-          h("ul", null, qn.map(function (x) {
-            var st = x.accepted_comment_id ? ["cm-st-ok", "채택 완료"] : x.comment_count ? ["cm-st-ans", "답변 " + x.comment_count] : ["cm-st-wait", "답변 대기"];
-            return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-st " + st[0] }, st[1]), " ", x.title));
-          }))));
-      }
-      if (parts.length) { parts.forEach(function (x) { add(box, x); }); box.hidden = false; }
-      if (location.hash === "#noti") { var nt = document.getElementById("noti"); if (nt) nt.scrollIntoView({ block: "center" }); }
-    }, function () {});
-    return box;
+      h("p", { class: "btns" }, h("a", { class: "btn btn-block", href: url("") }, "게시판으로")),
+      h("p", { class: "btns" }, h("a", { class: "btn btn-ghost btn-block", href: url("write", { b: "qna" }) }, "질문하기")));
   }
 
   // ---------------------------------------------------------------- 글 보기
@@ -524,7 +501,7 @@
       var job = post.board === "job", jm = (job && post.meta) || {}, jst = job ? jobState(jm) : null; navJob(job);
       var qna = post.board === "qna", cms = rs[1].data || [], mine = ME && ME.id === post.author_id, admin = ME && ME.role === "admin", word = qna ? "답변" : "댓글";
       if (mine) { var sm = seenGet() || {}; sm[String(post.id)] = cms.length; seenSet(sm); }
-      if (ME) { var nv = notiGet(); nv.post = nv.post || {}; nv.post[String(post.id)] = new Date().toISOString(); notiSet(nv); }   // 이 글의 알림은 읽음
+      if (ME) { var nv = notiGet(); nv.post = nv.post || {}; nv.post[String(post.id)] = cms.reduce(function (m, c) { return c.created_at > m ? c.created_at : m; }, post.created_at || ""); notiSet(nv); }   // 이 글의 알림은 읽음 — 기기 시계 대신 서버가 적은 마지막 댓글 시각 기준
       var TALK = !!CX && !job, LB = {};   // TALK: 답글·공감 기능(DB 반영 후)
       document.title = post.title + " | " + document.title.split(" | ").pop();
       // 검색엔진용 글별 정적 페이지(board/post/ID/)가 만들어진 글이면 그 주소를 대표 주소(canonical)로 알린다 — 마지막 사이트 빌드 전에 쓴 커뮤니티·Q&A 글만
@@ -544,23 +521,24 @@
       function report(type, tid) {
         return function () {
           if (!ME) { location.href = url("account", { next: location.pathname + location.search }); return; }
-          var why = window.prompt("신고 사유를 적어 주세요(2~300자). 운영자가 확인한 뒤 조치합니다.");
+          var why = window.prompt("신고 사유 (2~300자)");
           if (why == null) return;
-          if (why.trim().length < 2) return window.alert("신고 사유를 2자 이상 적어 주세요.");
+          if (why.trim().length < 2) return window.alert("신고 사유는 2자 이상입니다.");
           sb.rpc("report_content", { p_type: type, p_id: tid, p_reason: why.trim().slice(0, 300) }).then(function (r) { window.alert(r.error ? msg(r.error) : "신고가 접수되었습니다."); });
         };
       }
-      var acts = h("p", { class: "cm-acts" },
-        TALK ? (LB["post:" + post.id] = likeBtn("post", post.id, post.like_count, false, mine)) : null,
+      var ph = document.querySelector(".phead"); if (ph) ph.hidden = true;   // 머리말 '글 보기' 대신 글 제목이 제목
+      var postMenu = moreMenu([
         mine ? h("a", { href: url("write", { id: post.id }) }, "수정") : null,
-        mine || admin ? h("button", { type: "button", class: "linkbtn", onclick: rpc("delete_post", { p_id: post.id }, "이 글을 삭제할까요?", function () { location.href = url("", { b: post.board }); }) }, admin && !mine ? "삭제(운영자)" : "삭제") : null,
-        !mine ? h("button", { type: "button", class: "linkbtn", onclick: report("post", post.id) }, "신고") : null,
-        admin ? h("button", { type: "button", class: "linkbtn", onclick: rpc("admin_set_notice", { p_id: post.id, p_on: !post.notice }, post.notice ? "공지를 해제할까요?" : "이 글을 공지로 올릴까요?", pageView) }, post.notice ? "공지 해제" : "공지 지정") : null,
-        admin && !mine && post.author ? h("a", { class: "linkbtn", href: url("admin", { tab: "members", q: post.author.nickname }) }, "작성자 관리") : null);
+        mine || admin ? h("button", { type: "button", onclick: rpc("delete_post", { p_id: post.id }, "이 글을 삭제할까요?", function () { location.href = url("", { b: post.board }); }) }, admin && !mine ? "삭제(운영자)" : "삭제") : null,
+        !mine ? h("button", { type: "button", onclick: report("post", post.id) }, "신고") : null,
+        admin ? h("button", { type: "button", onclick: rpc("admin_set_notice", { p_id: post.id, p_on: !post.notice }, post.notice ? "공지를 해제할까요?" : "이 글을 공지로 올릴까요?", pageView) }, post.notice ? "공지 해제" : "공지 지정") : null,
+        admin && !mine && post.author ? h("a", { href: url("admin", { tab: "members", q: post.author.nickname }) }, "작성자 관리") : null]);
       var art = h("article", { class: "cm-post" },
-        h("p", { class: "cm-post-cat" }, h("a", { href: url("", { b: post.board }) }, BOARDS[post.board]), post.category ? " · " + post.category : "", post.notice ? " · 공지" : ""),
-        h("h2", { class: "cm-post-t" }, post.title),
-        h("p", { class: "cm-post-meta" }, nick(post), " · ", h("time", { datetime: post.created_at }, when(post.created_at, true)), post.updated_at ? " · 수정됨" : ""),
+        h("p", { class: "cm-post-cat" }, h("a", { href: url("", { b: post.board }) }, BOARDS[post.board]), post.category ? [" › ", h("a", { href: url("", { b: post.board, c: post.category }) }, post.category)] : null, post.notice ? " › 공지" : ""),
+        h("h1", { class: "cm-post-t" }, post.title),
+        h("div", { class: "cm-post-meta" }, h("span", null, nick(post), " · ", h("time", { datetime: post.created_at }, when(post.created_at, true)), post.updated_at ? " · 수정됨" : "",
+          job ? "" : " · " + word + " " + cms.length, TALK && post.like_count ? " · 공감 " + post.like_count : ""), postMenu),
         job ? h("dl", { class: "cm-job" }, [["회사", jm.company], ["사업자등록번호", jm.bizno], ["근무지", jm.region], ["직무", post.category], ["경력", jm.career], ["고용형태", jm.employment], ["급여", jm.pay], ["채용 담당 연락처", jm.contact], ["마감", (jm.deadline || "상시 채용") + (jst.closed ? " (마감됨)" : "")]].filter(function (x) { return x[1]; }).map(function (x) { return [h("dt", null, x[0]), h("dd", null, x[1])]; })) : null,
         h("div", { class: "cm-body" }, rich(post.body)),
         gallery(post.meta),
@@ -577,45 +555,62 @@
             var fin = function () { b.textContent = "복사했습니다"; setTimeout(function () { b.textContent = "제목·링크 복사"; }, 1600); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fin, function () { window.prompt("아래 내용을 복사하세요", t); });
             else window.prompt("아래 내용을 복사하세요", t);
-          } }, "제목·링크 복사"),
-          h("span", { class: "hint" }, "오픈채팅·메신저에 올릴 때 쓰세요.")) : null,
-        job ? h("div", { class: "cm-apply" }, h("b", null, "지원 방법"), /^https:\/\/\S+$/.test(jm.apply || "") ? h("a", { class: "btn" + (jst.closed ? " btn-ghost" : ""), href: jm.apply, target: "_blank", rel: "nofollow ugc noopener" }, "지원 페이지 열기 ↗") : h("span", null, rich(jm.apply || ""))) : null,
-        acts);
-      // 2026-12-20 답글: 한 단계만 — 답글의 답글은 같은 댓글 아래에 '@닉네임'을 붙여 이어 쓴다
+          } }, "제목·링크 복사")) : null,
+        job ? h("div", { class: "cm-apply" }, h("b", null, "지원 방법"), /^https:\/\/\S+$/.test(jm.apply || "") ? h("a", { class: "btn" + (jst.closed ? " btn-ghost" : ""), href: jm.apply, target: "_blank", rel: "nofollow ugc noopener" }, "지원 페이지 열기") : h("span", null, rich(jm.apply || ""))) : null,
+        TALK ? h("p", { class: "cm-post-like" }, (LB["post:" + post.id] = likeBtn("post", post.id, post.like_count, false, mine))) : null);
+      // 답글: 한 단계만 — 답글의 답글은 같은 댓글 아래에 '@닉네임'을 붙여 이어 쓴다
       var byId = {}, kids = {};
       cms.forEach(function (c) { byId[c.id] = c; });
       cms.forEach(function (c) { if (c.parent_id && byId[c.parent_id]) (kids[c.parent_id] = kids[c.parent_id] || []).push(c); });
       var tops = cms.filter(function (c) { return !c.parent_id || !byId[c.parent_id]; });
-      function replyForm(top, to, slot) {
-        slot.textContent = "";
-        if (!ME) { add(slot, h("p", { class: "cm-note" }, "답글을 쓰려면 ", h("a", { href: url("account", { next: location.pathname + location.search }) }, "로그인"), "이 필요합니다.")); return; }
-        if (ME.verified === false) { add(slot, verifyBox(pageView, true)); return; }
-        var ta = h("textarea", { rows: "3", maxlength: "2000", required: true, placeholder: "답글을 적어 주세요.", "aria-label": "답글 내용" });
-        if (to && to.author_id !== ME.id) ta.value = "@" + nick(to) + " ";
-        var out = h("p", { class: "cm-note", role: "status", hidden: true }), btn = h("button", { type: "submit", class: "btn btn-sm" }, "답글 등록");
-        add(slot, h("form", { class: "cm-form cm-reply-f", onsubmit: function (ev) {
-          ev.preventDefault();
+      // 댓글·답글 입력 상자: 등록 버튼은 상자 안. 인증 전 회원도 먼저 쓰고, 등록할 때 한 번 인증 → 인증이 끝나면 바로 등록
+      function cbox(kind, parent, prefill, onCancel, target) {
+        var dk = "st.cm.c." + post.id + "." + (parent ? parent.id : "0");
+        var ta = h("textarea", { rows: kind === "reply" ? "2" : "3", maxlength: "2000", required: true, "aria-label": (kind === "reply" ? "답글" : word) + " 내용",
+          placeholder: kind === "reply" ? "답글 쓰기" : qna ? "답변 쓰기 (경험담도 좋고, 근거 조문이 있으면 함께)" : "댓글 쓰기" });
+        // 쓰던 답글이 있으면 지우지 않는다. 다른 사람에게 답하려고 누른 경우 앞의 @닉네임만 바꾼다
+        var dv = draft(dk) || "";
+        ta.value = dv ? (prefill && /^@\S+\s/.test(dv) ? dv.replace(/^@\S+\s/, prefill) : dv) : (prefill || "");
+        var n = h("span", { class: "cm-cbox-n" }, ta.value.length + "/2000"), btn = h("button", { type: "submit", class: "btn btn-sm", disabled: !ta.value.trim() }, "등록");
+        var out = h("p", { class: "cm-note", role: "status", hidden: true }), vslot = h("div");
+        ta.addEventListener("input", function () { n.textContent = ta.value.length + "/2000"; btn.disabled = !ta.value.trim() || /^@\S+\s*$/.test(ta.value.trim()); draft(dk, ta.value.trim() ? ta.value : null); });
+        function send() {
           var body = ta.value.trim(); if (!body || /^@\S+$/.test(body)) return;
           busy(btn, true, "등록 중…"); out.hidden = true;
-          sb.from("comments").insert({ post_id: post.id, body: body, author_id: ME.id, parent_id: top.id }).select("id").then(function (r) {
-            if (r.error) { out.textContent = msg(r.error); out.className = "cm-note cm-err"; out.hidden = false; busy(btn, false, "답글 등록"); return; }
-            var nid = r.data && r.data[0] && r.data[0].id; if (nid) history.replaceState(null, "", location.pathname + location.search + "#c" + nid);
+          var row = { post_id: post.id, body: body, author_id: ME.id }; if (parent) row.parent_id = (target || parent).id;   // 실제로 답한 댓글을 보내야 그 작성자에게 알림이 간다(서버가 한 단계로 모음)
+          sb.from("comments").insert(row).select("id").then(function (r) {
+            if (r.error) { out.textContent = msg(r.error); out.className = "cm-note cm-err"; out.hidden = false; busy(btn, false, "등록"); return; }
+            draft(dk, null); var nid = r.data && r.data[0] && r.data[0].id; if (nid) history.replaceState(null, "", location.pathname + location.search + "#c" + nid);
             pageView();
-          });
-        } }, ta, out, h("p", { class: "btns" }, btn, h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: function () { slot.textContent = ""; } }, "취소"))));
-        ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+          }, function (e) { out.textContent = msg(e); out.className = "cm-note cm-err"; out.hidden = false; busy(btn, false, "등록"); });
+        }
+        return h("form", { class: "cm-cbox" + (kind === "reply" ? " cm-cbox-r" : ""), onsubmit: function (ev) {
+          ev.preventDefault();
+          if (ME.verified === false) { vslot.textContent = ""; add(vslot, verifyBox(function () { vslot.textContent = ""; send(); }, true)); return; }
+          send();
+        } }, ta, h("div", { class: "cm-cbox-f" }, n, onCancel ? h("button", { type: "button", class: "linkbtn", onclick: onCancel }, "취소") : null, btn), out, vslot);
+      }
+      function loginBox(label) { return h("a", { class: "cm-cbox cm-cbox-login", href: url("account", { next: location.pathname + location.search }) }, label); }
+      var openBtn = null;
+      function replyForm(top, to, slot, btn) {
+        slot.textContent = "";
+        if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+        openBtn = btn || null; if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+        if (!ME) { add(slot, loginBox("로그인하고 답글 쓰기")); return; }
+        add(slot, cbox("reply", top, to && to.author_id && to.author_id !== ME.id ? "@" + nick(to) + " " : "", function () { slot.textContent = ""; if (openBtn) { openBtn.setAttribute("aria-expanded", "false"); openBtn.focus(); openBtn = null; } }, to || top));
+        var ta = slot.querySelector("textarea"); ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
       }
       function cmItem(c, top, slot) {
         var cmine = ME && ME.id === c.author_id, picked = post.accepted_comment_id === c.id;
         return h("li", { id: "c" + c.id, class: picked ? "cm-picked" : null },
-          h("p", { class: "cm-cm-meta" }, picked ? h("span", { class: "cm-st cm-st-ok" }, "질문자 채택") : null, h("b", null, nick(c)), c.author_id && c.author_id === post.author_id ? h("span", { class: "cm-op" }, qna ? "질문자" : "글쓴이") : null, " · ", h("time", { datetime: c.created_at }, when(c.created_at, true))),
+          h("div", { class: "cm-cm-meta" }, h("span", null, h("b", null, nick(c)), c.author_id && c.author_id === post.author_id ? h("span", { class: "cm-op" }, qna ? "질문자" : "글쓴이") : null, " · ", h("time", { datetime: c.created_at }, when(c.created_at, true)), picked ? h("span", { class: "cm-picked-t" }, " · 채택된 답변") : null),
+            moreMenu([cmine || admin ? h("button", { type: "button", onclick: rpc("delete_comment", { p_id: c.id }, "이 " + (c.parent_id ? "답글" : word) + "을 삭제할까요?", pageView) }, "삭제") : null,
+              !cmine ? h("button", { type: "button", onclick: report("comment", c.id) }, "신고") : null])),
           h("div", { class: "cm-body" }, rich(c.body)),
-          h("p", { class: "cm-acts" },
+          h("p", { class: "cm-cacts" },
+            TALK ? h("button", { type: "button", class: "cm-ca", "aria-expanded": "false", onclick: function () { replyForm(top, c === top ? null : c, slot, this); } }, "답글") : null,
             TALK ? (LB["comment:" + c.id] = likeBtn("comment", c.id, c.like_count, false, cmine)) : null,
-            TALK ? h("button", { type: "button", class: "linkbtn", onclick: function () { replyForm(top, c === top ? null : c, slot); } }, "답글") : null,
-            qna && !c.parent_id && (mine || admin) ? h("button", { type: "button", class: "linkbtn", onclick: rpc("accept_answer", { p_comment: c.id }, null, pageView) }, picked ? "채택 취소" : "이 답변 채택") : null,
-            cmine || admin ? h("button", { type: "button", class: "linkbtn", onclick: rpc("delete_comment", { p_id: c.id }, "이 " + word + "을 삭제할까요?", pageView) }, "삭제") : null,
-            !cmine ? h("button", { type: "button", class: "linkbtn", onclick: report("comment", c.id) }, "신고") : null));
+            qna && !c.parent_id && (mine || admin) ? h("button", { type: "button", class: "cm-ca", onclick: rpc("accept_answer", { p_comment: c.id }, null, pageView) }, picked ? "채택 취소" : "채택") : null));
       }
       var clist = h("ul", { class: "cm-cms" }, tops.map(function (c) {
         var slot = h("div", { class: "cm-reply-slot" }), li = cmItem(c, c, slot), ks = kids[c.id] || [];
@@ -623,28 +618,25 @@
         add(li, slot);
         return li;
       }));
-      var form;
-      if (ME && ME.verified === false) form = verifyBox(pageView, true);
-      else if (ME) {
-        var ta = h("textarea", { name: "body", rows: "4", maxlength: "2000", required: true, placeholder: qna ? "아는 내용을 근거(법 조문·고시·공식 자료)와 함께 적어 주세요." : "댓글을 적어 주세요.", "aria-label": word + " 내용" });
-        var out = h("p", { class: "cm-note", role: "status", hidden: true }), btn = h("button", { type: "submit", class: "btn" }, word + " 등록");
-        form = h("form", { class: "cm-form", onsubmit: function (ev) {
-          ev.preventDefault();
-          var body = ta.value.trim(); if (!body) return;
-          busy(btn, true, "등록 중…"); out.hidden = true;
-          sb.from("comments").insert({ post_id: post.id, body: body, author_id: ME.id }).then(function (r) {
-            if (r.error) { out.textContent = msg(r.error); out.className = "cm-note cm-err"; out.hidden = false; busy(btn, false, word + " 등록"); }
-            else pageView();
-          });
-        } }, ta, out, h("p", { class: "btns" }, btn));
-      } else form = h("p", { class: "cm-note" }, word + "을 쓰려면 ", h("a", { href: url("account", { next: location.pathname + location.search }) }, "로그인"), "이 필요합니다.");
-      show(tabs(post.board), art, h("h3", { class: "h-sm cm-cms-h" }, word + " " + cms.length), cms.length ? clist : h("p", { class: "hint" }, "아직 " + word + "이 없습니다."), form,
+      var form = ME ? cbox("comment", null, "") : loginBox("로그인하고 " + word + " 쓰기");
+      var nav = h("nav", { class: "cm-pn", "aria-label": "다른 글" }, h("span", { class: "cm-pn-p" }), h("a", { class: "cm-pn-l", href: url("", { b: post.board }) }, "목록"), h("span", { class: "cm-pn-n" }));
+      show(tabs(post.board), art, h("h2", { class: "h-sm cm-cms-h" }, word + " " + cms.length), cms.length ? clist : null, form,
+        qna ? h("p", { class: "src-note" }, "답변은 회원 개인의 의견입니다. 법 적용 여부는 법령 원문과 소관 기관에서 확인하세요.") : null,
         job && CFG.jobNo ? h("p", { class: "job-no" }, "직업정보제공사업 신고번호 ", h("b", null, CFG.jobNo), CFG.jobOrg ? " (" + CFG.jobOrg + ")" : "") : null,
         job ? h("p", { class: "src-note" }, "이 공고는 회원이 직접 올린 것입니다. SafePlum은 채용을 알선하거나 내용을 보증하지 않습니다. 지원 전 회사와 조건을 직접 확인하고, 금전이나 통장·비밀번호를 요구하면 응하지 말고 신고해 주세요.") : null,
-        qna ? h("p", { class: "src-note" }, "답변은 회원 개인의 의견입니다. 법 적용 여부는 법령 원문과 고용노동부 등 소관 기관에서 확인하세요.") : null,
-        h("p", { class: "btns" }, h("a", { class: "btn btn-ghost", href: url("", { b: post.board }) }, "목록으로")));
+        nav);
+      // 이전 글(더 오래된)·다음 글(더 새로운): 같은 게시판, 공지 제외
+      if (!post.notice) {
+        var base = function () { return sb.from("posts").select("id,title").is("deleted_at", null).eq("board", post.board).eq("notice", false); };
+        Promise.all([base().lt("created_at", post.created_at).order("created_at", { ascending: false }).limit(1), base().gt("created_at", post.created_at).order("created_at", { ascending: true }).limit(1)]).then(function (rr) {
+          var pv = rr[0].data && rr[0].data[0], nx = rr[1].data && rr[1].data[0];
+          if (pv) add(nav.querySelector(".cm-pn-p"), h("a", { href: url("view", { id: pv.id }), title: pv.title }, "‹ 이전 글"));
+          if (nx) add(nav.querySelector(".cm-pn-n"), h("a", { href: url("view", { id: nx.id }), title: nx.title }, "다음 글 ›"));
+        }, function () {});
+      }
       if (TALK && ME) sb.from("reactions").select("target_type,target_id").eq("user_id", ME.id).in("target_id", [post.id].concat(cms.map(function (c) { return c.id; })).slice(0, 300))
         .then(function (r) { (r.data || []).forEach(function (x) { var b = LB[x.target_type + ":" + x.target_id]; if (b && b.setLiked) b.setLiked(true); }); }, function () {});
+      if (window.SPNoti) window.SPNoti.refresh();   // 헤더 알림 종: 이 글 알림은 읽음
       var hm = /^#c(\d+)$/.exec(location.hash || ""), hel = hm && document.getElementById("c" + hm[1]);
       if (hel) { hel.classList.add("cm-hl"); hel.scrollIntoView({ block: "center" }); }
     }, function (e) { show(note(msg(e), "err")); });
@@ -659,34 +651,29 @@
         h("p", { class: "btns" }, h("a", { class: "btn", href: url("", { b: "job" }) }, "채용공고 보기"), h("a", { class: "btn btn-ghost", href: REL + "jobs/" }, "다른 채용 사이트에서 찾기"))));
     }
     if (!ME) { location.replace(url("account", { next: location.pathname + location.search })); return; }
-    if (ME.verified === false) {
-      navJob(b0 === "job");
-      return show(tabs(b0), h("div", { class: "cm-auth" }, h("h2", { class: "h-sm" }, b0 === "job" ? "채용공고 등록 전 확인" : "글쓰기 전 확인"), verifyBox(pageWrite)));
-    }
+    // 인증 전 회원도 먼저 쓰고, '등록'을 누를 때 한 번 인증 → 끝나면 바로 등록(쓰던 내용은 그대로)
     function form(post) {
+      setHead(post ? "글 수정" : "글쓰기");
       var b = post ? post.board : b0, key = "st.cm.draft." + (id || "new");
       var saved = draft(key) || {};
       var selB = h("select", { name: "board", "aria-label": "게시판", disabled: !!post }, Object.keys(BOARDS).filter(function (k) { return JOB_POST || k !== "job" || (post && post.board === "job"); }).map(function (k) { return h("option", { value: k }, BOARDS[k]); }));
       selB.value = b;
       var selC = h("select", { name: "category", "aria-label": "분류" });
       function fillCats() {
-        selC.textContent = ""; add(selC, h("option", { value: "" }, "분류 선택(선택 사항)"));
+        selC.textContent = ""; add(selC, h("option", { value: "" }, selB.value === "free" ? "분류를 고르세요" : "분류 선택(선택 사항)"));
         ((CFG.cats && CFG.cats[selB.value]) || []).forEach(function (c) { add(selC, h("option", { value: c }, c)); });
       }
       fillCats(); selB.addEventListener("change", fillCats);
       selC.value = (post && post.category) || saved.category || (!post && qs("c")) || "";
       var greetNew = !post && selC.value === GREET_CAT;
       var indSel = h("select", { "aria-label": "업종" }, [h("option", { value: "" }, "업종 선택")].concat(SHARE_INDS.map(function (v) { return h("option", { value: v }, v.replace(/^제조-/, "제조 · ")); })));
-      var shareNote = h("div", { class: "cm-share-note" }, h("p", null, h("b", null, "자료 공유 안내")),
-        h("ul", null,
-          h("li", null, "현장에서 직접 만들었거나 써 본 양식·체크리스트·교육자료·개선 사례를 올려 주세요. 예전 자료도 좋습니다."),
-          h("li", null, "파일은 네이버 MYBOX·구글 드라이브 등의 '링크 공유' 주소를 본문에 붙여 주세요. 화면·문서 사진은 3장까지 바로 붙일 수 있습니다."),
-          h("li", null, "회사명·사람 이름·서명·연락처·주민등록번호는 지우고 올려 주세요."),
-          h("li", null, "책·교재·유료 강의자료를 찍거나 스캔한 것, 다른 사이트 자료를 통째로 옮긴 것은 저작권 때문에 올릴 수 없습니다. 공단 공개자료는 원문 링크로 알려 주세요.")));
-      var title = h("input", { type: "text", name: "title", maxlength: "80", required: true, placeholder: "제목 (2~80자)", "aria-label": "제목", value: (saved.title != null ? saved.title : (post && post.title)) || (greetNew ? "가입 인사드립니다" : "") });
-      var body = h("textarea", { name: "body", rows: "14", maxlength: "5000", required: true, "aria-label": "본문", placeholder: "내용 (5~5,000자)\n\n· 사람 이름·연락처·사업장명 등 개인이나 회사를 알아볼 수 있는 정보는 적지 마세요.\n· 사고 사례는 누구인지 알 수 없게 적어 주세요." });
+      var shareNote = h("div", { class: "cm-share-note" },
+        h("p", null, "파일은 네이버 MYBOX·구글 드라이브 '링크 공유' 주소를 본문에 붙이고, 화면·문서 사진은 3장까지 바로 붙일 수 있습니다."),
+        h("p", null, "회사명·이름·서명·연락처는 지우고, 책·유료 강의자료를 찍은 것이나 다른 사이트 자료를 통째로 옮긴 것은 올리지 않습니다."));
+      var title = h("input", { type: "text", name: "title", maxlength: "80", required: true, placeholder: "2~80자", "aria-label": "제목", value: (saved.title != null ? saved.title : (post && post.title)) || (greetNew ? "가입 인사드립니다" : "") });
+      var body = h("textarea", { name: "body", rows: "14", maxlength: "5000", required: true, "aria-label": "내용" });
       body.value = (saved.body != null ? saved.body : (post && post.body)) || "";
-      if (greetNew && !body.value) body.placeholder = "예) 경기 남부 제조업에서 안전관리자로 일한 지 2년 됐습니다. 위험성평가·교육 자료를 많이 참고하고 싶어 가입했습니다.\n\n· 업종·하는 일·관심 있는 주제를 한두 줄 남겨 주시면 비슷한 일을 하는 회원과 이야기하기 쉽습니다.\n· 회사명·이름·연락처는 적지 마세요.";
+      var vslot = h("div");
       var cnt = h("span", { class: "hint" }), out = h("p", { class: "cm-note cm-err", role: "alert", hidden: true }), btn = h("button", { type: "submit", class: "btn" }, post ? "수정 저장" : "등록");
       // 채용공고 전용 칸
       var pm = (post && post.meta) || {}, sm = saved.meta || {};
@@ -735,15 +722,15 @@
           .then(function () { btn.disabled = false; drawImgs(); tick(); });
       });
       var imgBox = h("div", { class: "cm-imgf" }, h("p", { class: "cm-imgf-h" }, pickBtn, pst, pick), thumbs,
-        h("p", { class: "hint" }, "최대 3장. 올릴 때 자동으로 줄여 저장합니다. 얼굴·명찰·차량번호·사업장명이 보이는 사진은 가리고 올려 주세요."));
+        h("p", { class: "hint" }, "최대 3장 · 얼굴·명찰·차량번호·사업장명이 보이면 가리고 올립니다."));
       // 수정할 때 제목 앞 [업종]은 떼어 업종 칸으로
       (function () { var m0 = SHARE_RE.exec(title.value); if (m0 && SHARE_INDS.indexOf(m0[1]) >= 0) { indSel.value = m0[1]; title.value = title.value.slice(m0[0].length); } })();
       function syncShare() { var on = selB.value === "free" && selC.value === SHARE_CAT; indSel.hidden = !on; shareNote.hidden = !on; }
       selB.addEventListener("change", syncShare); selC.addEventListener("change", syncShare);
       function syncJob() {
         var on = selB.value === "job"; jbox.hidden = !on;
-        title.placeholder = on ? "공고 제목 (예: 안전관리자 경력직 채용)" : "제목 (2~80자)";
-        body.placeholder = on ? "상세 내용 (5~5,000자)\n\n· 담당 업무, 자격 요건, 근무 조건, 전형 절차를 적어 주세요.\n· 주민등록번호·통장 사본 등 채용과 무관한 개인정보를 요구하는 내용은 올릴 수 없습니다." : "내용 (5~5,000자)\n\n· 사람 이름·연락처·사업장명 등 개인이나 회사를 알아볼 수 있는 정보는 적지 마세요.\n· 사고 사례는 누구인지 알 수 없게 적어 주세요.";
+        title.placeholder = on ? "예) 안전관리자 경력직 채용" : "2~80자";
+        body.placeholder = on ? "담당 업무, 자격 요건, 근무 조건, 전형 절차" : greetNew ? "예) 경기 남부 제조업 안전관리자 2년차입니다." : selB.value === "qna" ? "예) 50인 미만 제조업인데 안전보건관리담당자를 따로 둬야 하나요? 지금은 공장장이 겸직합니다." : "예) 야간 정비 때 LOTO 어떻게 하세요? 저희는 개인 자물쇠만 쓰는데 교대 때 열쇠 인계가 문제입니다.";
       }
       selB.addEventListener("change", syncJob); syncJob(); syncShare(); navJob(selB.value === "job"); selB.addEventListener("change", function () { navJob(selB.value === "job"); });
       function tick() { cnt.textContent = body.value.length.toLocaleString() + " / 5,000자"; var dm = jmeta(); dm.images = imgs.slice(); draft(key, { title: title.value, body: body.value, category: selC.value, meta: dm }); }
@@ -751,6 +738,7 @@
       show(h("form", { class: "cm-form cm-write", onsubmit: function (ev) {
         ev.preventDefault();
         var t = title.value.trim(), bd = body.value.trim();
+        if (selB.value === "free" && !selC.value && !(post && !post.category)) { out.textContent = "분류를 고르세요."; out.hidden = false; selC.focus(); return; }
         if (selB.value === "free" && selC.value === SHARE_CAT) {
           if (!indSel.value) { out.textContent = "자료 공유 글은 업종을 골라 주세요(여러 업종에 맞으면 '업종 공통')."; out.hidden = false; indSel.focus(); return; }
           t = "[" + indSel.value + "] " + t.replace(SHARE_RE, "");
@@ -765,6 +753,11 @@
         if (isJob && !post && (mt.contact.length < 7 || /사서함|P\.?\s*O\.?\s*Box/i.test(mt.contact) || !(/@/.test(mt.contact) || /\d{2,4}-?\d{3,4}-?\d{4}/.test(mt.contact)))) { out.textContent = "채용 담당 연락처를 회사 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다."; out.hidden = false; J.contact.focus(); return; }
         if (isJob && !post && (mt.pay.length < 2 || !payOk.checked)) { out.textContent = "급여를 적고, 최저임금 이상인지 확인란에 체크해 주세요. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다."; out.hidden = false; (mt.pay.length < 2 ? J.pay : payOk).focus(); return; }
         if (isJob && /^http:\/\//i.test(mt.apply)) { out.textContent = "지원 페이지 주소는 https:// 로 시작해야 합니다."; out.hidden = false; J.apply.focus(); return; }
+        if (ME.verified === false) {
+          vslot.textContent = "";
+          add(vslot, verifyBox(function () { vslot.textContent = ""; var f = btn.form; if (f.requestSubmit) f.requestSubmit(); else btn.click(); }, true));
+          vslot.scrollIntoView({ block: "center" }); return;
+        }
         busy(btn, true, "저장 중…"); out.hidden = true;
         var rowU = { title: t, body: bd, category: selC.value }, rowI = { board: selB.value, category: selC.value, title: t, body: bd, author_id: ME.id };
         var metaOut = isJob ? mt : {};
@@ -782,9 +775,10 @@
           if (gone.length) sb.storage.from(IMG_BUCKET).remove(gone).then(done, done); else done();
         }, function (e) { out.textContent = msg(e) + " 작성하던 내용은 이 브라우저에 임시 저장되어 있습니다."; out.hidden = false; busy(btn, false, post ? "수정 저장" : "등록"); });
       } },
-        h("div", { class: "cm-row2" }, selB, selC), indSel, shareNote, jbox, title, body, imgBox, h("p", { class: "cm-cnt" }, cnt, h("span", { class: "hint" }, "작성 중인 내용은 이 브라우저에 임시 저장됩니다.")), out,
-        h("p", { class: "hint" }, "등록하면 ", h("a", { href: REL + "board/rules/", target: "_blank" }, "게시판 이용수칙"), "에 동의한 것으로 봅니다. 닉네임 ", h("b", null, ME.nickname), "(으)로 공개됩니다."),
-        h("p", { class: "btns" }, btn, h("a", { class: "btn btn-ghost", href: post ? url("view", { id: post.id }) : url("", { b: b }) }, "취소"))));
+        h("div", { class: "cm-row2" }, field("게시판", selB), field("분류", selC)), indSel, shareNote, jbox, field("제목", title), field("내용", body),
+        h("p", { class: "cm-cnt" }, h("span", { class: "hint" }, "실명·연락처·사업장명은 쓰지 않습니다."), cnt), imgBox, out, vslot,
+        h("p", { class: "hint cm-wfoot" }, "게시 닉네임 ", h("b", null, ME.nickname), " · ", h("a", { href: REL + "board/rules/", target: "_blank" }, "이용수칙"), " · 작성 중인 내용은 이 브라우저에 임시 저장"),
+        h("p", { class: "btns cm-wbtns" }, btn, h("a", { class: "btn btn-ghost", href: post ? url("view", { id: post.id }) : url("", { b: b }) }, "취소"))));
     }
     if (!id) return form(null);
     loading();
@@ -811,6 +805,7 @@
     return { el: h("label", { class: "cm-f" }, h("span", null, "비밀번호 확인"), c, m), same: chk, input: c };
   }
   function pageAccount() {
+    setHead(ME ? "마이페이지" : "로그인");
     var here = location.origin + location.pathname;
     function result(out, text, ok) { out.textContent = text; out.className = "cm-note " + (ok ? "cm-ok" : "cm-err"); out.hidden = false; }
     // 2026-11-27 보안: "/\\evil.example" 같은 주소가 외부로 나가던 것 — 같은 사이트 주소일 때만 이동
@@ -851,12 +846,30 @@
         susBox.textContent = "글쓰기가 정지된 상태입니다. 기간: " + (x.until ? when(x.until, true) + "까지" : "기한 없음") + " · 사유: " + x.reason + " — 이의가 있으면 문의 창구로 알려 주세요.";
         susBox.hidden = false;
       }, function () {});
+      // 2026-12-20 내 활동: 내가 쓴 글·댓글(최근 10개)
+      var act = h("div", { class: "cm-act" }, h("p", { class: "cm-load", role: "status" }, "불러오는 중…"));
+      Promise.all([
+        sb.from("posts").select("id,board,title,created_at,comment_count").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(10),
+        sb.from("comments").select("id,body,created_at,post_id,post:posts(id,title,deleted_at)").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(10)
+      ]).then(function (rr) {
+        var ps = rr[0].data || [], cs = ((rr[1].data) || []).filter(function (c) { return c.post && !c.post.deleted_at; });
+        function list(rows, f) { return rows.length ? h("ul", { class: "cm-act-l" }, rows.map(f)) : h("p", { class: "hint" }, "아직 없습니다."); }
+        var pane = h("div"), cur = "p";
+        var tb = h("div", { class: "cm-act-t", role: "tablist" });
+        function draw() {
+          tb.textContent = ""; pane.textContent = "";
+          [["p", "내 글 " + ps.length], ["c", "내 댓글 " + cs.length]].forEach(function (x) { add(tb, h("button", { type: "button", role: "tab", "aria-selected": String(cur === x[0]), onclick: function () { cur = x[0]; draw(); } }, x[1])); });
+          add(pane, cur === "p" ? list(ps, function (x) { return h("li", null, h("a", { href: url("view", { id: x.id }) }, h("span", { class: "cm-act-1" }, x.title + (x.comment_count ? " [" + x.comment_count + "]" : "")), h("span", { class: "cm-act-2" }, BOARDS[x.board] + " · " + when(x.created_at)))); })
+            : list(cs, function (c) { return h("li", null, h("a", { href: url("view", { id: c.post_id }) + "#c" + c.id }, h("span", { class: "cm-act-1" }, String(c.body || "").replace(/\s+/g, " ").slice(0, 70)), h("span", { class: "cm-act-2" }, c.post.title + " · " + when(c.created_at)))); }));
+        }
+        draw(); act.textContent = ""; add(act, [tb, pane]);
+      }, function () { act.textContent = ""; });
       return show(h("div", { class: "cm-auth" },
-        h("h2", { class: "h-sm" }, "마이페이지"), susBox, admBox, h("p", { class: "cm-note" }, "이메일 ", h("b", null, ME.email), " · 이메일은 다른 회원에게 보이지 않습니다."),
+        susBox, admBox, h("h2", { class: "h-sm" }, "내 활동"), act, h("p", { class: "cm-note" }, "이메일 ", h("b", null, ME.email), " · 이메일은 다른 회원에게 보이지 않습니다."),
         h("form", { class: "cm-form", onsubmit: function (ev) {
           ev.preventDefault(); busy(b1, true);
           sb.rpc("set_nickname", { p: nn.value.trim() }).then(function (r) { busy(b1, false); result(o1, r.error ? msg(r.error) : "닉네임을 바꿨습니다.", !r.error); });
-        } }, field("닉네임", nn, "한글·영문·숫자·밑줄 2~12자"), o1, h("p", { class: "btns" }, b1)),
+        } }, field("닉네임", nn, "한글·영문·숫자·밑줄 2~12자 · 바꿔도 이미 쓴 글에는 쓸 당시 닉네임이 남습니다"), o1, h("p", { class: "btns" }, b1)),
         h("form", { class: "cm-form", onsubmit: function (ev) {
           ev.preventDefault(); if (!c2.same()) { c2.input.focus(); return result(o2, "비밀번호가 서로 다릅니다. 다시 확인해 주세요."); } busy(b2, true);
           sb.auth.updateUser({ password: pw.value }).then(function (r) { busy(b2, false); if (!r.error) { pw.value = ""; c2.input.value = ""; c2.same(); } result(o2, r.error ? msg(r.error) : "비밀번호를 바꿨습니다.", !r.error); });
@@ -871,8 +884,7 @@
           h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", onclick: function () {
             if (window.prompt("탈퇴하려면 '탈퇴'라고 입력하세요.") !== "탈퇴") return;
             cleanMyPhotos().then(function () { return sb.rpc("delete_my_account"); }).then(function (r) { if (r.error) return result(o3, msg(r.error)); sb.auth.signOut().then(function () { location.href = url(""); }, function () { location.href = url(""); }); });
-          } }, "회원 탈퇴"))),
-        h("p", { class: "btns" }, h("a", { class: "btn", href: url("") }, "게시판으로"))));
+          } }, "회원 탈퇴")))));
     }
 
     var mode = qs("mode") === "join" ? "join" : qs("mode") === "reset" ? "reset" : "login";
@@ -960,7 +972,7 @@
     function go(t, extra) { var p = { tab: t }; for (var k in extra || {}) p[k] = extra[k]; history.replaceState(null, "", url("admin", p)); tab = t; draw(); }
     function head() {
       return h("div", { class: "cm-top" }, h("div", { class: "seg cm-tabs", role: "group", "aria-label": "운영 관리" },
-        TABS.map(function (t) { return h("button", { type: "button", class: "cm-tab", "aria-pressed": String(t[0] === tab), onclick: function () { go(t[0]); } }, t[1]); })), userBar());
+        TABS.map(function (t) { return h("button", { type: "button", class: "cm-tab", "aria-pressed": String(t[0] === tab), onclick: function () { go(t[0]); } }, t[1]); })));
     }
     function fail(e) {
       var m = String((e && e.message) || "");
