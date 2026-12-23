@@ -6,7 +6,7 @@
 --   2) 그 다음 Authentication > Sign In / Providers > Email 에서 'Confirm email' 을 끈다.
 --   거꾸로 하면 1)과 2) 사이에 가입한 사람도 메일 인증 없이 가입 처리되지만, 인증 기록이 없으므로 글은 못 쓴다(안전한 쪽으로 실패).
 --
--- 막는 것(서버에서 거절): 인증 기록이 없는 회원의 새 글·새 댓글(채용공고 포함), 사진 올리기.
+-- 막는 것(서버에서 거절): 인증 기록이 없는 회원의 새 글(채용공고 포함), 사진 올리기. 댓글과 '가입인사' 글은 2026-12-24 부터 인증 없이 받는다.
 -- 그대로 두는 것: 읽기, 로그인, 닉네임·비밀번호 변경, 자기 글 수정·삭제, 신고, 탈퇴. 운영자는 검사하지 않는다.
 --
 -- 인증 방법: 로그인한 회원이 자기 이메일로 인증 코드(또는 링크)를 받아 확인하면, 그 세션 토큰의 amr(인증 방식)에
@@ -85,6 +85,11 @@ language plpgsql security definer set search_path = public as $$
 begin
   if coalesce(current_setting('app.sys', true), '') = '1' then return new; end if;
   if auth.uid() is null or public.is_admin() then return new; end if;
+  -- 2026-12-24 운영자 결정: 댓글과 가입 인사는 인증 없이(open_greeting_comment_2026-12-24.sql 과 같은 내용)
+  if tg_table_name = 'comments' then return new; end if;
+  if tg_table_name = 'posts' then
+    if new.board = 'free' and new.category = '가입인사' then return new; end if;
+  end if;
   if not public.is_verified(auth.uid()) then raise exception 'VERIFY_REQUIRED'; end if;
   return new;
 end $$;

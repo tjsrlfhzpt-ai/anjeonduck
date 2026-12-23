@@ -31,7 +31,7 @@
   function seenSet(m) { try { localStorage.setItem(seenKey(), JSON.stringify(m)); } catch (e) {} }
   var JOB_POST = CFG.jobPost !== false, JOB_PAUSED = "채용공고 등록은 현재 준비 중입니다. 준비가 끝나면 다시 열겠습니다.";
   var ERR = {
-    LOGIN_REQUIRED: "로그인이 필요합니다.", SELF_REACTION: "내 글·댓글에는 공감할 수 없습니다.", BAD_PARENT: "답글을 달 댓글이 삭제되었거나 다른 글의 댓글입니다. 새로 고침 후 다시 시도하세요.", VERIFY_REQUIRED: "글·댓글·공감은 이메일 인증을 한 번 마친 뒤 쓸 수 있습니다.",
+    LOGIN_REQUIRED: "로그인이 필요합니다.", SELF_REACTION: "내 글·댓글에는 공감할 수 없습니다.", BAD_PARENT: "답글을 달 댓글이 삭제되었거나 다른 글의 댓글입니다. 새로 고침 후 다시 시도하세요.", VERIFY_REQUIRED: "이메일 인증을 한 번 마친 뒤 쓸 수 있습니다.",
     "Token has expired or is invalid": "인증 코드가 맞지 않거나 시간이 지났습니다. 코드를 다시 받아 주세요.", "Signups not allowed for otp": "가입된 이메일이 아닙니다.", RATE_LIMIT: "너무 빠르게 연속으로 등록했습니다. 잠시 뒤 다시 시도하세요.",
     DAILY_LIMIT: "오늘 쓸 수 있는 횟수를 넘었습니다. 내일 다시 시도하세요.", SUSPENDED: "글쓰기가 정지된 계정입니다. 마이페이지에서 기간과 사유를 확인할 수 있습니다.", ADMIN_ONLY: "운영자만 쓸 수 있는 기능입니다.",
     CANNOT_SUSPEND_ADMIN: "운영자 계정과 자기 자신은 정지할 수 없습니다.", REASON_REQUIRED: "사유를 2자 이상 적어 주세요.", BAD_DAYS: "기간은 1~3650일 사이로 정하세요.", USER_NOT_FOUND: "회원을 찾을 수 없습니다.", "Database error saving new user": "가입을 처리하지 못했습니다. 이용이 제한된 이메일일 수 있습니다. 문의 창구로 알려 주세요.", SIGNUP_BLOCKED: "이용이 제한된 이메일입니다. 문의 창구로 알려 주세요.",
@@ -221,7 +221,8 @@
       return ME;
     }, function () { ME.verified = null; return ME; });
   }
-  // 글·댓글을 처음 쓰기 전 1회 이메일 인증 상자. done() 은 인증이 끝난 뒤 다시 그릴 함수.
+  function needVerify(e) { return ME && ME.role !== "admin" && /VERIFY_REQUIRED/.test(String((e && e.message) || "")); }
+  // 글을 처음 쓰기 전 1회 이메일 인증 상자(댓글·가입 인사는 서버가 요구할 때만). done() 은 인증이 끝난 뒤 다시 그릴 함수.
   function verifyBox(done, compact) {
     var out = h("p", { class: "cm-note", role: "status", hidden: true });
     var code = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "10", pattern: "[0-9]{6,10}", placeholder: "메일로 받은 숫자 코드", "aria-label": "인증 코드" });
@@ -349,7 +350,7 @@
     if (/IMG_TYPE/.test(m)) return "사진 파일(JPG·PNG 등)만 올릴 수 있습니다.";
     if (/IMG_BIG/.test(m)) return "사진이 너무 큽니다. 더 작은 사진으로 올려 주세요.";
     if (/not found/i.test(m)) return "사진 첨부 기능을 준비하고 있습니다. 사진 없이 등록해 주세요.";
-    if (/row-level security|unauthorized|jwt/i.test(m)) return "사진을 올릴 권한이 없습니다. 다시 로그인해 주세요.";
+    if (/row-level security|unauthorized|jwt/i.test(m)) return ME && ME.verified === false ? "사진은 이메일 인증을 마친 회원만 붙일 수 있습니다. 사진 없이 등록해 주세요." : "사진을 올릴 권한이 없습니다. 다시 로그인해 주세요.";
     return "사진을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
   }
   function gallery(m) {
@@ -604,6 +605,7 @@
           busy(btn, true, "등록 중…"); out.hidden = true;
           var row = { post_id: post.id, body: body, author_id: ME.id }; if (parent) row.parent_id = (target || parent).id;   // 실제로 답한 댓글을 보내야 그 작성자에게 알림이 간다(서버가 한 단계로 모음)
           sb.from("comments").insert(row).select("id").then(function (r) {
+            if (r.error && needVerify(r.error)) { busy(btn, false, "등록"); vslot.textContent = ""; add(vslot, verifyBox(function () { vslot.textContent = ""; send(); }, true)); return; }
             if (r.error) { out.textContent = msg(r.error); out.className = "cm-note cm-err"; out.hidden = false; busy(btn, false, "등록"); return; }
             draft(dk, null); var nid = r.data && r.data[0] && r.data[0].id; if (nid) history.replaceState(null, "", location.pathname + location.search + "#c" + nid);
             pageView();
@@ -611,8 +613,7 @@
         }
         return h("form", { class: "cm-cbox" + (kind === "reply" ? " cm-cbox-r" : ""), onsubmit: function (ev) {
           ev.preventDefault();
-          if (ME.verified === false) { vslot.textContent = ""; add(vslot, verifyBox(function () { vslot.textContent = ""; send(); }, true)); return; }
-          send();
+          vslot.textContent = ""; send();
         } }, ta, h("div", { class: "cm-cbox-f" }, n, onCancel ? h("button", { type: "button", class: "linkbtn", onclick: onCancel }, "취소") : null, btn), out, vslot);
       }
       function loginBox(label) { return h("a", { class: "cm-cbox cm-cbox-login", href: url("account", { next: location.pathname + location.search }) }, label); }
@@ -779,11 +780,14 @@
         if (isJob && !post && (mt.contact.length < 7 || /사서함|P\.?\s*O\.?\s*Box/i.test(mt.contact) || !(/@/.test(mt.contact) || /\d{2,4}-?\d{3,4}-?\d{4}/.test(mt.contact)))) { out.textContent = "채용 담당 연락처를 회사 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다."; out.hidden = false; J.contact.focus(); return; }
         if (isJob && !post && (mt.pay.length < 2 || !payOk.checked)) { out.textContent = "급여를 적고, 최저임금 이상인지 확인란에 체크해 주세요. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다."; out.hidden = false; (mt.pay.length < 2 ? J.pay : payOk).focus(); return; }
         if (isJob && /^http:\/\//i.test(mt.apply)) { out.textContent = "지원 페이지 주소는 https:// 로 시작해야 합니다."; out.hidden = false; J.apply.focus(); return; }
-        if (ME.verified === false) {
+        function askVerify() {
           vslot.textContent = "";
           add(vslot, verifyBox(function () { vslot.textContent = ""; var f = btn.form; if (f.requestSubmit) f.requestSubmit(); else btn.click(); }, true));
-          vslot.scrollIntoView({ block: "center" }); return;
+          vslot.scrollIntoView({ block: "center" });
         }
+        // 가입 인사는 인증 없이 받는다(2026-12-24). 서버가 인증을 요구하면 그때 상자를 보여 준다
+        if (ME.verified === false && !(selB.value === "free" && selC.value === GREET_CAT)) { askVerify(); return; }
+        vslot.textContent = "";
         busy(btn, true, "저장 중…"); out.hidden = true;
         var rowU = { title: t, body: bd, category: selC.value }, rowI = { board: selB.value, category: selC.value, title: t, body: bd, author_id: ME.id };
         var metaOut = isJob ? mt : {};
@@ -793,6 +797,7 @@
         var req = post ? sb.from("posts").update(rowU).eq("id", post.id).select("id") : sb.from("posts").insert(rowI).select("id");
         req.then(function (r) {
           var row = r.data && r.data[0];
+          if (r.error && needVerify(r.error)) { busy(btn, false, post ? "수정 저장" : "등록"); askVerify(); return; }
           if (r.error || !row) { out.textContent = r.error ? msg(r.error) : ERR.NOT_ALLOWED; out.hidden = false; busy(btn, false, post ? "수정 저장" : "등록"); return; }
           draft(key, null);
           // 수정하면서 뺀 사진은 저장이 끝난 뒤에 지운다(실패해도 글은 이미 저장됨)
@@ -937,7 +942,7 @@
         sb.auth.signInWithPassword({ email: email.value.trim(), password: pw1.value }).then(function (r) { if (r.error) { busy(bl, false); return result(out, msg(r.error)); } goNext(); });
       } }, why(), h("h2", { class: "h-sm" }, "로그인"), field("이메일", email), field("비밀번호", pw1), out, h("p", { class: "btns" }, bl),
         h("p", { class: "cm-alt" }, sw("reset", "비밀번호 찾기")),
-        h("div", { class: "cm-joinbox" }, h("p", null, h("b", null, "아직 회원이 아니신가요?"), LATER ? " 가입은 무료이고 바로 끝납니다. 이름·전화번호는 받지 않고, 글을 처음 쓸 때 이메일 인증을 한 번만 합니다." : " 가입은 무료이고 1분이면 됩니다. 이메일 인증만 하면 되고 이름·전화번호는 받지 않습니다."),
+        h("div", { class: "cm-joinbox" }, h("p", null, h("b", null, "아직 회원이 아니신가요?"), LATER ? " 가입은 무료이고 바로 끝납니다. 이름·전화번호는 받지 않습니다." : " 가입은 무료이고 1분이면 됩니다. 이메일 인증만 하면 되고 이름·전화번호는 받지 않습니다."),
           h("a", { class: "btn btn-ghost btn-block", href: url("account", { mode: "join", next: qs("next") }) }, "무료 회원가입"))));
     }
     if (mode === "reset") {
@@ -969,14 +974,14 @@
             show(h("div", { class: "cm-auth cm-welcome" },
               h("img", { src: REL + "assets/img/ico/cheer.webp", width: "96", height: "96", alt: "" }),
               h("h2", { class: "h-sm" }, "가입이 완료되었습니다"),
-              h("p", { class: "cm-note cm-ok" }, h("b", null, (ME && ME.nickname) || n), " 님으로 로그인되었습니다. 글·댓글·채용공고를 처음 쓸 때 가입한 이메일로 한 번만 인증하면 됩니다."),
+              h("p", { class: "cm-note cm-ok" }, h("b", null, (ME && ME.nickname) || n), " 님으로 로그인되었습니다."),
               welcomeNext()));
           });
         }
         result(out, "인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 끝납니다. 메일이 안 보이면 스팸함을 확인하세요. 이미 가입한 이메일이라면 메일이 가지 않으니 로그인하거나 비밀번호 찾기를 이용하세요.", true);
       }).catch(function (e) { busy(bj, false); result(out, msg(e)); });
     } }, why(), h("h2", { class: "h-sm" }, "무료 회원가입"),
-      h("p", { class: "hint" }, LATER ? "누구나 무료로 바로 가입합니다. 이름·전화번호는 받지 않습니다. 이메일 인증은 글이나 채용공고를 처음 쓸 때 한 번만 합니다." : "누구나 무료로 가입합니다. 이름·전화번호는 받지 않고 이메일 인증만 하면 됩니다."),
+      h("p", { class: "hint" }, LATER ? "누구나 무료로 바로 가입합니다. 이름·전화번호는 받지 않습니다. 질문·자료 글을 처음 쓸 때만 이메일 인증을 한 번 합니다." : "누구나 무료로 가입합니다. 이름·전화번호는 받지 않고 이메일 인증만 하면 됩니다."),
       field("이메일", email, LATER ? "로그인과 글쓰기 전 1회 인증에 씁니다 · 다른 회원에게 보이지 않습니다" : "인증 메일을 받을 주소 · 다른 회원에게 보이지 않습니다"), field("비밀번호", pw2, "8자 이상"), cj.el, field("닉네임", nk, "한글·영문·숫자·밑줄 2~12자 · 글에 공개됩니다"),
       h("label", { class: "cm-chk" }, ag1, h("span", null, h("a", { href: REL + "board/rules/", target: "_blank" }, "게시판 이용수칙"), "에 동의합니다. (필수)")),
       h("div", { class: "cm-consent" }, h("b", null, "개인정보 수집·이용 안내"),

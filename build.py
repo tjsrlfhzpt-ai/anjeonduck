@@ -4098,7 +4098,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   <p class="hint bp-note">게시판의 글과 {word}은 회원 개인의 의견입니다. 법 적용 여부는 법령 원문과 소관 기관에서 확인하세요. 이 페이지는 하루 한 번 이상 게시판 내용으로 갱신되며, 최신 {word}은 게시판 화면에서 볼 수 있습니다.</p>
   {f'<nav class="bdn" aria-label="이전·다음 글">{nav}</nav>' if nav else ''}
   {f'<section class="bdr"><h2 class="h-sm">{e(BOARD_NAMES[bk])}의 다른 글</h2><ul>{rel_list}</ul></section>' if rel_list else ''}
-</article></section><aside class="col-side stack"><div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint"><li>읽기는 누구나, 쓰기는 이메일 인증을 마친 회원만 할 수 있습니다.</li><li>개인·사업장을 알아볼 수 있는 정보는 적지 마세요.</li></ul><p class="btns" style="margin-top:12px"><a class="btn btn-sm btn-ghost" href="../../rules/">이용수칙</a><a class="btn btn-sm btn-ghost" href="../../write/">글쓰기</a></p></div></aside></div>
+</article></section><aside class="col-side stack"><div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint"><li>읽기는 누구나, 쓰기는 회원만 할 수 있습니다.</li><li>개인·사업장을 알아볼 수 있는 정보는 적지 마세요.</li></ul><p class="btns" style="margin-top:12px"><a class="btn btn-sm btn-ghost" href="../../rules/">이용수칙</a><a class="btn btn-sm btn-ghost" href="../../write/">글쓰기</a></p></div></aside></div>
 <script type="application/ld+json">{ld_json}</script>"""
                 gr = bp_greet(p)
                 write(f"board/post/{pid}/index.html", page(site, "../../../", f"board/post/{pid}/", f'{p["title"]} — {BOARD_NAMES[bk]}', body, desc=desc_txt or p["title"], active="board/"), noindex=gr)
@@ -4138,7 +4138,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 </div></section>
 <div class="wrap legal-doc" style="max-width:860px;padding-bottom:48px">
   <h2>1. 가입과 계정</h2>
-  <p>이메일 인증을 마치면 가입됩니다. 이름·전화번호는 받지 않으며, 글에는 닉네임만 공개됩니다. 만 14세 이상만 가입할 수 있습니다. 계정은 본인만 쓰고 다른 사람에게 넘기지 않습니다.</p>
+  <p>이메일과 닉네임으로 가입하며, 글의 종류에 따라 처음 쓸 때 이메일 인증을 한 번 할 수 있습니다. 이름·전화번호는 받지 않으며, 글에는 닉네임만 공개됩니다. 만 14세 이상만 가입할 수 있습니다. 계정은 본인만 쓰고 다른 사람에게 넘기지 않습니다.</p>
   <h2>2. 올리면 안 되는 글</h2>
   <ul class="bul">
     <li>사람 이름·연락처·주민등록번호·얼굴 사진 등 개인을 알아볼 수 있는 정보(본인 것 포함)</li>
@@ -4263,7 +4263,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     <li><a href="../tools/"><b>계산·조회 도구</b><span>적용범위 판정, 법정교육 시간, 산업안전보건관리비, 과태료 기준, 안전검사 주기 등</span></a></li>
     <li><a href="../laws/"><b>법령</b><span>산업안전보건법령·중대재해처벌법령 현행 조문{f", 고용노동부 질의회시 {_gq_n:,}건" if _gq_n else ""}</span></a></li>
     <li><a href="../tools/ai/"><b>AI 도구</b><span>법령 AI 질문, 서식 AI 작성 도우미 등 — Google Gemini API 키(무료 발급)가 필요한 기능</span></a></li>
-    <li><a href="../board/"><b>게시판</b><span>자유게시판·Q&amp;A·채용공고. 읽기는 누구나, 쓰기는 이메일 인증 회원</span></a></li>
+    <li><a href="../board/"><b>게시판</b><span>자유게시판·Q&amp;A·채용공고. 읽기는 누구나, 쓰기는 회원</span></a></li>
     <li><a href="../brief/"><b>브리핑·소식</b><span>법령 개정·입법예고 등 안전보건 소식</span></a></li>
   </ul></section>
   <section><h2 class="h-sm">문의 · 오류 신고 · 제안</h2><p class="hint">목적에 맞는 창구를 골라 주세요. 회사명·실명·연락처 같은 개인정보는 꼭 필요한 경우가 아니면 적지 마세요.</p><ul class="ab-chs">{"".join(_chs)}</ul></section>
