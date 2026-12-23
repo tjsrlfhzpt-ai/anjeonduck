@@ -31,6 +31,7 @@ templates/*.csv       구글 시트 머리글 서식
 | `/tools/os-newhire/` 신규 근로자 배치 원스톱 | `apps/os-newhire.html` | `data/edu_contents.json`·`edu_hours.json`·`hazards.json` + 공통 엔진 |
 | `/tools/os-drill/` 훈련 원스톱 | `apps/os-drill.html` | 없음 — 훈련 6종 단계·확인 항목은 파일 안 `DR` + 공통 엔진 |
 | `/tools/tbm/` TBM 일지 | `apps/tbm.html` | `data/hazards.json` (위험요인 목록) |
+| `/tools/tbm-lite/` TBM 일지 간단버전 | `apps/tbm-lite.body.html` | `data/tbm_lite.json` — 업종 4개·작업별 위험요인·대책(사진은 `assets/docs.js` IndexedDB, 키 `tbm-lite:<문서>:0|1`) |
 | `/tools/risk/` 위험성평가서 | `apps/risk.html` | `data/hazards.json` |
 | `/tools/committee/` 산보위 회의록·공고·결과보고 | `apps/committee.html` | `apps/committee.tailwind.css` |
 | `/tools/council/` 협의체 회의록·개최 통보·결과보고 | `apps/council.html` | `apps/committee.tailwind.css` (산보위와 같이 씀 — 없는 모양은 파일 안 `<style>`에 일반 CSS로) |
