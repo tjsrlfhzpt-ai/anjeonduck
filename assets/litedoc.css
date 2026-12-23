@@ -39,7 +39,7 @@
 .ld-stage{overflow:hidden;border:1px solid var(--line);background:#fff}
 .ld-paper{width:var(--lw,210mm);transform-origin:0 0;color-scheme:light;word-break:keep-all;overflow-wrap:anywhere}
 .ld-page{position:relative;background:#fff;color:#111;overflow:hidden;box-sizing:border-box}
-.ld-page+.ld-page{border-top:1px dashed #999}
+.ld-page{margin:0 auto}.ld-page+.ld-page{border-top:1px dashed #999}
 .ld-page h3{position:absolute;left:0;right:0;margin:0;height:10mm;line-height:10mm;font-size:20pt;font-weight:800;text-align:center;color:#111;letter-spacing:0}
 .ld-c{position:absolute;box-sizing:border-box;outline:.25mm solid #333;outline-offset:-.125mm;display:flex;align-items:center;letter-spacing:0}
 .ld-c span{display:block;width:100%;white-space:pre-wrap;outline:none;min-height:1em}
