@@ -177,6 +177,8 @@ def bracket_company(title, site):
     name = m.group(1).strip()
     if re.search(r"BU$|사업부|본부|부문|연구소|센터$|[^가-힣](팀|실)$", name) or re.fullmatch(r".{1,10}(팀|실)", name):
         return ""   # [샤시안전BU]·[품질본부]처럼 회사 안 조직 이름은 회사 이름이 아니다
+    if re.fullmatch(r".{0,8}(직|직군|직무|전형)", name):
+        return ""   # [일반직]·[전문직]처럼 채용 구분을 적은 표기는 회사 이름이 아니다(2026-12-24 DL건설)
     if bracket_place(title):
         return ""   # [여수]·[대전공장]처럼 근무지를 적은 표기는 회사 이름이 아니다(근무지로 쓴다)
     if name.lower().replace(" ", "") == site.get("slug", "").lower() or name in site.get("company", ""):
