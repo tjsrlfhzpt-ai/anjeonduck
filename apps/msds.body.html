@@ -1,7 +1,7 @@
 <section class="phead no-print"><div class="wrap">
   <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>MSDS 관리</p>
   <h1>MSDS 관리 · 경고표지 · 관리요령</h1>
-  <p>제품의 물질안전보건자료(MSDS)를 붙여 넣으면 유해·위험문구, 예방조치문구, 신호어, 응급조치·취급·보호구 내용을 골라 채우고, 그림문자를 추천합니다. 여기서 바로 <b>용기 경고표지</b>(법 제115조), <b>작업공정별 관리요령 게시물</b>(시행규칙 제168조), <b>MSDS 교육 기록</b>(제169조)과 <b>관리대장</b>을 인쇄합니다. 입력 내용은 이 브라우저에만 저장됩니다.</p>
+  <p>제품의 물질안전보건자료(MSDS) PDF를 열거나 글자를 붙여 넣으면 유해·위험문구, 예방조치문구, 신호어, 응급조치·취급·보호구 내용을 골라 채우고, 그림문자를 추천합니다. 여기서 바로 <b>용기 경고표지</b>(법 제115조), <b>작업공정별 관리요령 게시물</b>(시행규칙 제168조), <b>MSDS 교육 기록</b>(제169조)과 <b>관리대장</b>을 인쇄합니다. 입력 내용은 이 브라우저에만 저장됩니다.</p>
 </div></section>
 
 <div class="wrap stack no-print ms-wrap" style="padding-top:8px;padding-bottom:48px">
@@ -29,7 +29,7 @@
       <thead><tr><th>제품명</th><th>사용 장소</th><th>그림문자</th><th>MSDS 개정일</th><th>게시·비치</th><th>경고표지</th><th>교육</th><th></th></tr></thead>
       <tbody id="mRows"></tbody>
     </table></div>
-    <div class="empty" id="mEmpty"><img src="../../assets/img/chem/msds.webp" width="96" height="96" alt="" style="display:block;margin:0 auto 10px"><p><b>아직 등록한 물질이 없습니다.</b></p><p class="hint" style="margin-top:6px">"＋ 물질 추가"를 누르고 제품 MSDS의 글자를 복사해 붙여 넣으면 대부분 칸이 자동으로 채워집니다.</p></div>
+    <div class="empty" id="mEmpty"><img src="../../assets/img/chem/msds.webp" width="96" height="96" alt="" style="display:block;margin:0 auto 10px"><p><b>아직 등록한 물질이 없습니다.</b></p><p class="hint" style="margin-top:6px">"＋ 물질 추가"를 누르고 제품 MSDS PDF를 열거나 글자를 붙여 넣으면 대부분 칸이 자동으로 채워집니다.</p></div>
     <div class="appr-panel"><p class="appr-panel-l">관리대장 결재란 <span class="muted">— 칸 이름·성명을 고치고, 서명 칸을 눌러 서명하세요</span></p><div data-appr="tool.msds"></div></div>
     <section class="lawbox">
       <h3>사업주가 할 일 (산업안전보건법 제114조·제115조)</h3>
@@ -46,10 +46,27 @@
   <!-- ② 물질 정보 -->
   <section class="ms-pane" data-pane="edit" hidden>
     <div class="ms-editbar"><strong id="mEditTitle">새 물질</strong><span class="grow"></span><span class="form-save" id="mSaved" aria-live="polite"></span><button type="button" class="btn btn-sm btn-ghost" id="mBack">← 관리대장</button></div>
+    <details class="ms-paste ms-find" id="mFindBox">
+      <summary>MSDS가 없다면 — 제품명으로 찾기</summary>
+      <div class="ms-findrow">
+        <label class="field"><span class="label">용기에 적힌 제품명·제품코드</span><input type="text" id="mFindQ" placeholder="예: 에폭시 희석제 024" autocomplete="off"></label>
+        <label class="field"><span class="label">제조사(선택)</span><input type="text" id="mFindM" placeholder="예: ○○페인트" autocomplete="off"></label>
+      </div>
+      <div class="btns"><button type="button" class="btn btn-sm" data-find="google">구글에서 PDF 찾기</button><button type="button" class="btn btn-sm btn-ghost" data-find="naver">네이버에서 찾기</button><a class="btn btn-sm btn-ghost" href="https://msds.kosha.or.kr/" target="_blank" rel="noopener">안전보건공단 MSDS ↗</a></div>
+      <p class="hint" id="mFindMsg" aria-live="polite">검색 버튼을 누르면 적은 제품명이 해당 검색 사이트로 전달됩니다.</p>
+      <p class="label" style="margin-top:10px">제조사 공식 자료실</p>
+      <ul class="ms-makers" id="mMakers"></ul>
+      <ul class="bul">
+        <li>이름이 비슷해도 등급·색상·제품코드가 다르면 MSDS가 다릅니다. 용기 라벨의 표기를 그대로 넣어 찾으세요.</li>
+        <li>2액형 제품은 주제와 경화제의 MSDS가 따로 있습니다. 희석제(신너)도 따로 받으세요.</li>
+        <li>검색에서 못 찾았거나 개정일이 오래됐으면 구입처에 최신 국문 MSDS를 요청하세요. 양도·제공하는 쪽이 MSDS를 제공해야 합니다(법 제111조).</li>
+      </ul>
+    </details>
     <details class="ms-paste" id="mPasteBox" open>
-      <summary>MSDS 붙여넣기로 자동 채우기</summary>
-      <ol class="ms-steps" aria-label="진행 순서"><li>① MSDS 붙여넣기</li><li>② 자동 추출</li><li>③ 원문 대조</li><li>④ 사용자 확인 체크</li><li>⑤ 경고표지 출력</li></ol>
-      <p class="hint">MSDS 파일(PDF·한글)을 열어 전체 선택(Ctrl+A) → 복사(Ctrl+C) 후 아래에 붙여 넣으세요. 1·2·4·7·8번 항목에서 제품명, 공급자, 신호어, H·P 문구, 응급조치, 취급 주의, 보호구를 찾아 채웁니다. 글자로 복사되지 않는 스캔본은 직접 입력하세요.</p>
+      <summary>MSDS PDF 열기 · 붙여넣기로 자동 채우기</summary>
+      <ol class="ms-steps" aria-label="진행 순서"><li>① PDF 열기·붙여넣기</li><li>② 자동 추출</li><li>③ 원문 대조</li><li>④ 사용자 확인 체크</li><li>⑤ 경고표지 출력</li></ol>
+      <div class="btns ms-pdfrow"><label class="btn" for="mPdf">MSDS PDF 열기</label><input type="file" id="mPdf" class="ms-file" accept="application/pdf,.pdf"><span class="hint" id="mPdfMsg" aria-live="polite">20MB까지. 파일은 이 기기에서만 읽고 서버로 보내지 않습니다.</span></div>
+      <p class="hint">PDF가 안 열리거나 한글 파일이면, 문서를 열어 전체 선택(Ctrl+A) → 복사(Ctrl+C) 후 아래에 붙여 넣으세요. 1·2·4·7·8번 항목에서 제품명, 공급자, 신호어, H·P 문구, 응급조치, 취급 주의, 보호구를 찾아 채웁니다. 글자로 복사되지 않는 스캔본은 직접 입력하세요.</p>
       <textarea id="mPaste" rows="7" placeholder="예) 1. 화학제품과 회사에 관한 정보&#10;가. 제품명 : ○○ 세척제&#10;...&#10;2. 유해성·위험성&#10;신호어 : 위험&#10;H225 고인화성 액체 및 증기&#10;P210 열·스파크·화염·고열로부터 멀리하시오 ..."></textarea>
       <div class="btns"><button type="button" class="btn" id="mParse">자동 채우기</button><button type="button" class="btn btn-ghost" id="mPasteClear">지우기</button><span class="hint" id="mParseMsg"></span></div>
     </details>
@@ -68,6 +85,15 @@
       <label class="field span2"><span class="label">MSDS 원본 주소(경고표지 QR용, 선택)</span><input type="url" data-f="url" placeholder="https:// — 공급사 MSDS 페이지나 사내 공유 폴더 링크"></label>
     </div>
 
+    <fieldset class="ms-fs"><legend>용기 크기 <span class="muted">— 경고표지 최소 크기 판정</span></legend>
+      <div class="ms-grid">
+        <label class="field"><span class="label">용기 용량(L)</span><input type="text" inputmode="decimal" data-f="vol" placeholder="예: 18 (500mL는 0.5)"></label>
+        <label class="field ms-side"><span class="label">옆면 둘레(cm)</span><input type="text" inputmode="decimal" data-f="girth" placeholder="5L 미만일 때"></label>
+        <label class="field ms-side"><span class="label">옆면 높이(cm)</span><input type="text" inputmode="decimal" data-f="height" placeholder="5L 미만일 때"></label>
+      </div>
+      <p class="hint" id="mVolMsg"></p>
+    </fieldset>
+
     <fieldset class="ms-fs"><legend>신호어</legend>
       <label class="check"><input type="radio" name="mSig" value="위험"><span><b class="sig-d">위험</b></span></label>
       <label class="check"><input type="radio" name="mSig" value="경고"><span><b class="sig-w">경고</b></span></label>
@@ -81,7 +107,7 @@
 
     <div class="ms-grid2">
       <label class="field"><span class="label">유해·위험 문구 (한 줄에 하나, 예: H225 고인화성 액체 및 증기)</span><textarea data-f="h" rows="6"></textarea>
-        <span class="hint">코드만 적으면 고시 별표 3 문구로 채웁니다 → <button type="button" class="lnk-btn" id="mFillH">코드로 문구 채우기</button></span></label>
+        <span class="hint">코드만 적으면 고시 별표 2 문구로 채웁니다 → <button type="button" class="lnk-btn" id="mFillH">코드로 문구 채우기</button></span></label>
       <label class="field"><span class="label">예방조치 문구 (한 줄에 하나)</span><textarea data-f="p" rows="6"></textarea>
         <span class="hint" id="mPCount"></span></label>
       <label class="field"><span class="label">응급조치 요령 (MSDS 4항)</span><textarea data-f="firstaid" rows="5"></textarea></label>
@@ -98,6 +124,19 @@
         <label class="field"><span class="label">비고</span><input type="text" data-f="note"></label>
       </div>
     </fieldset>
+    <details class="ms-paste" id="mCmpBox">
+      <summary>용기 라벨과 MSDS 대조 기록(선택)</summary>
+      <p class="hint">받은 MSDS가 지금 쓰는 그 제품의 것인지 확인한 기록입니다. 일치 여부는 직접 보고 고릅니다.</p>
+      <div class="ms-grid">
+        <label class="field span2"><span class="label">라벨에 적힌 제품명·등급·코드</span><input type="text" data-f="lbName"></label>
+        <label class="field span2"><span class="label">라벨에 적힌 제조사·공급사</span><input type="text" data-f="lbMaker"></label>
+        <label class="field"><span class="label">구성품</span><select class="sort" data-f="part"><option value="">고르기</option><option>단일 제품</option><option>주제</option><option>경화제</option><option>희석제(신너)</option><option>그 밖의 구성품</option></select></label>
+        <label class="field"><span class="label">MSDS 언어·적용 국가</span><input type="text" data-f="lang" placeholder="예: 국문·한국"></label>
+        <label class="field span2"><span class="label">다른 점·공급사에 물어볼 것</span><input type="text" data-f="cmpNote"></label>
+      </div>
+      <table class="gtab ms-cmp"><thead><tr><th>확인 항목</th><th>결과</th></tr></thead><tbody id="mCmp"></tbody></table>
+      <div class="btns"><button type="button" class="btn btn-sm btn-ghost" data-print="cmp">대조 기록 인쇄</button></div>
+    </details>
     <div class="ms-verify" id="mVerifyBox">
       <label class="check"><input type="checkbox" id="mVerify"><span><strong>MSDS 원문과 대조해 제품명·그림문자·신호어·유해·위험 문구·예방조치 문구·공급자 정보를 확인했습니다.</strong></span></label>
       <p class="hint" id="mVerifyMsg"></p>
@@ -114,14 +153,17 @@
         <p class="hint">법 제115조 · 시행규칙 제170조: 명칭, 그림문자, 신호어, 유해·위험문구, 예방조치문구, 공급자 정보를 모두 담습니다.</p>
         <label class="field"><span class="label">크기·배치 (A4 한 장 기준)</span>
           <select class="sort" id="mSize">
-            <option value="1">A4 1장 (큰 용기·드럼)</option>
-            <option value="2">A5 크기 2장</option>
-            <option value="4" selected>A6 크기 4장</option>
-            <option value="8">소형 8장 (약 99×67mm)</option>
+            <option value="1">A4 1장 (186×268mm)</option>
+            <option value="2">A5 크기 2장 (186×132mm)</option>
+            <option value="4" selected>A6 크기 4장 (91×132mm)</option>
+            <option value="8">소형 8장 (91×64mm)</option>
           </select></label>
+        <p class="ms-sizemsg" id="mSizeMsg" role="status"></p>
         <label class="check"><input type="checkbox" id="mP6"><span>예방조치 문구가 7개 이상이면 6개만 싣고 "그 밖의 예방조치 문구는 물질안전보건자료 참조"로 표시</span></label>
+        <div class="ms-p6" id="mP6Box" hidden></div>
+        <label class="check" id="mMiniRow" hidden><input type="checkbox" id="mMini"><span>100g·100mL 이하 용기: 명칭·그림문자·신호어·공급자 정보만 표시(고시 제6조제2항)</span></label>
         <label class="check"><input type="checkbox" id="mQr" checked><span>MSDS 원본 주소가 있으면 QR 코드 넣기</span></label>
-        <p class="hint">용기 크기별 최소 표지 크기와 문구 생략 기준은 고시에서 정합니다. 인쇄 전에 <a href="#" data-link="2" target="_blank" rel="noopener">고시 원문</a>을 확인하세요.</p>
+        <p class="hint">크기·문구 생략 기준은 <a href="#" data-link="2" target="_blank" rel="noopener">고시</a> 제6조·제6조의2·별표 3을 따릅니다. 인쇄 창에서 배율을 100%(실제 크기)로 두어야 판정한 크기로 나옵니다.</p>
         <div class="btns"><button type="button" class="btn" data-print="label">경고표지 인쇄</button></div>
       </section>
       <section class="ms-out">
@@ -172,6 +214,21 @@
 <style>
 /* 미리보기: 표지 높이가 정해져 있지 않아 문구 칸이 0으로 접히던 것을 편다 */
 .ms-preview .lb-body{flex:none;overflow:visible}
+/* 그림문자: 마름모 넓이가 표지 넓이의 1/40 이상이 되는 크기(고시 별표 3) */
+.lb-wrap.n1 .lb .lb-pic{width:51mm;height:51mm}.lb-wrap.n2 .lb .lb-pic{width:36mm;height:36mm}.lb-wrap.n4 .lb .lb-pic{width:25.5mm;height:25.5mm}.lb-wrap.n8 .lb .lb-pic{width:17.5mm;height:17.5mm}
+.lb-wrap.n8 .lb .lb-pics{gap:2px}.lb-wrap.n8 .lb .lb-top{gap:4px}.lb-wrap.n8 .lb .lb-sig{padding:0 4px;border-width:2px}
+.lb-wrap.n8 .lb .lb-body{column-count:2;column-gap:8px}.lb-wrap.n8 .lb .lb-h{break-after:avoid}.lb-wrap.n8 .lb li{break-inside:avoid}.lb-wrap.n8 .lb .lb-body ul{padding-left:9px}
+.ms-preview{overflow-x:auto}
+.ms-preview .lb-wrap.n1,.ms-preview .lb-wrap.n2{max-width:186mm}.ms-preview .lb-wrap.n4,.ms-preview .lb-wrap.n8{max-width:91mm}
+.ms-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.ms-file:focus-visible+.hint{outline:2px solid var(--blue)}
+.ms-pdfrow{position:relative;align-items:center;margin:10px 0}
+.ms-findrow{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:10px 0}
+.ms-makers{list-style:none;margin:6px 0 12px;padding:0;border-top:1px solid var(--line)}
+.ms-makers li{padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}.ms-makers a{font-weight:700}.ms-makers span{color:var(--muted);margin-left:8px;font-size:13px}
+.ms-sizemsg{font-size:13.5px;font-weight:600;margin:0}.ms-sizemsg.no{color:var(--red)}.ms-sizemsg.ok{color:var(--green)}
+.ms-p6{border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-height:220px;overflow:auto;font-size:13px}
+.ms-cmp{margin:10px 0}.ms-cmp select{height:36px}
+@media (max-width:640px){.ms-findrow{grid-template-columns:1fr}.ms-makers span{display:block;margin-left:0}}
 /* 인쇄 카드 안의 입력 칸은 2열(좁은 카드에서 4열이면 글자가 잘림) */
 .ms-out .ms-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:640px){.ms-out .ms-grid{grid-template-columns:1fr}}
@@ -204,6 +261,11 @@
     var set = {};
     hCodes(h).forEach(function (c) { Object.keys(D.pic_by_h).forEach(function (k) { if (D.pic_by_h[k].indexOf(c) >= 0) set[k] = true; }); });
     // GHS 우선순위: 해골(급성독성)이 있으면 느낌표를 쓰지 않는다
+    // 고시 제6조의2제2항: 부식성이 있으면 피부·눈 자극성, 호흡기 과민성이 있으면 피부 과민성·피부·눈 자극성 때문에 붙는 느낌표를 뺀다
+    var drop = {};
+    if (set.GHS05) ["H315", "H319"].forEach(function (c) { drop[c] = 1; });
+    if (hCodes(h).indexOf("H334") >= 0) ["H315", "H317", "H319"].forEach(function (c) { drop[c] = 1; });
+    if (set.GHS07 && !hCodes(h).some(function (c) { return D.pic_by_h.GHS07.indexOf(c) >= 0 && !drop[c]; })) delete set.GHS07;
     if (set.GHS06) delete set.GHS07;
     return Object.keys(set).sort();
   }
@@ -259,14 +321,14 @@
   });
 
   // ---------------- ② 편집
-  var FIELDS = ["name", "dept", "place", "cas", "supplier", "tel", "addr", "msdsDate", "qty", "url", "h", "p", "firstaid", "handling", "ppe", "spill", "posted", "labeled", "trained", "note"];
-  function newItem() { cur = { id: uid(), created: ymd(), pics: [], signal: "" }; fillForm(); $("mPasteBox").open = true; show("edit"); setTimeout(function () { $("mPaste").focus(); }, 300); }
+  var FIELDS = ["name", "dept", "place", "cas", "supplier", "tel", "addr", "msdsDate", "qty", "url", "h", "p", "firstaid", "handling", "ppe", "spill", "posted", "labeled", "trained", "note", "vol", "girth", "height", "lbName", "lbMaker", "part", "lang", "cmpNote"];
+  function newItem() { cur = { id: uid(), created: ymd(), pics: [], signal: "" }; fillForm(); $("mPasteBox").open = true; $("mPaste").value = ""; $("mParseMsg").textContent = ""; $("mPdfMsg").textContent = PDF_HINT; show("edit"); }
   function edit(id) { cur = S.items.filter(function (x) { return x.id === id; })[0]; if (!cur) return; fillForm(); $("mPasteBox").open = false; show("edit"); }
   function fillForm() {
     FIELDS.forEach(function (f) { var el = document.querySelector('[data-f="' + f + '"]'); if (el) el.value = cur[f] || ""; });
     [].forEach.call(document.getElementsByName("mSig"), function (r) { r.checked = (cur.signal || "") === r.value; });
     $("mEditTitle").textContent = cur.name ? cur.name : "새 물질"; $("mDel").hidden = !S.items.some(function (x) { return x.id === cur.id; });
-    drawPics(); countP(); say(""); drawVerify();
+    drawPics(); countP(); drawVol(); drawCmp(); say(""); drawVerify();
   }
   function drawVerify() {
     $("mVerify").checked = !!cur.verified; $("mAutoBadge").hidden = !(cur.auto && !cur.verified);
@@ -289,6 +351,7 @@
     }).join("");
     var miss = sug.filter(function (k) { return sel.indexOf(k) < 0; }), extra = sel.filter(function (k) { return sug.indexOf(k) < 0; });
     $("mPicHint").textContent = sug.length ? ("— H 코드 기준 추천 " + sug.length + "개" + (miss.length ? ", 아직 안 고른 추천 " + miss.length + "개" : "") + (extra.length ? ", 추천 밖 선택 " + extra.length + "개" : "")) : "";
+    if (sel.length > D.label_rules.pic_max) $("mPicHint").textContent += " — 5개 이상이면 4개만 표시해도 됩니다(고시 제6조의2)";
   }
   $("mPics").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-pic]"); if (!b) return;
@@ -296,7 +359,7 @@
     if (i >= 0) cur.pics.splice(i, 1); else cur.pics.push(k);
     cur.pics.sort(); unverify(); drawPics(); dirty();
   });
-  function countP() { var n = lines(document.querySelector('[data-f="p"]').value).length; $("mPCount").textContent = n ? "예방조치 문구 " + n + "개" + (n > 6 ? " — 경고표지에는 6개만 싣는 옵션을 쓸 수 있습니다" : "") : ""; }
+  function countP() { var n = lines(document.querySelector('[data-f="p"]').value).length; $("mPCount").textContent = n ? "예방조치 문구 " + n + "개" + (n > 6 ? " — 경고표지에는 6개만 골라 실을 수 있습니다" : "") : ""; }
   var dt;
   function dirty() { say("저장 안 됨"); clearTimeout(dt); dt = setTimeout(function () { if (cur && (cur.name || "").trim()) commit(true); }, 1200); }
   document.querySelector('[data-pane="edit"]').addEventListener("input", function (ev) {
@@ -304,10 +367,13 @@
     if (CRIT[ev.target.dataset.f]) unverify();
     if (ev.target.dataset.f === "h") drawPics();
     if (ev.target.dataset.f === "p") countP();
+    if (/^(vol|girth|height)$/.test(ev.target.dataset.f || "")) drawVol();
     if (ev.target.dataset.f === "name") $("mEditTitle").textContent = ev.target.value || "새 물질";
     dirty();
   });
-  document.querySelector('[data-pane="edit"]').addEventListener("change", function (ev) { if (ev.target.name === "mSig") { unverify(); dirty(); } });
+  document.querySelector('[data-pane="edit"]').addEventListener("change", function (ev) { if (ev.target.name === "mSig") { unverify(); dirty(); }
+    if (ev.target.dataset.cmp) { cur.cmp = cur.cmp || {}; cur.cmp[ev.target.dataset.cmp] = ev.target.value; cur.cmpDate = ymd(); dirty(); } });
+
   function commit(quiet) {
     readForm();
     if (!cur.name) { if (!quiet) { say("제품명을 적어 주세요"); document.querySelector('[data-f="name"]').focus(); } return false; }
@@ -328,7 +394,114 @@
     ta.value = lines(ta.value).map(function (l) {
       var m = l.match(/^(H\d{3})\s*$/); if (m && D.h[m[1]]) { n++; return m[1] + " " + D.h[m[1]]; } return l;
     }).join("\n");
-    drawPics(); dirty(); say(n ? n + "개 문구를 고시 별표 3으로 채웠습니다 — MSDS 2항과 대조하세요" : "문구 없이 코드만 적힌 줄이 없습니다");
+    drawPics(); dirty(); say(n ? n + "개 문구를 고시 별표 2로 채웠습니다 — MSDS 2항과 대조하세요" : "문구 없이 코드만 적힌 줄이 없습니다");
+  });
+
+  // ---------------- 용기 크기 → 표지 최소 크기(고시 별표 3)
+  var R = D.label_rules;
+  function num(v) { v = String(v == null ? "" : v).replace(/,/g, "").trim(); return /^\d*\.?\d+$/.test(v) ? parseFloat(v) : 0; }
+  function printArea(n) { var a = R.print[n]; return a.w * a.h / 100; }
+  function need(it) {
+    // cm2: 필요한 표지 넓이, 0 이면 아직 판정할 수 없음
+    var v = num(it.vol); if (!v) return { v: 0, cm2: 0 };
+    for (var i = 0; i < R.min_area.length; i++) if (v >= R.min_area[i].from) return { v: v, cm2: R.min_area[i].cm2 };
+    return { v: v, small: true, cm2: num(it.girth) * num(it.height) * R.small_ratio };
+  }
+  function fitSizes(cm2) { return ["8", "4", "2", "1"].filter(function (n) { return printArea(n) >= cm2; }); }
+  function f1(x) { return String(Math.round(x * 10) / 10); }
+  function sizeText(it) {
+    var q = need(it);
+    if (!q.v) return "";
+    if (!q.cm2) return "5L 미만 용기는 윗면·아랫면을 뺀 겉넓이의 5% 이상이어야 합니다. 옆면 둘레와 높이를 적으면 계산합니다.";
+    return "이 용기의 경고표지는 " + f1(q.cm2) + "㎠ 이상이어야 합니다.";
+  }
+  function drawVol() {
+    var it = { vol: document.querySelector('[data-f="vol"]').value, girth: document.querySelector('[data-f="girth"]').value, height: document.querySelector('[data-f="height"]').value };
+    var q = need(it);
+    [].forEach.call(document.querySelectorAll(".ms-side"), function (x) { x.hidden = !q.small; });
+    $("mVolMsg").textContent = String(it.vol).trim() && !q.v ? "용량은 숫자로 적어 주세요(L 기준)." : (sizeText(it) || "용량을 적으면 필요한 표지 크기를 알려 주고, 인쇄할 때 맞는 크기를 골라 둡니다.");
+  }
+
+  // ---------------- 라벨·MSDS 대조
+  var CMP = [["name", "제품명·등급·코드가 라벨과 같다"], ["maker", "제조사·공급사가 라벨과 같다(다르면 관계를 확인했다)"], ["part", "구성품(주제·경화제·희석제)에 맞는 문서다"], ["ver", "국문·국내용 문서이고 최신 개정본인지 확인했다"]];
+  var CMPV = ["", "일치", "불일치", "확인 필요"];
+  function drawCmp() {
+    var c = cur.cmp || {};
+    $("mCmp").innerHTML = CMP.map(function (x) { return "<tr><td>" + x[1] + '</td><td><select class="sort" data-cmp="' + x[0] + '" aria-label="' + x[1] + '">' + CMPV.map(function (v) { return '<option value="' + v + '"' + ((c[x[0]] || "") === v ? " selected" : "") + ">" + (v || "고르기") + "</option>"; }).join("") + "</select></td></tr>"; }).join("");
+  }
+
+  // ---------------- MSDS 찾기
+  $("mMakers").innerHTML = D.finder.makers.map(function (m) { return '<li><a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.n) + " ↗</a><span>" + esc(m.d) + "</span></li>"; }).join("");
+  $("mFindBox").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-find]"); if (!b) return;
+    var q = $("mFindQ").value.trim(), m = $("mFindM").value.trim();
+    if (!q) { $("mFindMsg").textContent = "제품명을 먼저 적어 주세요."; $("mFindQ").focus(); return; }
+    var t = [m, q, "물질안전보건자료"].filter(Boolean).join(" ");
+    window.open(b.dataset.find === "google" ? "https://www.google.com/search?q=" + encodeURIComponent(t + " filetype:pdf") : "https://search.naver.com/search.naver?query=" + encodeURIComponent(t + " MSDS"), "_blank", "noopener");
+  });
+
+  // ---------------- PDF 열기 (pdf.js 는 PDF 를 고를 때만 내려받음, 파일은 기기 안에서만 읽음)
+  var PDF_HINT = "20MB까지. 파일은 이 기기에서만 읽고 서버로 보내지 않습니다.", pdfLib = null, pdfSeq = 0;
+  function loadPdf() {
+    if (!pdfLib) {
+      var base = new URL(ROOT + "assets/vendor/pdfjs/", document.baseURI).href;
+      pdfLib = import(base + "pdf.min.mjs").then(function (m) { m.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs"; return { m: m, base: base }; });
+      pdfLib.catch(function () { pdfLib = null; });
+    }
+    return pdfLib;
+  }
+  function pageLines(items) {
+    // 글자 조각을 높이(y)로 묶고 왼쪽부터 이어 붙여 줄로 만든다
+    var rows = [];
+    items.forEach(function (it) {
+      if (!it.str || !it.str.trim()) return;
+      var x = it.transform[4], y = it.transform[5], h = Math.abs(it.transform[3]) || it.height || 10;
+      var row = null;
+      for (var i = rows.length - 1; i >= 0 && i > rows.length - 40; i--) if (Math.abs(rows[i].y - y) < Math.min(h, rows[i].h) * 0.5) { row = rows[i]; break; }
+      if (!row) { row = { y: y, h: h, c: [] }; rows.push(row); }
+      row.c.push({ x: x, w: it.width || 0, s: it.str, h: h });
+    });
+    rows.sort(function (a, b) { return b.y - a.y; });
+    return rows.map(function (r) {
+      r.c.sort(function (a, b) { return a.x - b.x; });
+      var out = "", end = null, last = null;
+      r.c.forEach(function (c) {
+        if (last && c.s === last.s && Math.abs(c.x - last.x) < 1.5) return; // 굵게 보이려고 겹쳐 찍은 글자
+        if (end !== null && c.x - end > c.h * 0.18 && !/\s$/.test(out)) out += " ";
+        out += c.s; end = c.x + c.w; last = c;
+      });
+      return out.replace(/\s+$/, "");
+    });
+  }
+  $("mPdf").addEventListener("change", function () {
+    var f = this.files && this.files[0], msg = $("mPdfMsg"), seq = ++pdfSeq, owner = cur; this.value = "";
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { msg.textContent = "파일이 20MB를 넘습니다. 글자를 복사해 붙여 넣으세요."; return; }
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { msg.textContent = "PDF 파일만 열 수 있습니다. 한글·워드 파일은 글자를 복사해 붙여 넣으세요."; return; }
+    msg.textContent = "PDF를 읽는 중입니다…";
+    var task = null;
+    Promise.all([loadPdf(), f.arrayBuffer()]).then(function (a) {
+      task = a[0].m.getDocument({ data: new Uint8Array(a[1]), cMapUrl: a[0].base + "cmaps/", cMapPacked: true, isEvalSupported: false, stopAtErrors: false });
+      return task.promise;
+    }).then(function (doc) {
+      var n = Math.min(doc.numPages, 40), out = [], chain = Promise.resolve();
+      for (var i = 1; i <= n; i++) (function (k) {
+        chain = chain.then(function () { return doc.getPage(k); }).then(function (pg) { return pg.getTextContent().then(function (t) { out.push(pageLines(t.items).join("\n")); pg.cleanup(); }); });
+      })(i);
+      return chain.then(function () { return { t: out.join("\n"), n: n, all: doc.numPages }; });
+    }).then(function (r) {
+      if (seq !== pdfSeq || cur !== owner) return;
+      if (r.t.replace(/\s/g, "").length < 80) { msg.textContent = "글자가 없는 스캔본 PDF입니다. 내용을 보고 직접 입력하세요."; return; }
+      $("mPaste").value = r.t;
+      msg.textContent = f.name + " — " + r.n + "쪽을 읽었습니다" + (r.all > r.n ? "(전체 " + r.all + "쪽 중 앞부분)" : "") + ".";
+      $("mParse").click();
+    }).catch(function (e) {
+      if (seq !== pdfSeq) return;
+      msg.textContent = e && e.name === "PasswordException" ? "암호가 걸린 PDF입니다. 암호를 푼 파일을 고르거나 글자를 복사해 붙여 넣으세요."
+        : e && e.name === "InvalidPDFException" ? "PDF로 읽을 수 없는 파일입니다. 파일이 깨졌는지 확인하세요."
+        : "이 브라우저에서 PDF를 읽지 못했습니다. 글자를 복사해 붙여 넣으세요.";
+      if (window.console) console.warn("MSDS PDF:", e);
+    }).then(function () { if (task) try { task.destroy(); } catch (e) { /* 이미 닫힘 */ } });
   });
 
   // ---------------- MSDS 붙여넣기 해석
@@ -336,7 +509,7 @@
   function sections(t) {
     var ls = t.split(/\n/), marks = [];
     ls.forEach(function (l, i) {
-      var m = l.match(/^\s*(\d{1,2})\s*[.)]\s*(.{2,40})$/) || l.match(/^\s*(\d{1,2})\s*[.)]\s*(.+)$/);
+      var m = l.match(/^\s*(\d{1,2})\s*[.):：–-]\s*(.+)$/);
       if (!m) return; var n = +m[1]; if (n < 1 || n > 16) return;
       if (SEC[n - 1].test(m[2]) && !marks.some(function (x) { return x.n === n; })) marks.push({ n: n, i: i });
     });
@@ -369,7 +542,7 @@
     var LBL = { name: "제품명", supplier: "공급자", addr: "주소", tel: "전화", cas: "CAS", firstaid: "응급조치", handling: "취급주의", ppe: "보호구", spill: "화재·누출" };
     function set(f, v) { if (!v) return; var el = document.querySelector('[data-f="' + f + '"]'); if (el && el.value.trim() !== v) { el.value = v; got.push(LBL[f] || f); } }
     var s1 = sec[1] || all;
-    set("name", pick(s1, /제[ \t]*품[ \t]*명[ \t]*[:：]?[ \t]*([^\n]+)/));
+    set("name", pick(s1, /제[ \t]*품[ \t]*명[ \t]*[:：]?[ \t]*\n?[ \t]*(?![가-하][.)]|\d+[.)])([^\n]+)/));
     set("supplier", pick(s1, /(?:회[ \t]*사[ \t]*명|업[ \t]*체[ \t]*명|상[ \t]*호|공급자[ \t]*정보|제조자[ \t]*정보)[ \t]*[:：][ \t]*([^\n]+)/) || pick(s1, /(?:회[ \t]*사[ \t]*명|상[ \t]*호)[ \t]+([^\n:：]+)/));
     set("addr", pick(s1, /주[ \t]*소[ \t]*[:：]?[ \t]*([^\n]+)/));
     set("tel", pick(s1, /(?:긴급[ \t]*전화[ \t]*번호|긴급[ \t]*연락처|전화[ \t]*번호|연[ \t]*락[ \t]*처)[ \t]*[:：]?[ \t]*([0-9\-()~, ]{7,})/));
@@ -406,6 +579,54 @@
     if (!$("eWho").value) { try { $("eWho").value = (JSON.parse(localStorage.getItem("safetake.profile") || "{}") || {}).manager || ""; } catch (e) { /* 저장소를 못 쓰는 환경 */ } }
     preview();
   }
+  function pcat(l) { var m = l.match(/P([1-5])\d{2}/); return m ? (+m[1] <= 2 ? "예방" : { 3: "대응", 4: "저장", 5: "폐기" }[m[1]]) : ""; }
+  function autoP(ps) {
+    // 고시 제6조의2제5항제2호: 예방·대응·저장·폐기 각 1개 이상을 넣어 6개
+    var on = [];
+    ["예방", "대응", "저장", "폐기"].forEach(function (c) { for (var i = 0; i < ps.length; i++) if (pcat(ps[i]) === c) { on.push(i); break; } });
+    for (var i = 0; i < ps.length && on.length < R.p_max; i++) if (on.indexOf(i) < 0) on.push(i);
+    return on.sort(function (a, b) { return a - b; }).map(function (i) { return ps[i]; });
+  }
+  function chosenP(it) { var ps = lines(it.p), c = (it.p6 || []).filter(function (x) { return ps.indexOf(x) >= 0; }); return c.length ? ps.filter(function (x) { return c.indexOf(x) >= 0; }) : autoP(ps); }
+  function p6Problem(it) {
+    var ps = lines(it.p), c = chosenP(it), miss = ["예방", "대응", "저장", "폐기"].filter(function (k) { return ps.some(function (x) { return pcat(x) === k; }) && !c.some(function (x) { return pcat(x) === k; }); });
+    if (c.length !== R.p_max) return c.length + "개를 골랐습니다 — 6개를 고르세요.";
+    if (miss.length) return miss.join("·") + " 문구가 빠졌습니다 — 분류마다 1개 이상 넣어야 합니다.";
+    return "";
+  }
+  function useP6(it) { return $("mP6").checked && lines(it.p).length > R.p_max; }
+  function useMini(it) { var v = num(it.vol); return v > 0 && v <= R.mini_l && $("mMini").checked; }
+  function drawP6() {
+    var box = $("mP6Box"), v = cur ? num(cur.vol) : 0;
+    $("mMiniRow").hidden = !(v > 0 && v <= R.mini_l);
+    box.hidden = !cur || !useP6(cur) || useMini(cur); if (box.hidden) return;
+    var ps = lines(cur.p), c = chosenP(cur), bad = p6Problem(cur), un = ps.some(function (x) { return !pcat(x); });
+    box.innerHTML = '<p class="' + (bad ? "ms-sizemsg no" : "hint") + '">' + (bad || "실을 6개를 고릅니다. 예방·대응·저장·폐기에서 1개씩은 넣어 두었습니다.") + (un ? " P 코드가 없는 문구는 분류를 알 수 없어 직접 확인해야 합니다." : "") + "</p>" +
+      ps.map(function (x, i) { return '<label class="check"><input type="checkbox" data-p6="' + i + '"' + (c.indexOf(x) >= 0 ? " checked" : "") + "><span>" + (pcat(x) ? "[" + pcat(x) + "] " : "") + esc(x) + "</span></label>"; }).join("");
+  }
+  $("mP6Box").addEventListener("change", function (ev) {
+    if (ev.target.dataset.p6 == null || !cur) return;
+    var ps = lines(cur.p); cur.p6 = [].map.call($("mP6Box").querySelectorAll("input:checked"), function (x) { return ps[+x.dataset.p6]; });
+    var i = S.items.findIndex(function (x) { return x.id === cur.id; }); if (i >= 0) { S.items[i] = cur; save(); }
+    var y = $("mP6Box").scrollTop, at = ev.target.dataset.p6; preview(); $("mP6Box").scrollTop = y; var el = $("mP6Box").querySelector('[data-p6="' + at + '"]'); if (el) el.focus({ preventScroll: true });
+  });
+  var sizedFor = "";
+  function autoSize() {
+    // 물질·용량이 바뀌었을 때만 맞는 크기로 바꾼다(그 뒤 직접 고른 크기는 그대로)
+    var k = cur ? [cur.id, cur.vol, cur.girth, cur.height].join("|") : ""; if (k === sizedFor) return; sizedFor = k;
+    var q = cur ? need(cur) : {}; if (q.cm2) $("mSize").value = fitSizes(q.cm2)[0] || "1";
+    $("mMini").checked = false;
+  }
+  function sizeCheck() {
+    var el = $("mSizeMsg"), q = cur ? need(cur) : {}, n = $("mSize").value, a = printArea(n);
+    if (!q.v) { el.className = "ms-sizemsg muted"; el.textContent = cur ? "② 물질 정보에 용기 용량을 적으면 이 크기로 충분한지 판정합니다." : ""; return true; }
+    if (!q.cm2) { el.className = "ms-sizemsg muted"; el.textContent = sizeText(cur); return true; }
+    var ok = a >= q.cm2, fit = fitSizes(q.cm2);
+    el.className = "ms-sizemsg " + (ok ? "ok" : "no");
+    el.textContent = "용기 " + q.v + "L: " + f1(q.cm2) + "㎠ 이상 필요, 고른 크기 " + f1(a) + "㎠ — " + (ok ? "충분합니다." : fit.length ? "작습니다. '" + $("mSize").querySelector('option[value="' + fit[0] + '"]').textContent + "' 이상을 고르세요." : "A4 한 장으로는 부족합니다. 더 큰 용지에 확대 인쇄하세요.");
+    return ok;
+  }
+  $("mMini").addEventListener("change", preview);
   $("mPick").addEventListener("change", function () { cur = S.items.filter(function (x) { return x.id === $("mPick").value; })[0] || null; drawOut(); });
   ["mSize", "mP6", "mQr"].forEach(function (id) { $(id).addEventListener("change", preview); });
   var QR = null, qrLoading = false;
@@ -421,14 +642,14 @@
     try { var q = QR(0, "M"); q.addData(url); q.make(); return '<div class="lb-qr">' + q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }) + "<span>MSDS 원본</span></div>"; } catch (e) { return ""; }
   }
   function labelHtml(it) {
-    var ps = lines(it.p), cut = $("mP6").checked && ps.length > 6;
-    if (cut) ps = ps.slice(0, 6).concat(["그 밖의 예방조치 문구는 물질안전보건자료를 참조하시오."]);
+    var ps = lines(it.p), mini = useMini(it);
+    if (useP6(it)) ps = chosenP(it).concat(["그 밖의 예방조치 문구는 물질안전보건자료를 참조하시오."]);
     var sig = it.signal ? '<p class="lb-sig ' + (it.signal === "위험" ? "d" : "w") + '">' + esc(it.signal) + "</p>" : "";
     var pics = (it.pics || []).map(function (k) { return PIC[k] ? picImg(k, "lb-pic") : ""; }).join("");
     return '<div class="lb"><p class="lb-name">' + esc(it.name) + "</p>" +
       '<div class="lb-top"><div class="lb-pics">' + pics + "</div>" + sig + "</div>" +
-      '<div class="lb-body"><p class="lb-h">유해·위험 문구</p><ul>' + lines(it.h).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
-      '<p class="lb-h">예방조치 문구</p><ul>' + ps.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>" +
+      (mini ? '<div class="lb-body"></div>' : '<div class="lb-body"><p class="lb-h">유해·위험 문구</p><ul>' + lines(it.h).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
+      '<p class="lb-h">예방조치 문구</p><ul>' + ps.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>") +
       '<div class="lb-foot"><div><b>공급자</b> ' + esc(it.supplier || "") + (it.tel ? " · ☎ " + esc(it.tel) : "") + (it.addr ? "<br>" + esc(it.addr) : "") + "</div>" + ($("mQr").checked ? qrHtml(it.url) : "") + "</div></div>";
   }
   function missing(it) {
@@ -439,7 +660,8 @@
   }
   function preview() {
     var box = $("mPreview");
-    if (!cur) { box.innerHTML = ""; return; }
+    if (!cur) { box.innerHTML = ""; $("mP6Box").hidden = $("mMiniRow").hidden = true; $("mSizeMsg").textContent = ""; return; }
+    autoSize(); sizeCheck(); drawP6();
     var go = function () {
       var m = missing(cur);
       box.innerHTML = '<p class="ms-prevh">경고표지 미리보기' + (m.length ? ' <span class="ms-st no">빠진 항목: ' + esc(m.join(", ")) + "</span>" : ' <span class="ms-st ok">시행규칙 제170조 기재항목 6가지 입력됨</span>') + (cur.verified ? ' <span class="ms-st ok">원문 대조 확인 ' + esc(cur.verified) + "</span>" : ' <span class="ms-st no">원문 확인 필요 — ② 물질 정보에서 확인 체크 후 인쇄 가능</span>') + "</p>" +
@@ -456,7 +678,7 @@
     var over = 0;
     [].forEach.call(root.querySelectorAll(".lb"), function (lb) {
       lb.style.fontSize = ""; var fs = parseFloat(getComputedStyle(lb).fontSize), guard = 0, bd = lb.querySelector(".lb-body");
-      function ov() { return bd.scrollHeight > bd.clientHeight + 1 || lb.scrollHeight > lb.clientHeight + 1; }
+      function ov() { return bd.scrollHeight > bd.clientHeight + 1 || bd.scrollWidth > bd.clientWidth + 1 || lb.scrollHeight > lb.clientHeight + 1; }
       while (ov() && fs > 6 && guard++ < 60) { fs -= 0.5; lb.style.fontSize = fs + "px"; }
       if (ov()) over++;
     });
@@ -471,7 +693,7 @@
       if (over && !window.confirm("표지 크기에 비해 문구가 많아 글자를 가장 작게 줄여도 다 들어가지 않습니다. 더 큰 크기를 고르거나 예방조치 문구 6개 옵션을 쓰세요.\n그래도 인쇄할까요?")) return;
     }
     document.body.classList.add("pr-msds");
-    var t0 = document.title; document.title = ({ label: "경고표지", guide: "관리요령", edu: "MSDS교육기록", list: "MSDS관리대장" }[kind] || "MSDS") + "_" + ymd();
+    var t0 = document.title; document.title = ({ label: "경고표지", guide: "관리요령", edu: "MSDS교육기록", cmp: "라벨_MSDS대조", list: "MSDS관리대장" }[kind] || "MSDS") + "_" + ymd();
     // 인쇄 창이 닫힌 뒤(afterprint)에 원래대로 — 모바일 사파리처럼 print()가 바로 돌아오는 브라우저에서도 빈 종이가 나오지 않게
     var done = false, end = function () { if (done) return; done = true; document.body.classList.remove("pr-msds"); document.title = t0; window.removeEventListener("afterprint", end); };
     window.addEventListener("afterprint", end);
@@ -484,10 +706,21 @@
       if (!cur) return; var m = missing(cur);
       if (!cur.verified) { window.alert("이 물질은 아직 MSDS 원문 대조 확인이 되지 않았습니다.\n② 물질 정보에서 내용을 원문과 대조하고 확인란에 체크한 뒤 인쇄하세요."); edit(cur.id); $("mVerifyBox").scrollIntoView({ block: "center" }); return; }
       if (m.length && !window.confirm("경고표지에 빠진 항목이 있습니다: " + m.join(", ") + "\n그대로 인쇄할까요?")) return;
+      if (useP6(cur) && !useMini(cur) && p6Problem(cur)) { window.alert("예방조치 문구: " + p6Problem(cur)); return; }
+      if (!sizeCheck() && !window.confirm($("mSizeMsg").textContent + "\n그래도 인쇄할까요?")) return;
       var n = +$("mSize").value, one = labelHtml(cur), h = "";
       for (var i = 0; i < n; i++) h += one;
       var doPrint = function () { printAs("label", '<div class="lb-wrap n' + n + '">' + h + "</div>"); };
       if ($("mQr").checked && cur.url && !QR) qrSvg(cur.url, function () { h = ""; one = labelHtml(cur); for (var j = 0; j < n; j++) h += one; doPrint(); }); else doPrint();
+    } else if (k === "cmp") {
+      if (!cur) return; readForm();
+      var c = cur.cmp || {}, row = function (a, b, d) { return "<tr><th>" + a + "</th><td>" + esc(b || "") + "</td><td>" + esc(d || "") + "</td></tr>"; };
+      printAs("cmp", header("용기 라벨·MSDS 대조 기록") +
+        '<table class="gtab"><thead><tr><th style="width:24%">구분</th><th>용기 라벨</th><th>MSDS</th></tr></thead><tbody>' +
+        row("제품명·등급·코드", cur.lbName, cur.name) + row("제조사·공급사", cur.lbMaker, cur.supplier) + row("구성품", cur.part, "") + row("언어·적용 국가", "", cur.lang) + row("작성·개정일", "", cur.msdsDate) + "</tbody></table>" +
+        '<h3 class="sec-t">확인 결과</h3><table class="gtab"><thead><tr><th>확인 항목</th><th style="width:20%">결과</th></tr></thead><tbody>' +
+        CMP.map(function (x) { return "<tr><td>" + x[1] + "</td><td>" + esc(c[x[0]] || "") + "</td></tr>"; }).join("") + "</tbody></table>" +
+        '<table class="ftab"><tbody><tr><th>다른 점·문의할 것</th><td colspan="3">' + esc(cur.cmpNote || "") + "</td></tr><tr><th>사용 장소</th><td>" + esc([cur.dept, cur.place].filter(Boolean).join(" · ")) + "</td><th>확인일</th><td>" + esc(cur.cmpDate || ymd()) + "</td></tr></tbody></table>");
     } else if (k === "guide") {
       var ids = [].map.call(document.querySelectorAll("#mGuidePick input:checked"), function (x) { return x.value; });
       var its = S.items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
@@ -538,7 +771,7 @@
   // ---------------- 참고
   $("mLinks").innerHTML = D.links.map(function (l, i) { return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + " ↗</a> — " + esc(l.desc) + "</li>"; }).join("");
   [].forEach.call(document.querySelectorAll("[data-link]"), function (a) { a.href = D.links[+a.dataset.link].url; });
-  $("mSrc").textContent = D.h_source + " " + D.pic_source + ". 교육 내용: " + D.edu_source + ". 확인일 " + D.checked + ".";
+  $("mSrc").textContent = D.h_source + " " + D.pic_source + ". 표지 크기·생략 기준: " + R.source + "(" + R.checked + " 확인). 교육 내용: " + D.edu_source + ". 확인일 " + D.checked + ".";
   drawList();
 })();
 </script>

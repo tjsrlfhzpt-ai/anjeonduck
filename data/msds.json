@@ -198,7 +198,7 @@
   "H413": "장기적 영향에 의해 수생생물에 유해의 우려가 있음",
   "H420": "대기 상층부의 오존을 파괴함으로써 공공의 건강 및 환경에 유해함"
  },
- "h_source": "화학물질의 분류·표시 및 물질안전보건자료에 관한 기준(고용노동부 고시) 별표 3 유해·위험문구 — 국가법령정보센터 첨부파일에서 옮김. 현행 고시는 제2026-26호(2026.4.24 시행)이므로 제품 MSDS 2항 문구와 대조해 쓰세요.",
+ "h_source": "화학물질의 분류·표시 및 물질안전보건자료에 관한 기준(고용노동부 고시 제2026-26호, 2026.4.24 시행) 별표 2(경고표지의 기재항목) 유해·위험문구 — 국가법령정보센터 첨부파일에서 옮김. 제품 MSDS 2항 문구와 대조해 쓰세요.",
  "pic_source": "그림문자 이미지: UN GHS 표준 그림문자(UNECE 배포 원본 SVG, @ghs-hazard-pictograms/assets MIT 패키지 경유)",
  "edu_items": [
   "대상화학물질의 명칭(또는 제품명)",
@@ -255,5 +255,89 @@
    "url": "https://www.law.go.kr/%ED%96%89%EC%A0%95%EA%B7%9C%EC%B9%99/%ED%99%94%ED%95%99%EB%AC%BC%EC%A7%88%EC%9D%98%20%EB%B6%84%EB%A5%98%E3%86%8D%ED%91%9C%EC%8B%9C%20%EB%B0%8F%20%EB%AC%BC%EC%A7%88%EC%95%88%EC%A0%84%EB%B3%B4%EA%B1%B4%EC%9E%90%EB%A3%8C%EC%97%90%20%EA%B4%80%ED%95%9C%20%EA%B8%B0%EC%A4%80",
    "desc": "경고표지 규격·그림문자·문구 기준"
   }
- ]
+ ],
+ "label_rules": {
+  "source": "같은 고시 제6조·제6조의2·제7조·별표 3",
+  "checked": "2026-12-23",
+  "min_area": [
+   {
+    "from": 500,
+    "cm2": 450
+   },
+   {
+    "from": 200,
+    "cm2": 300
+   },
+   {
+    "from": 50,
+    "cm2": 180
+   },
+   {
+    "from": 5,
+    "cm2": 90
+   }
+  ],
+  "small_ratio": 0.05,
+  "mini_l": 0.1,
+  "p_max": 6,
+  "pic_max": 4,
+  "print": {
+   "1": {
+    "w": 186,
+    "h": 268
+   },
+   "2": {
+    "w": 186,
+    "h": 132
+   },
+   "4": {
+    "w": 91,
+    "h": 132
+   },
+   "8": {
+    "w": 91,
+    "h": 64
+   }
+  }
+ },
+ "finder": {
+  "checked": "2026-12-23",
+  "makers": [
+   {
+    "n": "한국쓰리엠(3M)",
+    "u": "https://www.3m.co.kr/3M/ko_KR/company-kr/SDS-search/",
+    "d": "제품명·SDS 번호 검색"
+   },
+   {
+    "n": "GS칼텍스(석유제품)",
+    "u": "https://www.gscaltex.com/kr/CustomerSupport/MSDS",
+    "d": "제품명 검색, 국문·영문 PDF"
+   },
+   {
+    "n": "GS칼텍스 윤활유(Kixx)",
+    "u": "https://www.kixxoil.com/kr/library/msds",
+    "d": "윤활유"
+   },
+   {
+    "n": "GS칼텍스 폴리머",
+    "u": "https://www.gspolymer.com/kor/prdt-search/view.do",
+    "d": "폴리머"
+   },
+   {
+    "n": "KCC",
+    "u": "https://www.kccworld.co.kr/eng/technical/searchCenter.do",
+    "d": "영문 화면에서 국문 자료까지 검색"
+   },
+   {
+    "n": "삼전순약공업",
+    "u": "https://www.samchun.com/en/sub/product/msds.asp?page=1",
+    "d": "시약, CAS 번호 목록"
+   },
+   {
+    "n": "다우(Dow)",
+    "u": "https://www.dow.com/ko-kr/support/sds-finder.html",
+    "d": "제품명·코드 검색"
+   }
+  ]
+ }
 }
