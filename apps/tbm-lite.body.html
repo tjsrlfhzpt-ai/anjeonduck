@@ -25,7 +25,7 @@
       <div class="tl-2"><label class="field"><span class="label">날짜</span><input type="date" id="tDate"></label><label class="field"><span class="label">장소</span><input type="text" id="tPlace" maxlength="40" placeholder="예: 식당, 1층 작업장"></label></div>
       <label class="field"><span class="label">시간</span><input type="time" id="tTime"></label>
       <label class="field"><span class="label">진행자 (직책·성명)</span><input type="text" id="tLead" maxlength="40" placeholder="예: 생산팀장(관리감독자) 홍길동"></label>
-      <p class="tl-note">장소·진행자는 업종별로 다음 날에도 이어집니다. 실제로 모인 장소와 진행한 사람으로 고쳐 쓰세요.</p>
+      <p class="tl-note">장소·진행자는 업종별로 다음 날에도 이어집니다. 실제로 모인 장소와 진행한 사람으로 고쳐 쓰세요. 고친 공정 이름도 다음 날에 이어집니다.</p>
       <label class="field"><span class="label">작업명</span><textarea id="tName" rows="1"></textarea></label>
       <label class="field"><span class="label">작업내용</span><textarea id="tDesc" rows="3"></textarea></label>
       <div id="tHz"></div>
@@ -59,7 +59,7 @@
   function cleanDoc(c) {
     if (!c || typeof c !== "object" || !/^[a-z0-9]{4,40}$/.test(c.id || "")) return null;
     return { id: c.id, day: s(c.day, 10), ind: indOf(c.ind).id, src: s(c.src, 80), date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", time: /^\d\d:\d\d$/.test(c.time) ? c.time : "", place: s(c.place, 40), lead: s(c.lead, 40), meta: !!c.meta, name: s(c.name, 200), desc: s(c.desc, 2000),
-      hz: (Array.isArray(c.hz) ? c.hz : []).slice(0, MAX).map(function (h) { h = h || {}; return { g: s(h.g, 60), r: s(h.r, 600), m: s(h.m, 600) }; }), all: !!c.all, edited: !!c.edited, pics: !!c.pics };
+      hz: (Array.isArray(c.hz) ? c.hz : []).slice(0, MAX).map(function (h) { h = h || {}; return { o: s(h.o, 60) || s(h.g, 60), g: s(h.g, 60), r: s(h.r, 600), m: s(h.m, 600) }; }), all: !!c.all, edited: !!c.edited, pics: !!c.pics };
   }
   try { root = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   if (!root || typeof root !== "object") root = {};
@@ -89,7 +89,7 @@
     }
     return a;
   }
-  function rowOf(g, a) { return { g: g, r: a.map(function (x) { return x[0]; }).join("\n"), m: a.map(function (x) { return x[1]; }).join("\n") }; }
+  function rowOf(g, a) { return { o: g, g: X.nameOf(root.ind, g), r: a.map(function (x) { return x[0]; }).join("\n"), m: a.map(function (x) { return x[1]; }).join("\n") }; }
   function nextTheme(a) {   // 중점도 한 바퀴 돌기 전에는 반복하지 않는다
     var all = a.themes.map(function (x) { return x[0]; }), dk = (Array.isArray(root.deck.theme) ? root.deck.theme : []).filter(function (x) { return all.indexOf(x) >= 0; });
     if (!dk.length) { dk = shuffle(all); if (dk[0] === root.theme) dk.push(dk.shift()); }
@@ -103,7 +103,7 @@
     c.ind = root.ind; c.src = ALL; c.all = true; c.name = a.t + " (" + th[0] + ")"; c.desc = num(a.d.map(function (v) { return pickLine(v, c.desc); }).concat(["오늘의 중점: " + th[2]]));
     c.hz = a.p.map(function (p) { return got[p.g]; });
     if (sea && a.season[sea.id]) c.hz.push(rowOf("계절", [a.season[sea.id]]));
-    root.desc = c.desc; root.last = {}; c.hz.forEach(function (h) { root.last[h.g] = h.r; }); c.edited = false;
+    root.desc = c.desc; root.last = {}; c.hz.forEach(function (h) { root.last[h.o] = h.r; }); c.edited = false;
     return c;
   }
   function fill(c) {
@@ -186,13 +186,13 @@
     });
   });
   [["tName", "name"], ["tDesc", "desc"]].forEach(function (x) { $(x[0]).addEventListener("input", function () { root.cur[x[1]] = this.value; touch(); drawPaper(); }); });
-  $("tHz").addEventListener("input", function (ev) { var t = ev.target; if (!t.dataset.f) return; root.cur.hz[+t.closest("[data-i]").dataset.i][t.dataset.f] = t.value; touch(); drawPaper(); });
+  $("tHz").addEventListener("input", function (ev) { var t = ev.target; if (!t.dataset.f) return; root.cur.hz[+t.closest("[data-i]").dataset.i][t.dataset.f] = t.value; if (t.dataset.f === "g") { var hh = root.cur.hz[+t.closest("[data-i]").dataset.i]; if (hh.o) X.rename(root.cur.ind, hh.o, hh.g); } touch(); drawPaper(); });
   $("tHz").addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b) return; var c = root.cur, i = +b.closest("[data-i]").dataset.i;
     if (b.hasAttribute("data-del")) c.hz.splice(i, 1);
     else {
       if (c.all) {
-        var g = c.hz[i].g, pr = indOf(c.ind).all.p.filter(function (p) { return p.g === g; })[0];
+        var g = c.hz[i].o, pr = indOf(c.ind).all.p.filter(function (p) { return p.g === g; })[0];
         if (!pr) { toast("이 공정에는 다른 예시가 없습니다. 직접 적어 주세요."); return; }
         c.hz[i] = rowOf(g, pickFor(pr.v, root.per, c.hz[i].r, { left: 9 })); touch(); drawForm(); drawPaper(); return;
       }
@@ -202,10 +202,10 @@
     }
     touch(); drawForm(); drawPaper();
   });
-  $("tAdd").addEventListener("click", function () { root.cur.hz.push({ g: "", r: "", m: "" }); touch(); drawForm(); drawPaper(); var a = $("tHz").querySelectorAll(root.cur.all ? '[data-f="g"]' : '[data-f="r"]'); a[a.length - 1].focus(); });
+  $("tAdd").addEventListener("click", function () { root.cur.hz.push({ o: "", g: "", r: "", m: "" }); touch(); drawForm(); drawPaper(); var a = $("tHz").querySelectorAll(root.cur.all ? '[data-f="g"]' : '[data-f="r"]'); a[a.length - 1].focus(); });
   $("tPaper").addEventListener("input", function (ev) {
     var t = ev.target.closest("[data-e]"); if (!t) return; var k = t.dataset.e, v = t.textContent.replace(/\n$/, ""), c = root.cur, m = /^([grm])(\d+)$/.exec(k);
-    if (m) c.hz[+m[2]][m[1]] = v; else c[k] = v;
+    if (m) { c.hz[+m[2]][m[1]] = v; if (m[1] === "g" && c.hz[+m[2]].o) X.rename(c.ind, c.hz[+m[2]].o, v); } else c[k] = v;
     touch(); drawForm();
   });
   $("tPaper").addEventListener("focusout", function (ev) { if (!(ev.relatedTarget && this.contains(ev.relatedTarget))) setTimeout(drawPaper, 0); });

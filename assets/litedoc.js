@@ -13,6 +13,11 @@
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function str(v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }
   function toast(m) { if (A) A.toast(m); }
+  // 공정 이름 바꾸기: { 업종: { 원래 이름: 고친 이름 } } — 두 간단버전이 함께 쓴다
+  var NK = "safetake.lite.names";
+  function names() { try { var o = JSON.parse(localStorage.getItem(NK) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function nameOf(ind, g) { var n = names()[ind]; return (n && typeof n === "object" && Object.prototype.hasOwnProperty.call(n, g) && str(n[g], 60)) || g; }
+  function rename(ind, g, v) { var o = names(), n = o[ind] && typeof o[ind] === "object" ? o[ind] : (o[ind] = {}); v = String(v || "").trim(); if (!v || v === g) delete n[g]; else n[g] = v.slice(0, 60); try { localStorage.setItem(NK, JSON.stringify(o)); } catch (e) {} }
   function mm(pt) { return pt * 0.352778; }
 
   // ---------- 배치 ----------
@@ -34,7 +39,7 @@
   }
   function place(m, fs, photos) {
     var W = m.land ? 297 : 210, H = m.land ? 210 : 297, M = m.m || 14, CW = W - 2 * M, lh = mm(fs) * (m.lf || 1.45), py = m.py || 1.5, px = m.px || PX;
-    var R = { W: W, H: H, M: M, CW: CW, fs: fs, lh: lh, py: py, px: px, title: m.title, tfs: m.tfs || M_TOP, th: m.th || (m.land ? 10 : 12), pages: [[]], ph: 0, over: false, phBreak: false }, y = M + (m.th || (m.land ? 13 : 16)), pg = R.pages[0];
+    var R = { W: W, H: H, M: M, CW: CW, fs: fs, lh: lh, py: py, px: px, title: m.title, tl: m.tl, tfs: m.tfs || M_TOP, th: m.th || (m.land ? 10 : 12), pages: [[]], ph: 0, over: false, phBreak: false }, y = M + (m.th || (m.land ? 13 : 16)), pg = R.pages[0];
     function feed() { pg = []; R.pages.push(pg); y = M; }
     m.blocks.forEach(function (b) {
       if (b.photos) {
@@ -91,7 +96,7 @@
   }
   function paperOf(L, photos, edit) {
     return L.pages.map(function (pg, n) {
-      return '<div class="ld-page ' + (L.W > L.H ? "ld-land" : "ld-port") + '" style="width:' + L.W + "mm;height:" + L.H + 'mm">' + (n ? "" : '<h3 style="top:' + L.M + "mm;font-size:" + L.tfs + 'pt;height:' + L.th * 0.8 + "mm;line-height:" + L.th * 0.8 + 'mm">' + esc(L.title) + "</h3>") + pg.map(function (c) {
+      return '<div class="ld-page ' + (L.W > L.H ? "ld-land" : "ld-port") + '" style="width:' + L.W + "mm;height:" + L.H + 'mm">' + (n ? "" : '<h3 style="' + (L.tl ? "text-align:left;padding-left:" + L.M + "mm;" : "") + 'top:' + L.M + "mm;font-size:" + L.tfs + 'pt;height:' + L.th * 0.8 + "mm;line-height:" + L.th * 0.8 + 'mm">' + esc(L.title) + "</h3>") + pg.map(function (c) {
         var st = "left:" + c.x.toFixed(2) + "mm;top:" + c.y.toFixed(2) + "mm;width:" + c.w.toFixed(2) + "mm;height:" + c.h.toFixed(2) + "mm;";
         if (c.p != null) { var p = photos[c.p]; return '<div class="ld-c ld-p" style="' + st + '">' + (p ? '<img src="' + p.data + '" alt="사진 ' + (c.p + 1) + '">' : "") + "</div>"; }
         if (c.c.img !== undefined) return '<div class="ld-c ld-p" style="' + st + '">' + (c.c.img ? '<img src="' + c.c.img.data + '" alt="사진">' : "") + "</div>";
@@ -107,7 +112,7 @@
       var L = q.L, n = q.n, pg = L.pages[n];
       var cv = document.createElement("canvas"), g = cv.getContext("2d"); cv.width = L.W * S; cv.height = L.H * S;
       g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.textBaseline = "middle"; g.textAlign = "center";
-      if (!n) { g.fillStyle = "#111"; g.font = "800 " + mm(L.tfs) * S + "px " + FONT; g.fillText(L.title, L.W / 2 * S, (L.M + L.th * 0.4) * S); }
+      if (!n) { g.fillStyle = "#111"; g.font = "800 " + mm(L.tfs) * S + "px " + FONT; g.textAlign = L.tl ? "left" : "center"; g.fillText(L.title, (L.tl ? L.M : L.W / 2) * S, (L.M + L.th * 0.4) * S); }
       pg.forEach(function (c) {
         var o = c.c || {};
         if (o.th) { g.fillStyle = "#f0f0f0"; g.fillRect(c.x * S, c.y * S, c.w * S, c.h * S); }
@@ -175,7 +180,7 @@
       F2.files.push(["word/media/p" + n + ".jpg", u]); F2.rels += '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/p' + n + '.jpg"/>';
       return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="사진 ' + n + '"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + n + '" name="p' + n + '.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId' + (n + 1) + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
     }
-    var body = para(L.title, { fs: L.tfs, th: 1, ln: tw(L.th * (m.th ? 0.8 : 1)) });
+    var body = para(L.title, { fs: L.tfs, b: 1, c: !m.tl, ln: tw(L.th * (m.th ? 0.8 : 1)) });
     m.blocks.forEach(function (b, bi) {
       body += para("", { ln: tw(bi || !m.th ? GAP : 0.5), brk: b.photos && L.phBreak });
       if (b.photos) {
@@ -271,5 +276,5 @@
   }
   function fit(stage, el) { var pg = el.querySelector(".ld-page"); if (!pg) return; var k = stage.clientWidth / pg.offsetWidth; el.style.transform = "scale(" + k + ")"; stage.style.height = Math.ceil(el.offsetHeight * k) + "px"; }
 
-  window.SPLite = { esc: esc, p2: p2, ymd: ymd, shuffle: shuffle, str: str, toast: toast, layout: layout, layouts: layouts, fonts: fonts, paper: paper, fit: fit, make: make, safe: safe, Photos: Photos, buttons: buttons };
+  window.SPLite = { nameOf: nameOf, rename: rename, esc: esc, p2: p2, ymd: ymd, shuffle: shuffle, str: str, toast: toast, layout: layout, layouts: layouts, fonts: fonts, paper: paper, fit: fit, make: make, safe: safe, Photos: Photos, buttons: buttons };
 })();

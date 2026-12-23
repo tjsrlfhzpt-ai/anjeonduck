@@ -2375,10 +2375,10 @@ def render_free_tool(t, hazards, site=None, penalties=None):
             names = t["inject"] if isinstance(t["inject"], list) else [t["inject"]]
             src = inject_data(src, names, t["src"])
         src = src.replace("@@VER@@", ASSET_VER)
-        if "/*@RISK_CORE@*/" in src:   # 2026-12-23 위험성평가 간단버전: 평가 기법·등급·분류 기준은 apps/risk.html 의 것을 그대로 가져온다(두 곳에 따로 적지 않음)
+        if "/*@RISK_CORE@*/" in src:   # 2026-12-23 위험성평가 간단버전: 평가 기법·등급 기준은 apps/risk.html 의 것을 그대로 가져온다(두 곳에 따로 적지 않음)
             _rk = (ROOT / "apps/risk.html").read_text(encoding="utf-8")
             _core = []
-            for _pat in (r"  var DEF_CFG = .*?\] };\n", r"  var LV3M = .*?;\n", r"  var PRESET = \{.*?\n  \};\n", r'  var KRULE = .*?;\n', r"  var TYPE_MAP = \{.*?\n  \};\n"):
+            for _pat in (r"  var DEF_CFG = .*?\] };\n", r"  var LV3M = .*?;\n", r"  var PRESET = \{.*?\n  \};\n"):
                 _m = re.search(_pat, _rk, re.S)
                 assert _m, f"risk.html 에서 평가 기준을 찾지 못함: {_pat}"
                 _core.append(_m.group(0))

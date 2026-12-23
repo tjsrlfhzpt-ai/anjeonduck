@@ -20,10 +20,11 @@
       <h2>사진 첨부 (개선 전·후)</h2>
       <label class="field"><span class="label">몇 번 위험요인인가요?</span><select id="pNo"></select></label>
       <div class="tl-ph" id="tPh"></div>
-      <div class="tl-2"><label class="field"><span class="label">라인명</span><input type="text" id="pLine" maxlength="40" placeholder="예: 조리실"></label><label class="field"><span class="label">조치일자</span><input type="text" id="pDone" maxlength="12" placeholder="예: 26.12.23"></label></div>
+      <div class="tl-3"><label class="field"><span class="label">라인명</span><input type="text" id="pLine" maxlength="40" placeholder="예: 조리실"></label><label class="field"><span class="label">조치일자</span><input type="text" id="pDone" maxlength="12" placeholder="26.12.23"></label><label class="field"><span class="label">담당자</span><input type="text" id="pOwn" maxlength="20"></label></div>
       <label class="field"><span class="label">감소대책 (실제로 한 조치)</span><textarea id="pM" rows="1"></textarea></label>
       <div class="tl-3"><label class="field"><span class="label" id="pPl">개선 후 가능성</span><select id="pP2"></select></label><label class="field" id="pCl"><span class="label">개선 후 중대성</span><select id="pC2"></select></label><div class="field"><span class="label">개선 후 위험성</span><b class="rl-s" id="pS"></b></div></div>
       <div class="tl-2"><button type="button" class="btn btn-ghost" id="pPrev">이전 번호</button><button type="button" class="btn btn-ghost" id="pNext">다음 번호</button></div>
+      <p class="tl-note">개선 후 점수는 평가표의 예상 위험성과 같은 값입니다. 조치한 뒤 다시 확인해 고치세요.</p>
       <p class="tl-note" id="pSum" role="status"></p>
     </div>
     <div class="calc tl-c3">
@@ -33,8 +34,9 @@
       <div class="tl-2"><label class="field"><span class="label">평가 담당자</span><input type="text" id="fMan" maxlength="60" placeholder="직책·성명"></label><label class="field"><span class="label">근로자대표</span><input type="text" id="fRep" maxlength="60" placeholder="성명"></label></div>
       <label class="field"><span class="label">점검자 (사진 첨부에 표시)</span><input type="text" id="fIns" maxlength="40"></label>
       <label class="field"><span class="label">참여 근로자</span><input type="text" id="fPpl" maxlength="200" placeholder="예: 샌드위치 라인 김○○, 전처리 이○○"></label>
-      <div class="tl-2"><label class="field"><span class="label">개선 담당자</span><input type="text" id="bOwn" maxlength="20"></label><label class="field"><span class="label">개선 예정일</span><input type="text" id="bDue" maxlength="12" placeholder="예: 27.1.15"></label></div>
-      <button type="button" class="btn btn-ghost" id="bGo">개선 담당자·예정일을 빈 줄에 모두 넣기</button>
+      <label class="field"><span class="label">위험성 파악유형 (모든 줄에 적용)</span><input type="text" id="fSrc" maxlength="20" list="srcL" placeholder="예: 순회점검"></label>
+      <datalist id="srcL"><option>순회점검</option><option>안전점검</option><option>사고조사</option><option>아차사고</option><option>근로자 제안</option><option>풍수해점검</option></datalist>
+      <p class="tl-note">공정 이름은 줄마다 고칠 수 있고, 고친 이름은 다음 평가와 TBM 간단버전에도 이어집니다. 평가 담당자·참여 근로자·근로자대표는 적으면 표 위에 함께 나옵니다.</p>
       <div id="tHz"></div>
       <button type="button" class="btn btn-ghost" id="tAdd">위험요인 추가</button>
     </div>
@@ -45,7 +47,7 @@
       <p class="tl-note" id="tPages" role="status"></p>
       <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
       <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
-      <p class="tl-note">위험요인·점수·대책·관련근거는 예시입니다. 그 작업을 하는 근로자와 사업장을 돌며 확인하고 고친 뒤 쓰세요. 실시 시기·담당자, 참여 근로자·근로자대표, 위험요인·위험성 수준·개선대책과 이행 결과를 기록해 3년간 보존해야 합니다(시행규칙 제37조의4).</p>
+      <p class="tl-note">위험요인·점수·대책은 예시입니다. 그 작업을 하는 근로자와 사업장을 돌며 확인하고 고친 뒤 쓰세요. 실시 시기·담당자, 참여 근로자·근로자대표, 위험요인·위험성 수준·개선대책과 이행 결과를 기록해 3년간 보존해야 합니다(시행규칙 제37조의4).</p>
       <p class="tl-note">평가기준표·서명란까지 필요하면 <a href="../risk/">위험성평가서 작성기</a>를, 날마다 공유할 때는 <a href="../tbm-lite/">TBM 간단버전</a>을 쓰세요. 내용과 사진은 이 기기에만 저장됩니다.</p>
     </div>
   </div>
@@ -59,16 +61,12 @@
   var $ = function (id) { return document.getElementById(id); }, esc = X.esc, str = X.str;
 /*@RISK_CORE@*/
   PRESET.m54 = DEF_CFG;
-  TYPE_MAP["소음"] = ["작업특성 요인", "소음", ""]; TYPE_MAP["생물"] = ["생물학적 요인", "동식물", ""];
-  // 재해형태가 같아도 조문이 맞지 않는 상황에는 관련근거를 비운다(직접 적기)
-  var LAW_ONLY = { "무너짐": /굴착|토사/, "화재": /불티|용접/, "추락": /단부|개구부|비계|지붕|채광창|철골|작업대/, "충돌": /차량|지게차|굴착기|레미콘|수거/ };
-  var LAW_NOT = { "화학물질": /눈|튀|섞|섞이|표시 없는/, "끼임": /인양|거푸집|신호가|파렛트|롤테이너|대차|리프트|자재|구조물|문에|탐$/, "낙하": /칼|숫돌|호스|밴드|솥|부품|원료|금형|제품|공작물|용기|롤테이너|적재물/, "한랭": /갇힘/ };
-  function lawOf(k, h) {
-    var m = TYPE_MAP[k]; if (!m || !m[2] || (LAW_ONLY[k] && !LAW_ONLY[k].test(h)) || (LAW_NOT[k] && LAW_NOT[k].test(h))) return "";
-    return KRULE + m[2].match(/제\d+조(?:의\d+)?/g).join("·").replace(/조·제(?=\d+조$)/, "·");
-  }
-  // 사진 첨부의 '재해발생형태' 표기
-  var KIND = { "화상": "이상온도 접촉", "이상온도": "온열질환", "한랭": "이상온도 접촉", "전도": "넘어짐", "추락": "떨어짐", "충돌": "부딪힘", "낙하": "물체에 맞음", "비래": "물체에 맞음", "절단·베임": "절단·베임·찔림", "근골격계": "무리한 동작", "화학물질": "화학물질 접촉", "질식": "산소결핍", "생물": "기타" };
+  // 재해형태 → [분류요인, 유해위험요인]. 번호는 확인된 것만 붙인다
+  var FACT = { "끼임": ["기계적요인", "1.1 협착위험 부분"], "절단·베임": ["기계적요인", "1.2 위험한 표면"], "낙하": ["기계적요인", "1.3 기계(설비)의 낙하·비래·전도 위험 부분"], "비래": ["기계적요인", "1.3 기계(설비)의 낙하·비래·전도 위험 부분"], "무너짐": ["기계적요인", "1.3 기계(설비)의 낙하·비래·전도 위험 부분"], "충돌": ["기계적요인", "1.4 충돌위험 부분"], "추락": ["기계적요인", "1.6 추락위험 부분"], "감전": ["전기적요인", "2.1 감전"],
+    "전도": ["작업환경요인", "넘어짐"], "화재": ["화학적요인", "화재·폭발 위험"], "폭발": ["화학적요인", "화재·폭발 위험"], "화학물질": ["화학적요인", "유해물질 노출"], "화상": ["작업환경요인", "고온물 접촉"], "이상온도": ["작업환경요인", "고온"], "한랭": ["작업환경요인", "저온"], "질식": ["작업환경요인", "산소결핍"], "근골격계": ["작업특성요인", "중량물·작업자세"], "소음": ["작업특성요인", "소음"], "생물": ["생물학적요인", "동식물"] };
+  // '재해발생형태' 표기
+  var KIND = { "화상": "이상온도접촉", "이상온도": "기타(온열질환)", "한랭": "이상온도접촉", "전도": "넘어짐", "추락": "떨어짐", "충돌": "부딪힘", "낙하": "맞음", "비래": "맞음", "절단·베임": "절단, 베임, 긁힘", "근골격계": "무리한 동작", "화학물질": "화학물질 접촉", "질식": "산소결핍", "생물": "기타" };
+  var RISKY = /(끼임|베임|베이거나 절단됨|절단|절단됨|짐|화상|감전|화재|폭발|부상|통증|말림|찔림|맞음|부딪힘|질환|데임|깔림|빠짐|중독|질식|갇힘)$/;   // 뒤에 "위험"을 붙여도 자연스러운 말
   var CFG;
   function isLv3() { return CFG.kind === "lv3"; }
   function suggest(lv) {   // 예시 수준 → 단계(apps/risk.html 의 suggest 와 같은 비율)
@@ -89,8 +87,8 @@
   function rid() { return Math.random().toString(36).slice(2, 9) + "x"; }
   function cleanDoc(c) {
     if (!c || typeof c !== "object" || !/^[a-z0-9]{4,40}$/.test(c.id || "")) return null;
-    var o = { id: c.id, ind: indOf(c.ind).id, work: str(c.work, 80), per: [1, 2, 9].indexOf(c.per) >= 0 ? c.per : c.per === 4 ? 9 : 1, kind: PRESET[c.kind] ? c.kind : "m54", kset: !!c.kset, ins: str(c.ins, 40), sel: str(c.sel, 20), date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", type: str(c.type, 10) || "수시", dept: str(c.dept, 60), man: str(c.man, 60), rep: str(c.rep, 60), ppl: str(c.ppl, 200), ok: !!c.ok, edited: !!c.edited };
-    o.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, MAX).map(function (r) { r = r || {}; var q = { id: /^[a-z0-9]{3,16}$/.test(r.id || "") ? r.id : rid(), pics: !!r.pics, p2: Math.max(0, Math.min(5, r.p2 | 0)), c2: Math.max(0, Math.min(5, r.c2 | 0)), p: Math.max(0, Math.min(5, r.p | 0)), c: Math.max(0, Math.min(5, r.c | 0)) }; ["line", "ty", "w", "k", "h", "law", "cur", "m", "due", "done", "own"].forEach(function (f) { q[f] = str(r[f], 600); }); return q; });
+    var o = { id: c.id, ind: indOf(c.ind).id, work: str(c.work, 80), per: [1, 2, 9].indexOf(c.per) >= 0 ? c.per : c.per === 4 ? 9 : 1, kind: PRESET[c.kind] ? c.kind : "m54", kset: !!c.kset, src: str(c.src, 20), own: str(c.own, 20), line: str(c.line, 40), form: c.form === 2 ? 2 : 0, ins: str(c.ins, 40), sel: str(c.sel, 20), date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", type: str(c.type, 10) || "수시", dept: str(c.dept, 60), man: str(c.man, 60), rep: str(c.rep, 60), ppl: str(c.ppl, 200), ok: !!c.ok, edited: !!c.edited };
+    o.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, MAX).map(function (r) { r = r || {}; var q = { id: /^[a-z0-9]{3,16}$/.test(r.id || "") ? r.id : rid(), pics: !!r.pics, p2: Math.max(0, Math.min(5, r.p2 | 0)), c2: Math.max(0, Math.min(5, r.c2 | 0)), p: Math.max(0, Math.min(5, r.p | 0)), c: Math.max(0, Math.min(5, r.c | 0)) }; ["g", "src", "f", "line", "ty", "w", "k", "h", "cur", "m", "done", "own"].forEach(function (f) { q[f] = str(r[f], 600); }); return q; });
     return o;
   }
   try { root = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -103,7 +101,10 @@
   function dropPics(c) { if (c && A) c.rows.forEach(function (r) { if (r.pics) [0, 1].forEach(function (i) { A.delPhoto("risk-lite:" + c.id + ":" + r.id + ":" + i).catch(function () {}); }); }); }
   function hasPics() { return root.cur.rows.some(function (r) { return r.pics; }); }
   function selRow() { var c = root.cur, r = c.rows.filter(function (x) { return x.id === c.sel; })[0] || c.rows[0]; if (r) c.sel = r.id; return r; }
-  function row(w, x) { var s = suggest(x[3]), t = TYPE_MAP[x[2]]; return { id: rid(), pics: false, line: "", ty: KIND[x[2]] || x[2], p2: 0, c2: 0, w: w, k: t ? t[0] : "기타 요인", h: x[0], law: lawOf(x[2], x[0]), cur: "", p: s.p, c: s.c, m: x[1], due: "", done: "", own: "" }; }
+  function row(g, x) {   // g: 원래 공정(작업) 이름 — 고친 이름이 있으면 그것을 쓴다
+    var s = suggest(x[3]), t = FACT[x[2]] || ["작업특성요인", ""], f = t[1]; if (x[2] === "전도" && root.cur.ind === "식품") f = "6.6 넘어짐";
+    return { id: rid(), pics: false, g: g, src: root.cur.src || "순회점검", f: f, line: "", ty: KIND[x[2]] || x[2], p2: 1, c2: isLv3() ? 1 : s.c, w: X.nameOf(root.cur.ind, g), k: t[0], h: RISKY.test(x[0]) ? x[0] + " 위험" : x[0], cur: "", p: s.p, c: s.c, m: x[1], done: "", own: "" };
+  }
   function season(c) { var m = +c.date.slice(5, 7); return DB.season.filter(function (q) { return q.m.indexOf(m) >= 0; })[0]; }
   function fill() {
     var c = root.cur, ind = indOf(c.ind), sea = season(c), out = []; dropPics(c); ph = {};
@@ -115,7 +116,7 @@
       var w = workOf(c.ind, c.work) || ind.works[0]; c.work = w.t; w.core.concat(w.more).forEach(function (x) { out.push(row(w.t, x)); });
       if (sea && sea.by[c.ind]) out.push(row(w.t, sea.by[c.ind])); c.dept = w.t;
     }
-    c.rows = out; c.ok = false; c.edited = false;
+    c.rows = out; c.ok = false; c.edited = false; c.form = 2;
   }
   function firstWork(ind) { return indOf(ind).all ? ALL : indOf(ind).works[0].t; }
   function startKind(ind) {   // 위험성평가서 작성기에서 쓰던 기법이 있으면 그대로
@@ -123,11 +124,16 @@
   }
   function newDoc(o) {
     o = o || {}; var ind = o.ind || DB.industries[0].id;
-    root.cur = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ind: ind, work: o.work || firstWork(ind), per: o.per || 1, kind: o.kind || startKind(ind), kset: !!o.kset, ins: o.ins || "", sel: "", date: X.ymd(), type: o.type || "수시", dept: "", man: o.man || "", rep: o.rep || "", ppl: "", ok: false, edited: false, rows: [] };
+    root.cur = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ind: ind, work: o.work || firstWork(ind), per: o.per || 1, kind: o.kind || startKind(ind), kset: !!o.kset, ins: o.ins || "", src: o.src || "순회점검", own: o.own || "", line: "", form: 2, sel: "", date: X.ymd(), type: o.type || "수시", dept: "", man: o.man || "", rep: o.rep || "", ppl: "", ok: false, edited: false, rows: [] };
     CFG = PRESET[root.cur.kind]; fill();
   }
   if (!root.cur) newDoc();
   CFG = PRESET[root.cur.kind];
+  if (root.cur.form !== 2) {   // 2026-12-23 양식 바뀌기 전 저장값: 손대지 않은 표는 새로 채우고, 손댄 표는 새 칸만 채운다
+    if (!root.cur.edited && !hasPics()) fill();
+    else root.cur.rows.forEach(function (r) { if (!r.src) r.src = "순회점검"; });
+    root.cur.form = 2;
+  }
 
   // ---- 문서 모델
   function dot(d) { return d ? d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1. $2. $3.") : ""; }
@@ -152,30 +158,27 @@
     }) };
   }
   function model() {
-    var c = root.cur, H = function (x, o) { return Object.assign({ t: x, th: 1 }, o); }, l3 = isLv3();
-    var cols = l3 ? [8, 22, 18, 52, 33, 22, 20, 56, 14, 14, 18] : [8, 22, 18, 42, 33, 22, 11, 11, 18, 46, 14, 14, 18];
-    var h1 = [H("번호", { rs: 2 }), H("작업·공정", { rs: 2 }), H("유해·위험요인 파악", { s: 2 }), H("관련근거", { rs: 2 }), H("현재 안전조치", { rs: 2 }), l3 ? H("위험성\n수준", { rs: 2 }) : H("현재 위험성", { s: 3 }), H("감소대책", { rs: 2 }), H("개선\n예정일", { rs: 2 }), H("완료일", { rs: 2 }), H("담당자", { rs: 2 })];
-    var h2 = [H("분류"), H("유해·위험요인")].concat(l3 ? [] : [H("가능성"), H("중대성"), H("위험성")]);
-    return { land: true, m: 10, px: 1.2, py: 0.7, lf: 1.3, title: "위험성평가표", fs: [8, 7], multiFs: 7.5, min: 0, spare: 9, blocks: [
-      { cols: [22, 48, 22, 48, 22, 45, 22, 48], rows: [
-        [H("평가일"), { t: dot(c.date) }, H("평가구분"), { t: c.type }, H("평가대상"), { t: c.dept }, H("평가 담당자"), { t: c.man }],
-        [H("참여 근로자"), { t: c.ppl, s: 3 }, H("근로자대표"), { t: c.rep, s: 3 }],
-        [H("평가 방법"), { t: method(), s: 7 }]] },
-      { cols: cols, head: 2, rows: [h1, h2].concat(c.rows.map(function (r, i) {
-        var sc = score(r), e = function (f) { return f + i; };
-        return [{ t: String(i + 1), c: 1 }, { t: r.w, c: 1, e: e("w") }, { t: r.k, c: 1, e: e("k") }, { t: r.h, e: e("h") }, { t: r.law, e: e("law") }, { t: r.cur, e: e("cur") }].concat(l3 ? [{ t: cellP(r.p), c: 1, b: sc > CFG.accept }] : [{ t: cellP(r.p), c: 1 }, { t: cellP(r.c), c: 1 }, { t: sc ? sc + " " + level(sc) : "", c: 1, b: sc > CFG.accept }],
-          [{ t: r.m, e: e("m") }, { t: r.due, c: 1, e: e("due") }, { t: r.done, c: 1, e: e("done") }, { t: r.own, c: 1, e: e("own") }]);
-      })) }] };
+    var c = root.cur, H = function (x, o) { return Object.assign({ t: x, th: 1 }, o); }, l3 = isLv3(), info = c.man || c.ppl || c.rep;
+    var cols = l3 ? [9, 20, 17, 19, 27, 21, 54, 18, 22, 52, 18] : [9, 20, 17, 19, 27, 21, 42, 10, 10, 10, 22, 40, 10, 10, 10];
+    var h1 = [H("유해위험요인 파악", { s: 7 }), l3 ? H("현재\n위험성 수준", { rs: 2 }) : H("현재 위험성 수준", { s: 3 }), H("조치"), H("감소대책"), l3 ? H("개선 예상\n위험성 수준", { rs: 2 }) : H("개선 예상 위험성 수준", { s: 3 })];
+    var h2 = [H("건수"), H("공정"), H("위험성\n파악유형"), H("분류요인"), H("유해위험요인"), H("재해발생형태"), H("위험발생원인 및 결과")].concat(l3 ? [] : [H("가능성\n(빈도)"), H("중대성\n(강도)"), H("위험성")], [H("현재안전조치"), H("세부내용")], l3 ? [] : [H("가능성\n(빈도)"), H("중대성\n(강도)"), H("예상\n위험성")]);
+    function sc(p, q) { var v = score({ p: p, c: q }), b = v > CFG.accept; return l3 ? [{ t: cellP(p), c: 1, b: b }] : [{ t: cellP(p), c: 1 }, { t: cellP(q), c: 1 }, { t: v ? String(v) : "", c: 1, b: b }]; }
+    var table = { cols: cols, head: 2, rh: [5.4, 8].concat(c.rows.map(function () { return c.rows.length <= 13 ? 9 : 0; })), rows: [h1, h2].concat(c.rows.map(function (r, i) {
+      var e = function (f) { return f + i; };
+      return [{ t: String(i + 1), c: 1 }, { t: r.w, c: 1, e: e("w") }, { t: r.src, c: 1, e: e("src") }, { t: r.k, c: 1, e: e("k") }, { t: r.f, c: 1, e: e("f") }, { t: r.ty, c: 1, e: e("ty") }, { t: r.h, e: e("h") }].concat(sc(r.p, r.c), [{ t: r.cur || "-", c: 1, e: e("cur") }, { t: r.m, c: 1, e: e("m") }], sc(r.p2, r.c2));
+    })) };
+    return { land: true, m: 10, px: 1, py: 0.7, lf: 1.3, th: 10, tfs: 16, tl: 1, title: (c.type || "") + " 위험성평가표" + (c.date ? "  (" + dot(c.date) + ")" : ""), fs: [9, 7], multiFs: 7.5, min: 0, spare: 9, blocks: (info ? [
+      { cols: [22, 70, 22, 70, 22, 71], rows: [[H("평가 담당자"), { t: c.man }, H("참여 근로자"), { t: c.ppl }, H("근로자대표"), { t: c.rep }], [H("평가 방법"), { t: method(), s: 5 }]] }] : []).concat([table]) };
   }
   function miss() {
     var c = root.cur, m = [], n;
     [["date", "평가일"], ["man", "평가 담당자"], ["ppl", "참여 근로자"], ["rep", "근로자대표"]].forEach(function (x) { if (!c[x[0]].trim()) m.push(x[1]); });
     function cnt(f, nm) { n = c.rows.filter(f).length; if (n) m.push(nm + " " + n + "줄"); }
-    cnt(function (r) { return !r.h.trim(); }, "위험요인"); cnt(function (r) { return !score(r); }, "위험성"); cnt(function (r) { return !r.cur.trim(); }, "현재 안전조치");
-    cnt(function (r) { return score(r) > CFG.accept && !r.m.trim(); }, "감소대책"); cnt(function (r) { return score(r) > CFG.accept && !r.own.trim(); }, "담당자"); cnt(function (r) { return score(r) > CFG.accept && !r.done.trim(); }, "완료일(이행 결과)");
+    cnt(function (r) { return !r.h.trim(); }, "위험요인"); cnt(function (r) { return !score(r); }, "위험성"); 
+    cnt(function (r) { return score(r) > CFG.accept && !r.m.trim(); }, "감소대책"); cnt(function (r) { return score(r) > CFG.accept && !r.done.trim(); }, "이행 결과(사진 첨부의 조치일자)");
     c.rows.forEach(function (r, i) {
       if (!r.pics || !ph[r.id]) return; var x = [];
-      if (!ph[r.id][0]) x.push("개선 전 사진"); if (!ph[r.id][1]) x.push("개선 후 사진"); if (!r.done.trim()) x.push("조치일자"); if (!sc2(r)) x.push("개선 후 점수"); if (x.length) m.push(i + 1 + "번 " + x.join("·"));
+      if (!ph[r.id][0]) x.push("개선 전 사진"); if (!ph[r.id][1]) x.push("개선 후 사진"); if (!r.done.trim()) x.push("조치일자"); if (!r.own.trim()) x.push("담당자"); if (!sc2(r)) x.push("개선 후 점수"); if (x.length) m.push(i + 1 + "번 " + x.join("·"));
     });
     if (!c.ok) m.push("점수 확인(지금은 예시값)");
     $("tMiss").hidden = !m.length; $("tMiss").textContent = "아직 비어 있는 기록: " + m.join(", ");
@@ -189,12 +192,13 @@
     $("tInd").innerHTML = DB.industries.map(function (x) { return '<button type="button" data-ind="' + esc(x.id) + '" aria-pressed="' + (x.id === c.ind) + '">' + esc(x.name) + "</button>"; }).join("");
     $("tWork").innerHTML = (ind.all ? '<option value="' + ALL + '">전 공정 통합 (' + (ind.all.p.length - 1) + "개 공정)</option>" : "") + ind.works.map(function (w) { return '<option value="' + esc(w.t) + '">' + esc(w.t) + "</option>"; }).join(""); $("tWork").value = c.work;
     $("tPerL").hidden = c.work !== ALL; $("tPer").value = c.per; $("tKind").value = c.kind;
-    $("fDate").value = c.date; $("fType").value = c.type; $("fDept").value = c.dept; $("fMan").value = c.man; $("fRep").value = c.rep; $("fPpl").value = c.ppl; $("fIns").value = c.ins; $("fOk").checked = c.ok;
+    $("fDate").value = c.date; $("fType").value = c.type; $("fDept").value = c.dept; $("fMan").value = c.man; $("fRep").value = c.rep; $("fPpl").value = c.ppl; $("fIns").value = c.ins; $("fSrc").value = c.src; $("fOk").checked = c.ok;
     function ta(r, f, nm, cls) { return '<label' + (cls ? ' class="' + cls + '"' : "") + "><span>" + nm + '</span><textarea rows="1" data-f="' + f + '">' + esc(r[f]) + "</textarea></label>"; }
     $("tHz").innerHTML = c.rows.map(function (r, i) {
-      return '<section class="tl-hz" data-i="' + i + '"><header><b>' + (i + 1) + ". " + esc(r.w) + '</b><button type="button" data-del>삭제</button></header>' + ta(r, "h", "유해·위험요인", "full") +
-        '<div class="full tl-3"><label><span>' + (isLv3() ? "위험성 수준" : "가능성") + '</span><select data-f="p">' + opts(CFG.p, r.p) + "</select></label>" + (isLv3() ? "" : '<label><span>중대성</span><select data-f="c">' + opts(CFG.c, r.c) + "</select></label>") + '<div><span class="tl-note">위험성</span><b class="rl-s">' + esc(scText(r)) + "</b></div></div>" +
-        ta(r, "cur", "현재 안전조치") + ta(r, "m", "감소대책") + "<details><summary>공정·분류·관련근거·일정</summary><div class=\"tl-2\">" + ta(r, "line", "라인명") + ta(r, "w", "작업·공정") + ta(r, "ty", "재해발생형태") + ta(r, "k", "분류") + ta(r, "law", "관련근거") + ta(r, "own", "담당자") + ta(r, "due", "개선 예정일") + ta(r, "done", "완료일") + "</div></details></section>";
+      function pc(f1, f2, n1, n2, n3, v1, v2) { return '<div class="full tl-3"><label><span>' + n1 + '</span><select data-f="' + f1 + '">' + opts(CFG.p, v1) + "</select></label>" + (isLv3() ? "" : "<label><span>" + n2 + '</span><select data-f="' + f2 + '">' + opts(CFG.c, v2) + "</select></label>") + '<div><span class="tl-note">' + n3 + '</span><b class="rl-s" data-s="' + f1 + '">' + esc(scText({ p: v1, c: v2 })) + "</b></div></div>"; }
+      return '<section class="tl-hz" data-i="' + i + '"><header><b>' + (i + 1) + ". " + esc(r.w) + '</b><button type="button" data-del>삭제</button></header>' + ta(r, "w", "공정") + ta(r, "h", "위험발생원인 및 결과") +
+        pc("p", "c", isLv3() ? "현재 수준" : "가능성", "중대성", "현재 위험성", r.p, r.c) + ta(r, "cur", "현재안전조치") + ta(r, "m", "감소대책") + pc("p2", "c2", isLv3() ? "예상 수준" : "예상 가능성", "예상 중대성", "예상 위험성", r.p2, r.c2) +
+        '<details><summary>파악유형·분류요인·재해발생형태</summary><div class="tl-2">' + ta(r, "src", "위험성 파악유형") + ta(r, "k", "분류요인") + ta(r, "f", "유해위험요인") + ta(r, "ty", "재해발생형태") + "</div></details></section>";
     }).join("");
     drawPick();
     $("tAdd").hidden = c.rows.length >= MAX; $("tPrev").hidden = !root.prev;
@@ -205,7 +209,7 @@
     $("pNo").innerHTML = c.rows.map(function (x, i) { return '<option value="' + x.id + '"' + (r && x.id === r.id ? " selected" : "") + ">" + (i + 1) + "번 " + esc((x.w ? x.w + " · " : "") + x.h) + (x.pics ? " (사진 있음)" : "") + "</option>"; }).join("");
     $("pSum").textContent = n ? "사진을 넣은 위험요인 " + n + "건이 사진 첨부 페이지로 붙습니다(한 장에 4건)." : "사진을 넣지 않으면 평가표만 저장됩니다.";
     if (!r) return;
-    $("pLine").value = r.line; $("pDone").value = r.done; $("pM").value = r.m; $("pP2").innerHTML = opts(CFG.p, r.p2); $("pC2").innerHTML = opts(CFG.c, r.c2);
+    $("pLine").value = r.line; $("pDone").value = r.done; $("pOwn").value = r.own; $("pM").value = r.m; $("pP2").innerHTML = opts(CFG.p, r.p2); $("pC2").innerHTML = opts(CFG.c, r.c2);
     $("pCl").hidden = isLv3(); $("pPl").textContent = isLv3() ? "개선 후 수준" : "개선 후 가능성"; $("pS").textContent = scText({ p: r.p2, c: r.c2 });
     var i = c.rows.indexOf(r); $("pPrev").disabled = !i; $("pNext").disabled = i >= c.rows.length - 1;
   }
@@ -219,7 +223,7 @@
   function fit() { X.fit($("tStage"), $("tPaper")); }
   function all() { drawForm(); if (root.cur.rows.length) pick(selRow().id); drawPaper(); }
   var dt; function paperSoon() { clearTimeout(dt); dt = setTimeout(drawPaper, 120); }
-  pics = X.Photos({ el: $("tPh"), names: ["개선 전", "개선 후"], max: 1000, pid: function (i) { var r = selRow(); return r ? pid(r.id, i) : ""; }, has: function (v) { var r = selRow(); if (!r) return false; if (v != null) { r.pics = v; save(); } return r.pics; }, changed: function () { var r = selRow(); if (r) ph[r.id] = pics.list; drawPick(); drawPaper(); } });
+  pics = X.Photos({ el: $("tPh"), names: ["개선 전", "개선 후"], max: 1000, pid: function (i) { var r = selRow(); return r ? pid(r.id, i) : ""; }, has: function (v) { var r = selRow(); if (!r) return false; if (v != null) { r.pics = v; if (v) { if (!r.own) r.own = root.cur.own; if (!r.line) r.line = root.cur.line; } save(); } return r.pics; }, changed: function () { var r = selRow(); if (r) ph[r.id] = pics.list; drawPick(); drawPaper(); } });
   function pick(id) { root.cur.sel = id; var r = selRow(); pics.list = (r && ph[r.id]) || [null, null]; if (r) ph[r.id] = pics.list; drawPick(); pics.draw(); saveSoon(); }
   function loadPics() {   // 저장된 사진을 줄마다 불러온다
     var c = root.cur; ph = {}; pics.list = [null, null];
@@ -227,9 +231,9 @@
   }
   $("pNo").addEventListener("change", function () { pick(this.value); });
   [["pPrev", -1], ["pNext", 1]].forEach(function (x) { $(x[0]).addEventListener("click", function () { var c = root.cur, r = c.rows[c.rows.indexOf(selRow()) + x[1]]; if (r) pick(r.id); }); });
-  [["pLine", "line"], ["pDone", "done"], ["pM", "m"]].forEach(function (x) { $(x[0]).addEventListener("input", function () { var r = selRow(); if (!r) return; r[x[1]] = this.value; touch(); var b = $("tHz").querySelector('[data-i="' + root.cur.rows.indexOf(r) + '"] [data-f="' + x[1] + '"]'); if (b) b.value = this.value; paperSoon(); }); });
-  $("pP2").addEventListener("change", function () { var r = selRow(); if (!r) return; r.p2 = +this.value; if (r.p2 && !r.c2) r.c2 = isLv3() ? 1 : r.c; touch(); drawPick(); drawPaper(); });   // 중대성은 보통 그대로라 개선 전 값으로 시작
-  $("pC2").addEventListener("change", function () { var r = selRow(); if (!r) return; r.c2 = +this.value; touch(); drawPick(); drawPaper(); });
+  [["pLine", "line"], ["pDone", "done"], ["pOwn", "own"], ["pM", "m"]].forEach(function (x) { $(x[0]).addEventListener("input", function () { var r = selRow(); if (!r) return; r[x[1]] = this.value; if (x[1] === "own" || x[1] === "line") root.cur[x[1]] = this.value; touch(); var b = $("tHz").querySelector('[data-i="' + root.cur.rows.indexOf(r) + '"] [data-f="' + x[1] + '"]'); if (b) b.value = this.value; paperSoon(); }); });
+  $("pP2").addEventListener("change", function () { var r = selRow(); if (!r) return; r.p2 = +this.value; if (r.p2 && !r.c2) r.c2 = isLv3() ? 1 : r.c; touch(); drawForm(); drawPaper(); });   // 중대성은 보통 그대로라 개선 전 값으로 시작
+  $("pC2").addEventListener("change", function () { var r = selRow(); if (!r) return; r.c2 = +this.value; touch(); drawForm(); drawPaper(); });
 
   // ---- 입력
   function touch() { root.cur.edited = true; saveSoon(); }
@@ -256,20 +260,22 @@
   $("tPrevB").addEventListener("click", function () { var c = root.cur; root.cur = root.prev; root.prev = c; CFG = PRESET[root.cur.kind]; save(); loadPics().then(all); });
   [["fDate", "date"], ["fType", "type"], ["fDept", "dept"], ["fMan", "man"], ["fRep", "rep"], ["fPpl", "ppl"], ["fIns", "ins"]].forEach(function (x) { $(x[0]).addEventListener("input", function () { root.cur[x[1]] = this.value; saveSoon(); paperSoon(); }); });
   $("fOk").addEventListener("change", function () { root.cur.ok = this.checked; save(); miss(); });
-  $("bGo").addEventListener("click", function () { var o = $("bOwn").value.trim(), d = $("bDue").value.trim(); if (!o && !d) { X.toast("개선 담당자나 예정일을 먼저 적어 주세요."); return; } root.cur.rows.forEach(function (r) { if (!r.own) r.own = o; if (!r.due) r.due = d; }); touch(); drawForm(); drawPaper(); });
+  $("fSrc").addEventListener("change", function () { var v = this.value.trim(); root.cur.src = v; root.cur.rows.forEach(function (r) { r.src = v; }); saveSoon(); drawForm(); drawPaper(); });
+  function renamed(r) { if (r.g) X.rename(root.cur.ind, r.g, r.w); }   // 고친 공정 이름 기억
   $("tHz").addEventListener("input", function (ev) {
     var t = ev.target, f = t.dataset.f; if (!f) return; var b = t.closest("[data-i]"), r = root.cur.rows[+b.dataset.i];
-    if (f === "p" || f === "c") { r[f] = +t.value; b.querySelector(".rl-s").textContent = scText(r); } else r[f] = t.value; if (r.id === root.cur.sel) drawPick();
+    if (/^[pc]2?$/.test(f)) { r[f] = +t.value; b.querySelector('[data-s="p"]').textContent = scText(r); b.querySelector('[data-s="p2"]').textContent = scText({ p: r.p2, c: r.c2 }); } else r[f] = t.value;
+    if (f === "w") { renamed(r); b.querySelector("header b").textContent = +b.dataset.i + 1 + ". " + r.w; } if (r.id === root.cur.sel) drawPick();
     touch(); paperSoon();
   });
   $("tHz").addEventListener("click", function (ev) { var b = ev.target.closest("[data-del]"); if (!b) return; var i = +b.closest("[data-i]").dataset.i, x = root.cur.rows[i]; if (x.pics && !window.confirm(i + 1 + "번에 넣은 사진도 지워집니다. 삭제할까요?")) return; dropPics({ id: root.cur.id, rows: [x] }); delete ph[x.id]; root.cur.rows.splice(i, 1); touch(); all(); });
-  $("tAdd").addEventListener("click", function () { root.cur.rows.push({ id: rid(), pics: false, line: "", ty: "", p2: 0, c2: 0, w: root.cur.work === ALL ? "" : root.cur.work, k: "", h: "", law: "", cur: "", p: 0, c: isLv3() ? 1 : 0, m: "", due: "", done: "", own: "" }); touch(); drawForm(); drawPaper(); var a = $("tHz").querySelectorAll('[data-f="h"]'); a[a.length - 1].focus(); });
-  $("tPaper").addEventListener("input", function (ev) { var t = ev.target.closest("[data-e]"); if (!t) return; var m = /^([a-z]+)(\d+)$/.exec(t.dataset.e); root.cur.rows[+m[2]][m[1]] = t.textContent.replace(/\n$/, ""); touch(); drawForm(); miss(); });
+  $("tAdd").addEventListener("click", function () { root.cur.rows.push({ id: rid(), pics: false, g: "", src: root.cur.src, f: "", line: "", ty: "", p2: 0, c2: 0, w: root.cur.work === ALL ? "" : root.cur.work, k: "", h: "", cur: "", p: 0, c: isLv3() ? 1 : 0, m: "", done: "", own: "" }); touch(); drawForm(); drawPaper(); var a = $("tHz").querySelectorAll('[data-f="h"]'); a[a.length - 1].focus(); });
+  $("tPaper").addEventListener("input", function (ev) { var t = ev.target.closest("[data-e]"); if (!t) return; var m = /^([a-z]+)(\d+)$/.exec(t.dataset.e); var rr = root.cur.rows[+m[2]], v = t.textContent.replace(/\n$/, ""); rr[m[1]] = m[1] === "cur" && v.trim() === "-" ? "" : v; if (m[1] === "w") renamed(rr); touch(); drawForm(); miss(); });
   $("tPaper").addEventListener("focusout", function (ev) { if (!(ev.relatedTarget && this.contains(ev.relatedTarget))) setTimeout(drawPaper, 0); });
   window.addEventListener("pagehide", save); window.addEventListener("resize", fit); wide.addEventListener("change", drawPaper);
 
   X.buttons(document.querySelector(".tl"), { model: models, photos: function () { return []; }, before: save, name: function () { return "위험성평가_" + root.cur.date.replace(/-/g, "") + "_" + (X.safe(root.cur.dept) || "작업"); } });
-  window.__riskLite = { root: root, layout: function () { return X.layout(model(), []); }, ph: function () { return ph; }, lawOf: lawOf, DB: DB };
+  window.__riskLite = { root: root, layout: function () { return X.layout(model(), []); }, ph: function () { return ph; }, DB: DB };
   all();
   loadPics().then(drawPaper);
   X.fonts(model()).then(drawPaper);
