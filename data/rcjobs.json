@@ -1,7 +1,27 @@
 {
- "fetched": "2026-12-22",
+ "fetched": "2026-12-23",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
+  {
+   "id": "rc-dlconstruction-138186",
+   "title": "[DL건설] 토목현장 안전관리자 채용 (PJT 계약직,옥정포천)",
+   "company": "DL건설",
+   "region": "포천",
+   "address": "",
+   "job": "안전관리자",
+   "career": "신입·경력",
+   "employment": "계약직",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "deadline": "2027-01-31",
+   "posted": "2026-12-23",
+   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/138186",
+   "source_name": "DL건설 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "신입·경력",
+   "education": "원문 확인",
+   "group": "DL그룹"
+  },
   {
    "id": "rc-dlconstruction-137575",
    "title": "[DL건설] 건축현장 안전관리자 채용 (PJT 계약직,양산사송)",
@@ -63,6 +83,26 @@
    "group": "DL그룹"
   },
   {
+   "id": "rc-hyundai-rotem-138176",
+   "title": "[현대로템] 안전관리 및 품질관리 담당자 모집_계약",
+   "company": "현대로템",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "안전관리자",
+   "career": "경력무관",
+   "employment": "계약직",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "deadline": "2027-01-03",
+   "posted": "2026-12-23",
+   "source_url": "https://hyundai-rotem.recruiter.co.kr/career/jobs/138176",
+   "source_name": "현대로템 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력무관",
+   "education": "원문 확인",
+   "group": "현대자동차그룹"
+  },
+  {
    "id": "rc-seohee-134576",
    "title": "(주)서희건설 건설현장 안전관리 경력 채용(~채용 시 마감)",
    "company": "서희건설",
@@ -100,6 +140,26 @@
    "career_detail": "경력",
    "education": "원문 확인",
    "group": "GS그룹"
+  },
+  {
+   "id": "rc-seahsteel-138242",
+   "title": "2026년 하반기 안전환경보건 사무기술직 수시채용",
+   "company": "세아제강",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "안전관리자",
+   "career": "신입",
+   "employment": "원문 확인",
+   "company_type": "중견기업",
+   "industry": "제조·화학",
+   "deadline": "2026-12-29",
+   "posted": "2026-12-23",
+   "source_url": "https://seahsteel.recruiter.co.kr/career/jobs/138242",
+   "source_name": "세아제강 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "신입",
+   "education": "원문 확인",
+   "group": "세아그룹"
   },
   {
    "id": "rc-psk-131167",
