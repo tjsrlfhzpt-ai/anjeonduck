@@ -14,7 +14,7 @@
       <label class="field"><span class="label">작업</span><select id="tWork"></select></label>
       <label class="field" id="tPerL"><span class="label">공정별 위험요인</span><select id="tPer"><option value="2">2개씩 (작은 글자)</option><option value="1">1개씩 (큰 글자)</option></select></label>
       <button type="button" class="btn" id="tRoll">다른 내용으로 바꾸기</button>
-      <p class="tl-note">날짜가 바뀌거나 새로고침하면 내용이 바뀝니다. 직접 고치거나 사진을 넣은 문서는 그날 새로고침해도 그대로 남습니다.</p>
+      <p class="tl-note">날짜가 바뀌거나 새로고침하면 작업명·작업내용·위험요인이 바뀝니다. 직접 고치거나 사진을 넣은 문서는 그날 새로고침해도 그대로 남습니다.</p>
     </div>
     <div class="calc tl-c2">
       <h2>사진 2장</h2>
@@ -25,7 +25,7 @@
       <div class="tl-2"><label class="field"><span class="label">날짜</span><input type="date" id="tDate"></label><label class="field"><span class="label">장소</span><input type="text" id="tPlace" maxlength="40" placeholder="예: 식당, 1층 작업장"></label></div>
       <label class="field"><span class="label">시간</span><input type="time" id="tTime"></label>
       <label class="field"><span class="label">진행자 (직책·성명)</span><input type="text" id="tLead" maxlength="40" placeholder="예: 생산팀장(관리감독자) 홍길동"></label>
-      <p class="tl-note">장소·진행자는 다음 날에도 이어집니다.</p>
+      <p class="tl-note">장소·진행자는 업종별로 다음 날에도 이어집니다. 실제로 모인 장소와 진행한 사람으로 고쳐 쓰세요.</p>
       <label class="field"><span class="label">작업명</span><textarea id="tName" rows="1"></textarea></label>
       <label class="field"><span class="label">작업내용</span><textarea id="tDesc" rows="3"></textarea></label>
       <div id="tHz"></div>
@@ -64,7 +64,10 @@
   try { root = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   if (!root || typeof root !== "object") root = {};
   if (root.v !== 2 && root.ind && !root.pick) root.pick = defPick(root.ind);   // 2026-12-23 통합 TBM 추가 전 저장값
-  root = { v: 2, per: root.per === 1 ? 1 : 2, ind: indOf(root.ind).id, pick: s(root.pick, 80), def: root.def && typeof root.def === "object" ? { place: s(root.def.place, 40), lead: s(root.def.lead, 40) } : {}, last: root.last, deck: root.deck && typeof root.deck === "object" ? root.deck : {}, cur: cleanDoc(root.cur), prev: cleanDoc(root.prev) };
+  root = { v: 2, per: root.per === 1 ? 1 : 2, ind: indOf(root.ind).id, pick: s(root.pick, 80), def: root.def && typeof root.def === "object" ? root.def : {}, last: root.last, theme: root.theme, desc: s(root.desc, 600), deck: root.deck && typeof root.deck === "object" ? root.deck : {}, cur: cleanDoc(root.cur), prev: cleanDoc(root.prev) };
+  // 장소·진행자: 업종별로 마지막에 쓴 값, 없으면 업종 기본값(data 의 def)
+  if (typeof root.def.place === "string" || typeof root.def.lead === "string") { var od = root.def; root.def = {}; root.def[root.ind] = { place: s(od.place, 40), lead: s(od.lead, 40) }; }
+  function defOf(ind, k) { var u = root.def[ind], d = indOf(ind).def; return s(u && u[k], 40) || (d && d[k]) || ""; }
   var bad = false, tm;
   function save() { clearTimeout(tm); try { localStorage.setItem(KEY, JSON.stringify(root)); bad = false; } catch (e) { if (!bad) toast("이 브라우저에 저장하지 못했습니다. 지금 파일로 저장해 두세요."); bad = true; } }
   function saveSoon() { clearTimeout(tm); tm = setTimeout(save, 250); }
@@ -78,22 +81,29 @@
   function num(d) { return d.map(function (x, i) { return (i + 1) + ". " + x; }).join("\n"); }
   var SLIP = /미끄러|넘어/;
   // 한 공정에서 n개를 고른다. now(직전 줄)와 똑같은 조합은 피하고, 넘어짐은 문서 전체에서 slip 개까지만
-  function pickFor(v, n, now, slip) {
+  function pickFor(v, n, now, slip, kinds) {   // kinds: 오늘의 중점 재해형태 — 있으면 맨 앞에 하나
     for (var k = 0, a; k < 30; k++) {
-      a = shuffle(v).slice(0, n); var sl = a.filter(function (x) { return SLIP.test(x[0]); }).length;
+      a = shuffle(v); if (kinds) { var f = a.filter(function (x) { return kinds.indexOf(x[2]) >= 0; })[0]; if (f) a = [f].concat(a.filter(function (x) { return x !== f; })); } a = a.slice(0, n); var sl = a.filter(function (x) { return SLIP.test(x[0]); }).length;
       var old = String(now || "").split("\n"), same = a.length === old.length && a.every(function (x) { return old.indexOf(x[0]) >= 0; });
       if (!same && (sl <= slip.left || k > 20)) { slip.left -= sl; break; }
     }
     return a;
   }
   function rowOf(g, a) { return { g: g, r: a.map(function (x) { return x[0]; }).join("\n"), m: a.map(function (x) { return x[1]; }).join("\n") }; }
+  function nextTheme(a) {   // 중점도 한 바퀴 돌기 전에는 반복하지 않는다
+    var all = a.themes.map(function (x) { return x[0]; }), dk = (Array.isArray(root.deck.theme) ? root.deck.theme : []).filter(function (x) { return all.indexOf(x) >= 0; });
+    if (!dk.length) { dk = shuffle(all); if (dk[0] === root.theme) dk.push(dk.shift()); }
+    root.theme = dk.shift(); root.deck.theme = dk; return a.themes[all.indexOf(root.theme)];
+  }
+  function pickLine(v, now) { return shuffle(v.filter(function (x) { return String(now || root.desc || "").indexOf(x) < 0; }))[0] || v[0]; }   // 직전과 다른 문구
   function fillAll(c) {   // 공정마다 한 줄(위험요인 1~2개)
-    var a = indOf(root.ind).all, sea = seasonNow(c.date), last = root.last && typeof root.last === "object" ? root.last : {}, slip = { left: 5 }, got = {};
-    shuffle(a.p).forEach(function (p) { got[p.g] = rowOf(p.g, pickFor(p.v, root.per, last[p.g], slip)); });
-    c.ind = root.ind; c.src = ALL; c.all = true; c.name = a.t; c.desc = num(a.d);
+    var a = indOf(root.ind).all, sea = seasonNow(c.date), last = root.last && typeof root.last === "object" ? root.last : {}, got = {};
+    var th = nextTheme(a), slip = { left: th[1].indexOf("전도") >= 0 ? 99 : 5 };
+    shuffle(a.p).forEach(function (p) { got[p.g] = rowOf(p.g, pickFor(p.v.filter(function (x) { return !(sea && sea.id === "winter" && x[2] === "이상온도"); }), root.per, last[p.g], slip, th[1])); });
+    c.ind = root.ind; c.src = ALL; c.all = true; c.name = a.t + " (" + th[0] + ")"; c.desc = num(a.d.map(function (v) { return pickLine(v, c.desc); }).concat(["오늘의 중점: " + th[2]]));
     c.hz = a.p.map(function (p) { return got[p.g]; });
     if (sea && a.season[sea.id]) c.hz.push(rowOf("계절", [a.season[sea.id]]));
-    root.last = {}; c.hz.forEach(function (h) { root.last[h.g] = h.r; }); c.edited = false;
+    root.desc = c.desc; root.last = {}; c.hz.forEach(function (h) { root.last[h.g] = h.r; }); c.edited = false;
     return c;
   }
   function fill(c) {
@@ -105,7 +115,7 @@
     c.hz = list.map(function (x) { return { g: "", r: x[0], m: x[1] }; }); c.edited = false;
     return c;
   }
-  function newDoc() { var d = new Date(); return fill({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: ymd(d), date: ymd(d), time: p2(d.getHours()) + ":" + p2(Math.floor(d.getMinutes() / 10) * 10), place: root.def.place || "", lead: root.def.lead || "", meta: false, hz: [], pics: false }); }
+  function newDoc() { var d = new Date(); return fill({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: ymd(d), date: ymd(d), time: p2(d.getHours()) + ":" + p2(Math.floor(d.getMinutes() / 10) * 10), place: defOf(root.ind, "place"), lead: defOf(root.ind, "lead"), meta: false, hz: [], pics: false }); }
   function pid(id, i) { return "tbm-lite:" + id + ":" + i; }
   function dropPics(c) { if (c && A) [0, 1].forEach(function (i) { A.delPhoto(pid(c.id, i)).catch(function () {}); }); }
   function kept(c) { return !!c && (c.edited || c.pics || c.meta); }
@@ -116,6 +126,7 @@
     if (c && c.day !== td && kept(c) && root.prev && root.prev.day === td) { root.cur = root.prev; root.prev = c; }
     else if (kept(c) && c.day !== td) { dropPics(root.prev); root.prev = c; root.cur = newDoc(); }
     else if (!kept(c)) root.cur = newDoc();
+    if (!root.cur.place) root.cur.place = defOf(root.cur.ind, "place"); if (!root.cur.lead) root.cur.lead = defOf(root.cur.ind, "lead");
     if (root.cur.ind !== root.ind) { root.ind = root.cur.ind; root.pick = root.cur.all ? ALL : ""; }
     save();
   })();
@@ -164,14 +175,14 @@
   // ---- 입력
   function touch() { root.cur.edited = true; saveSoon(); }
   function okLose() { return !root.cur.edited || window.confirm("직접 고친 내용이 있습니다. 새 내용으로 바꿀까요? (사진은 그대로 둡니다)"); }
-  $("tInd").addEventListener("click", function (ev) { var b = ev.target.closest("[data-ind]"); if (!b || b.dataset.ind === root.ind || !okLose()) return; root.ind = b.dataset.ind; root.pick = defPick(root.ind); fill(root.cur); save(); all(); });
+  $("tInd").addEventListener("click", function (ev) { var b = ev.target.closest("[data-ind]"); if (!b || b.dataset.ind === root.ind || !okLose()) return; root.ind = b.dataset.ind; root.pick = defPick(root.ind); root.cur.place = defOf(root.ind, "place"); root.cur.lead = defOf(root.ind, "lead"); fill(root.cur); save(); all(); });
   $("tWork").addEventListener("change", function () { if (!okLose()) { this.value = root.pick; return; } root.pick = this.value; fill(root.cur); save(); drawForm(); drawPaper(); });
   $("tPer").addEventListener("change", function () { if (!okLose()) { this.value = root.per; return; } root.per = +this.value; fill(root.cur); save(); drawForm(); drawPaper(); });
   $("tRoll").addEventListener("click", function () { if (!okLose()) return; fill(root.cur); save(); drawForm(); drawPaper(); });
   [["tDate", "date"], ["tTime", "time"], ["tPlace", "place"], ["tLead", "lead"]].forEach(function (x) {
     $(x[0]).addEventListener("input", function () {
       var k = x[1];
-      root.cur[k] = this.value; root.cur.meta = true; if (k === "place" || k === "lead") root.def[k] = this.value; saveSoon(); drawPaper();
+      root.cur[k] = this.value; if (k === "place" || k === "lead") { (root.def[root.ind] = root.def[root.ind] || {})[k] = this.value; } else root.cur.meta = true; saveSoon(); drawPaper();
     });
   });
   [["tName", "name"], ["tDesc", "desc"]].forEach(function (x) { $(x[0]).addEventListener("input", function () { root.cur[x[1]] = this.value; touch(); drawPaper(); }); });
