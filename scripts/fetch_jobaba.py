@@ -108,7 +108,7 @@ def main():
     # 연결 확인(작은 요청) — 해외 서버(GitHub)에서 큰 요청이 느릴 수 있어 시간을 함께 기록
     t0 = time.time()
     try:
-        page(1, size=5)
+        page(1, tries=2, size=5, timeout=60)  # 연결이 안 되면 빨리 끝냄(12/22: 기본 4회×180초로 564초 대기)
         print(f"  연결 확인: {time.time() - t0:.1f}초")
     except Exception as e:
         warn(f"잡아바 연결 확인 실패({time.time() - t0:.0f}초): {str(e)[:200]}")
@@ -133,18 +133,29 @@ def main():
     rows = list(first)
     fails = 0
     t0 = time.time()
-    with cf.ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(page, i, 4, None, 90): i for i in range(2, pages + 1)}
-        for f in cf.as_completed(futs):
+    # 시간 예산: 12/23 응답이 느려 단계 제한(40분)에 걸려 아무것도 갱신하지 못함 → 예산 안에 읽은 쪽까지만 쓰고,
+    # 다 못 읽었으면 지난 파일의 마감 전 공고를 합쳐서 저장한다(새 공고는 반영, 지난 공고는 잃지 않음).
+    budget = int(os.environ.get("GG_BUDGET_SEC", "1200"))
+    ex = cf.ThreadPoolExecutor(max_workers=6)
+    futs = {ex.submit(page, i, 2, None, 90): i for i in range(2, pages + 1)}
+    done = set()
+    try:
+        for f in cf.as_completed(futs, timeout=budget):
+            done.add(f)
             try:
                 rows.extend(f.result()[1])
             except Exception as e:
                 fails += 1
                 warn(f"{futs[f]}쪽 실패: {str(e)[:100]}")
+    except cf.TimeoutError:
+        left = len(futs) - len(done)
+        fails += left
+        warn(f"시간 예산 {budget}초 초과 — 못 읽은 {left}쪽은 건너뜀")
+    ex.shutdown(wait=False, cancel_futures=True)
     print(f"  읽은 행 {len(rows)}건 (실패 {fails}쪽, {time.time() - t0:.0f}초)")
-    if fails > max(3, pages // 10):
-        warn("실패한 쪽이 많아 기존 파일을 유지합니다.")
-        return 0
+    partial = fails > max(3, pages // 10)
+    if partial:
+        warn("실패한 쪽이 많아 이번에 읽은 공고에 지난 파일의 마감 전 공고를 합쳐 저장합니다.")
     out, seen = [], set()
     skipped = {"직무 아님": 0, "제외 직무": 0, "마감": 0, "잡코리아 원문": 0, "원문 주소 없음": 0, "중복": 0}
     by_field = 0
@@ -226,6 +237,15 @@ def main():
     print("  잡아바 안전·보건 공고:", len(out), "건 / 뺀 공고:", ", ".join(f"{k} {v}" for k, v in skipped.items()))
     for o in sorted(out, key=lambda x: x["posted"], reverse=True)[:30]:
         print(f"    · {o['company']} | {o['title']} | {o['region']} | ~{o['deadline']} | {o['source_name']}")
+    if partial and OUT.exists():
+        try:
+            prev = json.loads(OUT.read_text(encoding="utf-8")).get("items", [])
+        except Exception:
+            prev = []
+        have = {o["id"] for o in out}
+        kept = [o for o in prev if o.get("id") not in have and (o.get("deadline") == "채용 시" or (o.get("deadline") or "") >= TODAY.isoformat())]
+        out += kept
+        print(f"  지난 파일에서 마감 전 공고 {len(kept)}건 유지(일부 쪽을 못 읽음)")
     if not out and OUT.exists():
         warn("잡아바: 0건 — 기존 파일 유지")
         return 0
