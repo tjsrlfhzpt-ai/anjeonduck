@@ -2276,11 +2276,11 @@ html.mnav-on,html.mnav-on body{overflow:hidden}
     .cm-chat .cm-chat-go,.cm-chat-side .cm-chat-go{grid-column:2;grid-row:1;margin-top:0;justify-self:end;padding:6px 11px;font-size:12.5px}
   }
 
-  /* 모바일 홈: 카드 설명 한 줄, 처음 8개만(전체는 '작성기 전체' 링크) */
+  /* 모바일 홈: 카드 설명 한 줄, 처음 9개만(전체는 '작성기 전체' 링크) */
   @media (max-width:640px){
     .hc{padding:12px}
     .hc-d{white-space:nowrap}
-    #pane-write .hc-grid>.hc:nth-child(n+9){display:none}
+    #pane-write .hc-grid>.hc:nth-child(n+10){display:none}
     .home-latest-2{grid-template-columns:minmax(0,1fr)}
     .home-latest{padding:16px}
     .cm-chat{padding:12px 14px}
