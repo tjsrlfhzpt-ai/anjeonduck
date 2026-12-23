@@ -1,0 +1,203 @@
+<section class="phead no-print"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>교육일지 간단버전</p>
+  <h1>안전보건교육 일지 간단버전</h1>
+  <p>교육 종류를 고르면 법정 교육내용(시행규칙 별표 5)이 빠짐없이 채워집니다. 사진을 넣고 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
+</div></section>
+<link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
+<style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}</style>
+<div class="wrap tl">
+  <div class="tl-l no-print">
+    <div class="tl-prev" id="tPrev" hidden><span id="tPrevT"></span><button type="button" class="btn btn-sm btn-ghost" id="tPrevB">열기</button></div>
+    <div class="calc tl-c1">
+      <h2>교육 종류</h2>
+      <div class="tl-seg" id="eType" role="group" aria-label="교육 종류"></div>
+      <label class="field" id="eSubL"><span class="label" id="eSubT"></span><select id="eSub"></select></label>
+      <label class="field"><span class="label">교육 대상 구분</span><select id="eWho"></select></label>
+      <p class="tl-note" id="eLaw"></p>
+      <button type="button" class="btn btn-ghost" id="eNew">새 일지 쓰기</button>
+    </div>
+    <div class="calc tl-c2">
+      <h2>교육 사진</h2>
+      <div class="tl-ph" id="tPh"></div>
+    </div>
+    <div class="calc tl-c3">
+      <h2>교육 정보</h2>
+      <label class="field"><span class="label">교육일</span><input type="date" data-k="date"></label>
+      <div class="tl-3"><label class="field"><span class="label">시작</span><input type="time" data-k="t1"></label><label class="field"><span class="label">종료</span><input type="time" data-k="t2"></label><label class="field"><span class="label">교육시간</span><input type="number" inputmode="decimal" min="0" max="40" step="0.5" data-k="h" placeholder="시간"></label></div>
+      <p class="tl-warn" id="eHour" role="status" hidden></p>
+      <div class="tl-2"><label class="field"><span class="label">대상 남</span><input type="number" inputmode="numeric" min="0" max="9999" data-k="n1"></label><label class="field"><span class="label">대상 여</span><input type="number" inputmode="numeric" min="0" max="9999" data-k="n2"></label><label class="field"><span class="label">참석 남</span><input type="number" inputmode="numeric" min="0" max="9999" data-k="n3"></label><label class="field"><span class="label">참석 여</span><input type="number" inputmode="numeric" min="0" max="9999" data-k="n4"></label></div>
+      <label class="field"><span class="label">인원 비고</span><input type="text" data-k="nb" maxlength="30"></label>
+      <div id="eOpt" style="display:flex;flex-direction:column;gap:12px"></div>
+      <label class="field"><span class="label">교육과목</span><input type="text" data-k="subj" maxlength="80"></label>
+      <div class="tl-2"><label class="field"><span class="label">강사명</span><input type="text" data-k="lead" data-def maxlength="30"></label><label class="field"><span class="label">소속 및 직위</span><input type="text" data-k="post" data-def maxlength="50" placeholder="예: 안전관리자"></label></div>
+      <label class="field"><span class="label">참석자 성명 (한 줄에 한 명, 비워 두면 빈 서명칸)</span><textarea rows="3" data-k="names"></textarea></label>
+      <p class="tl-note">참석자가 10명을 넘으면 서명 명단이 다음 장에 붙습니다.</p>
+      <h2>교육내용</h2>
+      <p class="tl-warn" id="eMissT" role="status" hidden></p>
+      <button type="button" class="btn" id="eFill" hidden>빠진 항목 넣기</button>
+      <div id="eRows" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button type="button" class="btn btn-ghost" id="eAdd">교육내용 추가</button>
+      <label class="tl-ck"><input type="checkbox" data-k="det">세부 교육내용 붙이기 (다음 장에 추가)</label>
+      <div id="eDet"></div>
+    </div>
+    <div class="calc tl-c3b">
+      <h2>결재란</h2>
+      <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+    </div>
+    <div class="calc tl-c4">
+      <h2>저장 (A4 세로)</h2>
+      <p class="tl-warn" id="tWarn" role="status" hidden></p>
+      <p class="tl-note" id="tMiss" role="status" hidden></p>
+      <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
+      <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
+      <p class="tl-note">실제로 교육한 내용과 시간만 남기세요. 세부 내용은 예시이니 현장에 맞게 고쳐 쓰세요. 내용과 사진은 이 기기에만 저장됩니다.</p>
+      <p class="tl-note">교육 강사는 안전보건관리책임자·관리감독자·안전관리자·보건관리자 등 시행규칙 제26조제3항의 자격이 있어야 합니다. 여러 번 나눠 교육하면 일지도 나눠 쓰고, 누계 시간은 <a href="../edu-log/">교육 일지·서명부</a>에서 관리하세요.</p>
+      <p class="tl-note">교육에 쓸 자료는 <a href="../edu-special/">특별교육 자료 39종</a>, <a href="../edu-monthly/">월별 정기교육 자료</a>에 있습니다.</p>
+    </div>
+  </div>
+  <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
+</div>
+<script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script>
+(function () {
+  "use strict";
+  var DB = /*@EDU_LITE@*/null, X = window.SPLite, esc = X.esc, s = X.str, $ = function (id) { return document.getElementById(id); };
+  // 종류: n 일지의 교육명칭, title 문서 제목, who [대상, 법정 시간 문구, 최소 시간(이 일지 한 번으로 채워야 하는 시간. 0 이면 나눠서 가능)], h 처음 채우는 시간
+  var W8 = [["그 밖의 근로자", "8시간 이상", 8], ["기간제(1주 초과~1개월 이하)", "4시간 이상", 4], ["일용·기간제 1주 이하", "1시간 이상", 1]];
+  var T = {
+    hire: { b: "신규채용 시", n: "1. 신규채용시 교육", title: "신규채용시 안전교육일지", who: W8, src: "worker_hire", t: ["09:00", "18:00", "8"] },
+    change: { b: "작업내용 변경 시", n: "2. 작업내용변경시 교육", title: "작업내용변경시 안전교육일지", who: [["그 밖의 근로자", "2시간 이상", 2], ["일용·기간제 1주 이하", "1시간 이상", 1], ["관리감독자", "2시간 이상", 2]], src: "worker_hire", t: ["09:00", "11:00", "2"] },
+    special: { b: "특별교육", n: "3. 특별안전보건교육", title: "특별안전보건교육일지", who: [["계속 근로자", "16시간 이상(최초 작업 전 4시간 이상, 나머지 12시간은 3개월 이내 분할 가능)", 0], ["단기간·간헐적 작업", "2시간 이상", 2], ["일용·기간제 1주 이하", "2시간 이상(타워크레인 신호업무는 8시간 이상)", 2]], t: ["09:00", "13:00", "4"] },
+    regular: { b: "정기(전 직원)", n: "4. 일반(전사원)안전교육", title: "정기 안전보건교육일지", who: [["사무직·판매직 외 근로자", "매반기 12시간 이상", 0], ["사무직", "매반기 6시간 이상", 0], ["판매업무 직접 종사자", "매반기 6시간 이상", 0]], src: "worker_regular", t: ["", "", ""] },
+    sup: { b: "관리감독자", n: "5. 관리감독자교육", title: "관리감독자 안전교육일지", who: [["정기교육", "연간 16시간 이상", 0], ["채용 시 교육", "8시간 이상", 8]], src: "sup_regular", t: ["", "", ""] },
+    msds: { b: "기타 (MSDS)", n: "6. 기타", title: "물질안전보건자료 교육일지", who: [["대상물질 취급 근로자", "법정 시간 없음 — 배치하게 된 때, 새 물질 도입, 유해성 정보 변경 시 실시", 0]], t: ["", "", ""] }
+  }, TK = ["hire", "change", "special", "regular", "sup", "msds"];
+  var OPT = { gb: ["교육구분", ["집합교육", "개인교육", "위탁교육"], 1], pl: ["교육장소", ["강의실", "회의실", "작업장", "식당", "기타"]], md: ["교육방법", ["강의식", "시청각", "현장교육", "기타"]] };
+  function spOf(no) { return DB.special.filter(function (x) { return x.no === +no; })[0]; }
+  function lawItems(c) {   // [원문] — 별표 5 의 해당 교육내용
+    if (c.type === "special") return ["공통내용: 채용 시 교육과 같은 내용(별표 5 제1호다목)"].concat(spOf(c.sub).i);
+    if (c.type === "msds") return DB.msds;
+    return DB.c[c.type === "sup" && c.who === 1 ? "sup_hire" : c.type === "change" && c.who === 2 ? "sup_hire" : T[c.type].src];
+  }
+  function monthOf(c) { return DB.months.filter(function (m) { return m.m === (+c.sub || 1); })[0]; }
+  function subjOf(c) {
+    return c.type === "hire" ? "신규 채용자를 위한 안전교육" : c.type === "change" ? "변경된 작업의 위험과 안전한 작업방법" : c.type === "special" ? spOf(c.sub).s : c.type === "regular" ? monthOf(c).t : c.type === "sup" ? "관리감독자 안전보건교육" : "화학물질의 유해성과 안전한 취급방법";
+  }
+  // 세부 내용(다음 장): 특별교육·정기교육은 사이트의 교육자료, 나머지는 항목별 예시
+  function hz(n) { return X.shuffle(DB.hz[DB.ind[DB.i]]).slice(0, n).map(function (x) { return x[0] + ": " + x[1] + " → " + x[2]; }).join("\n"); }
+  function detail(c) {
+    if (c.type === "special" || c.type === "regular") {
+      var q = c.type === "special" ? spOf(c.sub).sec : monthOf(c).sec;
+      return q.map(function (x) { return { a: x.h, b: x.b.join("\n") }; }).concat([{ a: "우리 현장 위험요인과 대책", b: hz(3) }]);
+    }
+    return c.rows.filter(function (r) { return r.trim(); }).map(function (r) {
+      var d = DB.det.filter(function (x) { return r.indexOf(x[0]) === 0; }).sort(function (a, b) { return b[0].length - a[0].length; })[0], v = d && (Array.isArray(d[1]) ? d[1] : d[1][DB.ind[DB.i]] || d[1]["*"]);
+      return { a: r, b: !d ? "" : v.length ? X.shuffle(v)[0] : hz(3) };
+    });
+  }
+  function fill(c) { c.rows = lawItems(c).slice(); c.subj = subjOf(c); c.d = c.det ? detail(c) : []; }
+  function subs(c) {
+    if (c.type === "special") { var f = DB.sp[DB.ind[DB.i]]; return f.concat(DB.special.map(function (x) { return x.no; }).filter(function (n) { return f.indexOf(n) < 0; })).map(function (n) { return [n, spOf(n).s]; }); }
+    if (c.type === "regular") return DB.months.map(function (m) { return [m.m, m.m + "월 · " + m.t]; });
+    return [];
+  }
+  function setType(c, ty) {
+    c.type = ty; c.who = 0; c.sub = ty === "special" ? subs(c)[0][0] : ty === "regular" ? +c.date.slice(5, 7) || 1 : 0; c.t1 = T[ty].t[0]; c.t2 = T[ty].t[1]; c.h = T[ty].t[2]; fill(c);
+  }
+  function num(v) { return /^\d+(\.\d+)?$/.test(String(v)) ? String(v).slice(0, 6) : ""; }
+  function pick(v, k, d) { return Array.isArray(v) ? v.filter(function (x) { return x >= 0 && x < OPT[k][1].length && x % 1 === 0; }) : d; }
+  function clean(c) {
+    if (!T[c.type]) return null;
+    var d = { type: c.type, who: T[c.type].who[c.who] ? c.who : 0, sub: +c.sub || 0, date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", det: !!c.det };
+    ["t1", "t2"].forEach(function (k) { d[k] = /^\d\d:\d\d$/.test(c[k]) ? c[k] : ""; }); ["h", "n1", "n2", "n3", "n4"].forEach(function (k) { d[k] = num(c[k]); });
+    [["nb", 30], ["subj", 80], ["lead", 30], ["post", 50], ["names", 6000], ["plx", 30], ["mdx", 30]].forEach(function (x) { d[x[0]] = s(c[x[0]], x[1]); });
+    Object.keys(OPT).forEach(function (k) { d[k] = pick(c[k], k, []); });
+    if (d.type === "special" && !spOf(d.sub)) d.sub = subs(d)[0][0]; if (d.type === "regular" && !monthOf(d)) d.sub = 1;
+    d.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, 25).map(function (x) { return s(x, 300); }); d.d = (Array.isArray(c.d) ? c.d : []).slice(0, 30).map(function (x) { x = x || {}; return { a: s(x.a, 300), b: s(x.b, 2000) }; });
+    return d;
+  }
+  function fresh(root, old) {
+    var df = root.def, c = { date: X.ymd(), n1: "", n2: "", n3: "", n4: "", nb: "", names: "", lead: s(df.lead, 30), post: typeof df.post === "string" ? s(df.post, 50) : DB.ind[DB.i] === "식품" ? "안전관리자" : "", gb: pick(df.gb, "gb", [0]), pl: pick(df.pl, "pl", [0]), md: pick(df.md, "md", [0, 1]), plx: s(df.plx, 30), mdx: s(df.mdx, 30), det: !!(old && old.det) };
+    setType(c, old && T[old.type] ? old.type : "hire"); return c;
+  }
+  DB.ind = ["식품", "제조", "건설", "서비스"]; DB.i = 0; try { DB.i = Math.max(0, DB.ind.indexOf(localStorage.getItem("safetake.edu-lite.ind"))); } catch (e) {}
+
+  function missing(c) { return lawItems(c).filter(function (x) { return c.rows.indexOf(x) < 0; }); }
+  var IN = { 식품: "식품제조업", 제조: "제조업", 건설: "건설업", 서비스: "기타서비스업" };
+  function form(c) {
+    $("eType").innerHTML = TK.map(function (k) { return '<button type="button" data-type="' + k + '" aria-pressed="' + (k === c.type) + '">' + T[k].b + "</button>"; }).join("");
+    var q = subs(c); $("eSubL").hidden = !q.length; $("eSubT").textContent = c.type === "special" ? "특별교육 대상 작업" : "교육 주제"; $("eSub").innerHTML = q.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === c.sub ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("");
+    $("eWho").innerHTML = T[c.type].who.map(function (w, i) { return '<option value="' + i + '"' + (i === c.who ? " selected" : "") + ">" + esc(w[0]) + "</option>"; }).join("");
+    $("eLaw").textContent = "법정 시간: " + T[c.type].who[c.who][1] + (c.type === "special" ? " · 대상: " + spOf(c.sub).n : "");
+    $("eOpt").innerHTML = Object.keys(OPT).map(function (k) { return '<div><span class="label" style="display:block;margin-bottom:6px">' + OPT[k][0] + (OPT[k][2] ? "" : " (여러 개 가능)") + '</span><div class="tl-chips" role="group" aria-label="' + OPT[k][0] + '">' + OPT[k][1].map(function (n, i) { return '<button type="button" data-opt="' + k + '" data-i="' + i + '" aria-pressed="' + (c[k].indexOf(i) >= 0) + '">' + n + "</button>"; }).join("") + "</div>" + (OPT[k][1][OPT[k][1].length - 1] === "기타" && c[k].indexOf(OPT[k][1].length - 1) >= 0 ? '<input type="text" style="margin-top:8px" maxlength="30" data-def data-k="' + k + 'x" aria-label="' + OPT[k][0] + ' 기타 내용" placeholder="기타 내용">' : "") + "</div>"; }).join("");
+    $("eRows").innerHTML = c.rows.map(function (r, i) { return '<div class="tl-row"><textarea rows="1" data-k="rows.' + i + '" aria-label="교육내용 ' + (i + 1) + '"></textarea><button type="button" data-rdel="' + i + '" aria-label="교육내용 ' + (i + 1) + ' 삭제">삭제</button></div>'; }).join("");
+    $("eDet").innerHTML = !c.det ? "" : '<div class="tl-2"><label class="field"><span class="label">업종 예시</span><select id="eInd">' + DB.ind.map(function (x, i) { return '<option value="' + i + '"' + (i === DB.i ? " selected" : "") + ">" + IN[x] + "</option>"; }).join("") + '</select></label><button type="button" class="btn btn-ghost" id="eRoll" style="align-self:end">다른 내용으로</button></div>' + c.d.map(function (x, i) { return '<section class="tl-hz"><header><b>' + (i + 1) + '</b><button type="button" data-del data-ddel="' + i + '">삭제</button></header><label class="full"><span>교육내용</span><textarea rows="1" data-k="d.' + i + '.a"></textarea></label><label class="full"><span>세부 내용</span><textarea rows="3" data-k="d.' + i + '.b"></textarea></label></section>'; }).join("");
+    gap(c);
+  }
+  function gap(c) {
+    var m = missing(c); $("eMissT").hidden = $("eFill").hidden = !m.length; $("eMissT").textContent = "법정 교육내용 중 빠지거나 문구가 바뀐 항목 " + m.length + "개: " + m.map(function (x) { return x.replace(/\(.*$/, "").replace(/에 관한 사항$/, ""); }).join(", ");
+    var w = T[c.type].who[c.who], h = +c.h, bad = c.h && w[2] && h < w[2]; $("eHour").hidden = !bad; if (bad) $("eHour").textContent = "법정 시간(" + w[1] + ")보다 짧습니다. 나눠서 교육했다면 나머지 일지도 남기세요.";
+  }
+
+  // ---- 종이: 사진 양식(교육명칭·인원·시간·구분·장소·방법·과목·내용+사진·참석자·강사명·소속)
+  var LW = 22, BW = 160;
+  function kd(d) { var a = d.split("-"); return d ? a[0] + "년 " + (+a[1]) + "월 " + (+a[2]) + "일" : "      년    월    일"; }
+  function mark(on, t) { return { t: (on ? "■ " : "□ ") + t, b: on }; }
+  function edge(cells) { return cells.map(function (x, i) { return Object.assign(x, { bd: "TB" + (i ? "" : "L") + (i === cells.length - 1 ? "R" : "") }); }); }
+  function names(c) { return c.names.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+  function sum(a, b) { return a === "" && b === "" ? "" : String((+a || 0) + (+b || 0)); }
+  function model(c, ph) {
+    var R = [], rh = [], H = function (t, o) { return Object.assign({ t: t, th: 1, w: LW }, o); }, add = function (r, h) { R.push(r); rh.push(h); }, V = function (t, w, o) { return Object.assign({ t: t, w: w }, o); };
+    var nm = TK.map(function (k) { return mark(k === c.type, T[k].n + (k === "msds" ? "(" + (c.type === k ? " 물질안전보건자료 " : "      ") + ")" : "")); });
+    [0, 2, 4].forEach(function (i, n) { var v = n ? n === 2 ? "B" : "" : "T"; add([n ? { skip: LW } : H("교육\n명칭", { rs: 3 }), Object.assign(nm[i], { w: 80, bd: "L" + v }), Object.assign(nm[i + 1], { w: 80, bd: "R" + v })], 5.6); });
+    add([H("교육\n인원", { rs: 3 })].concat(["구분", "계", "남", "여", "비고"].map(function (t) { return V(t, 32, { th: 1 }); })), 5.6);
+    [["대상인원", "n1", "n2"], ["참석인원", "n3", "n4"]].forEach(function (x, i) { add([{ skip: LW }, V(x[0], 32, { c: 1 }), V(sum(c[x[1]], c[x[2]]), 32, { c: 1 }), V(c[x[1]], 32, { c: 1 }), V(c[x[2]], 32, { c: 1 })].concat([V(i ? "" : c.nb, 32, { c: 1 })]), 5.8); });
+    add([H("교육시간"), V((c.t1 || c.t2 ? (c.t1 || "    ") + " ~ " + (c.t2 || "    ") : "        ~        ") + "   ( " + (c.h || "   ") + " 시간 )", BW)], 7);
+    [["gb", [53, 53, 54]], ["pl", [27, 27, 27, 25, 54]], ["md", [40, 40, 40, 40]]].forEach(function (x) {
+      var o = OPT[x[0]][1]; add([H(OPT[x[0]][0])].concat(edge(o.map(function (t, i) { var on = c[x[0]].indexOf(i) >= 0; return Object.assign(mark(on, i + 1 + ". " + t + (t === "기타" ? "( " + (on ? c[x[0] + "x"] : "    ") + " )" : "")), { w: x[1][i] }); }))), 7);
+    });
+    add([H("교육과목"), V(c.subj, BW, { e: "subj", b: 1 })], 7);
+    var rows = c.rows.length ? c.rows : [""], n = rows.length, P = ph.filter(Boolean), two = P.length > 1 && n > 1, half = Math.ceil(n / 2), cw = 88;
+    rows.forEach(function (t, i) {
+      var r = [i ? { skip: LW } : H("교육내용", { rs: n }), V(t ? String(i + 1) : "", 9, { bd: "LTB", c: 1 }), V(t, cw - 9, { bd: "TRB", e: c.rows.length ? "rows." + i : undefined })];
+      r.push(i === 0 ? { w: BW - cw, img: P[0] || null, rs: two ? half : n } : two && i === half ? { w: BW - cw, img: P[1], rs: n - half } : { skip: BW - cw }); add(r, Math.max(5.5, (n > 11 ? 84 : 95) / n));
+    });
+    var a = names(c), many = Math.max(a.length, (+c.n3 || 0) + (+c.n4 || 0)), big = many > 10, sg = ["성명", "서명", "성명", "서명"], sw = [45, 35, 45, 35];
+    add([H("참석자", { rs: 6 })].concat(sg.map(function (t, i) { return V(t, sw[i], { th: 1 }); })), 5.6);
+    for (var i = 0; i < 5; i++) add([{ skip: LW }, V(a[i] || "", 45, { c: 1 }), V("", 35), V(a[i + 5] || "", 45, { c: 1 }), V("", 35)], 6.6);
+    add([H("강사명"), V(c.lead, BW, { c: 1, e: "lead" })], 7); add([H("소속 및 직위"), V(c.post, BW, { c: 1, e: "post" })], 7);
+    var out = [{ title: "", fs: [10, 7], py: 0.7, lf: 1.35, spare: 3, blocks: [X.headBlock(T[c.type].title, kd(c.date), c.ap), Object.assign(X.grid(R), { keep: 1, rh: rh })] }];
+    if (big) {
+      var L = [], half2 = Math.ceil((many - 10) / 2), per = 30;   // 11번째부터 다음 장
+      for (var s0 = 0; s0 < half2; s0 += per) { var k = Math.min(per, half2 - s0); for (i = 0; i < k; i++) { var x = 10 + s0 * 2 + i, y = x + k; L.push([{ t: String(x + 1), c: 1 }, { t: a[x] || "", c: 1 }, { t: "" }, { t: y < many ? String(y + 1) : "", c: 1 }, { t: a[y] || "", c: 1 }, { t: "" }]); } }
+      out.push({ title: "참석자 명단 (이어서)", fs: [10, 10], tfs: 15, th: 9, blocks: [{ cols: [11, 45, 35, 11, 45, 35], head: 1, rh: [7].concat(L.map(function () { return 8; })), rows: [["번호", "성명", "서명", "번호", "성명", "서명"].map(function (t) { return { t: t, th: 1 }; })].concat(L) }] });
+    }
+    if (c.det && c.d.length) out.push({ title: "세부 교육내용", fs: [10.5, 8], multiFs: 9, py: 1.3, tfs: 15, th: 9, spare: 6, blocks: [{ cols: [10, 52, 120], head: 1, rows: [[{ t: "번호", th: 1 }, { t: "교육내용", th: 1 }, { t: "세부 내용", th: 1 }]].concat(c.d.map(function (x, i) { return [{ t: String(i + 1), c: 1 }, { t: x.a, e: "d." + i + ".a" }, { t: x.b, e: "d." + i + ".b" }]; })) }] });
+    return out;
+  }
+  function hint(c) {
+    var m = [[c.date, "교육일"], [c.t1 && c.t2 && c.h, "교육시간"], [sum(c.n3, c.n4), "참석인원"], [c.lead.trim(), "강사명"], [c.post.trim(), "소속 및 직위"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; }), g = missing(c).length;
+    return [m.length ? "비어 있는 항목: " + m.join(", ") : "", g ? "빠진 법정 교육내용 " + g + "개" : ""].filter(Boolean).join(" · ");
+  }
+  var P = X.page({ key: "safetake.edu-lite", pre: "edu-lite", ap: ["담당", "매니저", "대표"], names: ["교육 사진 1", "교육 사진 2"], fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+    on: function (k, v, c) { if (k === "t1" || k === "t2") { if (c.t1 && c.t2) { var f = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); }, m = f(c.t2) - f(c.t1); if (m > 0) { if (m >= 540) m -= 60; c.h = String(Math.round(m / 6) / 10); return true; } } } if (k === "det") { if (v && !c.d.length) c.d = detail(c); return true; } gap(c); },
+    name: function (c) { return T[c.type].title.replace(/ /g, "") + "_" + c.date.replace(/-/g, ""); } });
+  function cur() { return P.root.cur; }
+  function act() { cur().edited = true; P.redraw(); }
+  function ok(m) { return !dirty() || window.confirm(m); }
+  function dirty() { var c = cur(); return c.rows.join() !== lawItems(c).join() || c.subj !== subjOf(c); }
+  var LOSE = "고친 교육내용이 새 내용으로 바뀝니다. 계속할까요? (사진·참석자는 그대로 둡니다)";
+  $("eType").addEventListener("click", function (ev) { var b = ev.target.closest("[data-type]"); if (!b || b.dataset.type === cur().type || !ok(LOSE)) return; setType(cur(), b.dataset.type); act(); });
+  $("eSub").addEventListener("change", function () { if (!ok(LOSE)) { P.form(); return; } cur().sub = +this.value; fill(cur()); act(); });
+  $("eWho").addEventListener("change", function () { var c = cur(), d = dirty(), w; c.who = +this.value; w = T[c.type].who[c.who]; if (w[2]) { c.h = String(w[2]); c.t2 = c.t1 = ""; } if (!d) fill(c); act(); });
+  $("eNew").addEventListener("click", function () { if (P.edited() && !window.confirm("새 일지를 시작할까요? 지금 일지는 '지난 문서'에 한 개만 보관됩니다.")) return; P.renew(); });
+  $("eOpt").addEventListener("click", function (ev) { var b = ev.target.closest("[data-opt]"); if (!b) return; var c = cur(), k = b.dataset.opt, i = +b.dataset.i, a = c[k], at = a.indexOf(i); if (OPT[k][2]) a = [i]; else if (at >= 0) a = a.filter(function (x) { return x !== i; }); else a = a.concat([i]).sort(); c[k] = a; P.root.def[k] = a; act(); });
+  $("eRows").addEventListener("click", function (ev) { var b = ev.target.closest("[data-rdel]"); if (b) { cur().rows.splice(+b.dataset.rdel, 1); act(); } });
+  $("eAdd").addEventListener("click", function () { if (cur().rows.length >= 25) return; cur().rows.push(""); act(); var q = $("eRows").querySelectorAll("textarea"); q[q.length - 1].focus(); });
+  $("eFill").addEventListener("click", function () { var c = cur(), L = lawItems(c), own = c.rows.filter(function (r) { return r.trim() && L.indexOf(r) < 0 && !L.some(function (x) { return x.slice(0, 8) === r.slice(0, 8); }); }); c.rows = L.concat(own); if (c.det) c.d = detail(c); act(); });
+  $("eDet").addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; if (b.id === "eRoll") cur().d = detail(cur()); else cur().d.splice(+b.dataset.ddel, 1); act(); });
+  $("eDet").addEventListener("change", function (ev) { if (ev.target.id !== "eInd") return; DB.i = +ev.target.value; try { localStorage.setItem("safetake.edu-lite.ind", DB.ind[DB.i]); } catch (e) {} cur().d = detail(cur()); act(); });
+  window.__lite = P;
+})();
+</script>

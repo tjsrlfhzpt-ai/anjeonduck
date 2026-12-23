@@ -1,0 +1,131 @@
+<section class="phead no-print"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>훈련일지 간단버전</p>
+  <h1>비상대응 훈련일지 간단버전</h1>
+  <p>업종과 훈련 종류를 고르면 상황과 단계별 행동 요령이 채워집니다. 사진 2장을 넣고 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
+</div></section>
+<link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
+<style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}</style>
+<div class="wrap tl">
+  <div class="tl-l no-print">
+    <div class="tl-prev" id="tPrev" hidden><span id="tPrevT"></span><button type="button" class="btn btn-sm btn-ghost" id="tPrevB">열기</button></div>
+    <div class="calc tl-c1">
+      <h2>업종·훈련 종류</h2>
+      <label class="field"><span class="label">업종</span><select id="dInd"></select></label>
+      <div class="tl-seg" id="dType" role="group" aria-label="훈련 종류"></div>
+      <label class="field"><span class="label">상황</span><select id="dSc"></select></label>
+      <label class="field" id="dCondL"><span class="label">부상자</span><select id="dCond"></select></label>
+      <button type="button" class="btn" id="dRoll">다른 상황으로 바꾸기</button>
+      <p class="tl-note" id="dLaw"></p>
+      <button type="button" class="btn btn-ghost" id="dNew">새 일지 쓰기</button>
+    </div>
+    <div class="calc tl-c2">
+      <h2>훈련 사진 2장</h2>
+      <div class="tl-ph" id="tPh"></div>
+    </div>
+    <div class="calc tl-c3">
+      <h2>내용 확인·수정</h2>
+      <label class="field"><span class="label">훈련명</span><input type="text" data-k="title" maxlength="80"></label>
+      <label class="field"><span class="label">훈련일</span><input type="date" data-k="date"></label>
+      <div class="tl-2"><label class="field"><span class="label">시작</span><input type="time" data-k="t1"></label><label class="field"><span class="label">종료</span><input type="time" data-k="t2"></label></div>
+      <label class="field"><span class="label">장소</span><input type="text" data-k="place" maxlength="40"></label>
+      <div class="tl-2"><label class="field"><span class="label">훈련 진행자</span><input type="text" data-k="lead" data-def maxlength="40"></label><label class="field"><span class="label">참가 대상·인원</span><input type="text" data-k="who" maxlength="40" placeholder="예: 전 직원 80명"></label></div>
+      <label class="field"><span class="label">훈련 상황</span><textarea rows="2" data-k="sit"></textarea></label>
+      <div id="dRows"></div>
+      <button type="button" class="btn btn-ghost" id="dAdd">단계 추가</button>
+      <h2>훈련 결과</h2>
+      <p class="tl-note">훈련을 마친 뒤 실제 결과를 고르세요. 고르지 않은 칸은 비워 둔 채 나옵니다.</p>
+      <div id="dChk"></div>
+      <label class="field"><span class="label">잘된 점·개선할 점</span><textarea rows="2" data-k="fix"></textarea></label>
+    </div>
+    <div class="calc tl-c3b">
+      <h2>결재란</h2>
+      <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+    </div>
+    <div class="calc tl-c4">
+      <h2>저장 (A4 세로)</h2>
+      <p class="tl-warn" id="tWarn" role="status" hidden></p>
+      <p class="tl-note" id="tMiss" role="status" hidden></p>
+      <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
+      <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
+      <p class="tl-note">채워진 상황과 행동 요령은 예시입니다. 우리 사업장의 비상대응 매뉴얼·연락망에 맞게 고쳐 쓰세요. 내용과 사진은 이 기기에만 저장됩니다.</p>
+      <p class="tl-note">소방안전관리대상물의 소방훈련은 법정 ‘소방훈련·교육 실시 결과 기록부’를 따로 작성해 2년간 보관해야 합니다. 참석자 서명은 출석부로 함께 보관하세요.</p>
+      <p class="tl-note">연간 계획·상세 시나리오·서명부까지 필요하면 <a href="../os-drill/">훈련 원스톱</a>을 쓰세요.</p>
+    </div>
+  </div>
+  <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
+</div>
+<script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script>
+(function () {
+  "use strict";
+  /*@DRILL_CORE@*/
+  var DB = /*@DRILL_LITE@*/null, X = window.SPLite, esc = X.esc, s = X.str, $ = function (id) { return document.getElementById(id); };
+  var NM = { emerg: "비상대응·대피", fire: "소방(화재)", confined: "밀폐공간 구조", chem: "화학물질 누출", quake: "지진 대피", aid: "심폐소생술" }, TK = Object.keys(NM), IND = [["식품", "식품제조업"], ["제조", "제조업"], ["건설", "건설업"], ["서비스", "기타서비스업"]], RES = ["", "적합", "미흡", "해당없음"];
+  function scen(c) { return (DB[c.ind][c.type] || []).concat(DB.common[c.type] || []); }
+  function plain(t, c) { return String(t).replace(/\{상황\}/g, c.kind).replace(/\{장소\}/g, c.place).replace(/\{사업장\}, \{주소\}/g, "○○(사업장명·주소)"); }
+  function steps(c) {
+    return DR[c.type].steps.filter(function (x) { return !x.cond || x.cond === c.cond; }).map(function (x) {
+      var a = x.a.filter(function (l) { return typeof l === "string" || new RegExp(l[0]).test(c.kind); }).map(function (l) { return typeof l === "string" ? l : l[1]; }).slice(0, 2);
+      if (x.say) a.push("“" + plain(x.say, c) + "”"); return { g: x.g, t: String(x.t), a: plain(a.join("\n"), c), w: x.who };
+    });
+  }
+  function fill(c) {   // 상황을 고르지 않았으면 한 바퀴 돌며 다른 상황
+    var S = scen(c), k = c.ind + c.type, x;
+    if (S[c.sc]) x = S[c.sc]; else { var rest = S.filter(function (q) { return (seen[k] || []).indexOf(q[0]) < 0; }); if (!rest.length) { seen[k] = [c.kind]; rest = S.filter(function (q) { return q[0] !== c.kind; }); if (!rest.length) rest = S; } x = X.shuffle(rest)[0]; }
+    (seen[k] = seen[k] || []).push(x[0]); if (DR[c.type].A && !c.pin) c.cond = Math.random() < 0.5 && !/끼|쓰러|다쳤|떨어져|베여|쳤|맞았|묻혔|부딪/.test(x[2]) ? "A" : "B"; if (c.type === "confined" && !c.pin) c.cond = "B"; if (!DR[c.type].A) c.cond = "";
+    c.kind = x[0]; c.place = x[1]; c.sit = x[2]; c.title = c.kind + " 대응 훈련"; c.rows = steps(c); c.chk = DR[c.type].chk.map(function (g) { return { q: X.shuffle(g[1])[0], r: 0 }; });
+    if (c.chk.length % 2) { var u = c.chk.map(function (q) { return q.q; }), m = X.shuffle([].concat.apply([], DR[c.type].chk.map(function (g) { return g[1]; })).filter(function (q) { return u.indexOf(q) < 0; }))[0]; if (m) c.chk.push({ q: m, r: 0 }); }
+    c.touched = false; return c;
+  }
+  var seen = {}; try { seen = JSON.parse(localStorage.getItem("safetake.drill-lite.seen") || "{}") || {}; } catch (e) {}
+  function keep() { try { localStorage.setItem("safetake.drill-lite.seen", JSON.stringify(seen)); } catch (e) {} }
+  function clean(c) {
+    if (!DR[c.type] || !DB[c.ind]) return null;
+    var d = { ind: c.ind, type: c.type, sc: c.sc >= 0 && c.sc % 1 === 0 ? c.sc : -1, cond: c.cond === "A" || c.cond === "B" ? c.cond : "", pin: !!c.pin, touched: !!c.touched, date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "" };
+    ["t1", "t2"].forEach(function (k) { d[k] = /^\d\d:\d\d$/.test(c[k]) ? c[k] : ""; }); [["kind", 60], ["title", 80], ["place", 40], ["lead", 40], ["who", 40], ["sit", 600], ["fix", 1000]].forEach(function (x) { d[x[0]] = s(c[x[0]], x[1]); });
+    d.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, 20).map(function (x) { x = x || {}; return { g: s(x.g, 60), t: s(x.t, 8), a: s(x.a, 1000), w: s(x.w, 60) }; });
+    d.chk = (Array.isArray(c.chk) ? c.chk : []).slice(0, 12).map(function (x) { x = x || {}; return { q: s(x.q, 200), r: RES[x.r] ? +x.r : 0 }; }); return d;
+  }
+  function fresh(root, old) {
+    var df = root.def, c = fill({ ind: DB[df.ind] ? df.ind : "식품", type: DR[df.type] ? df.type : "emerg", sc: -1, pin: false, kind: old ? old.kind : "", date: X.ymd(), t1: "", t2: "", lead: typeof df.lead === "string" ? s(df.lead, 40) : "안전관리자", who: "", fix: "" }); keep(); return c;
+  }
+  function form(c) {
+    $("dInd").innerHTML = IND.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === c.ind ? " selected" : "") + ">" + x[1] + "</option>"; }).join("");
+    $("dType").innerHTML = TK.map(function (k) { return '<button type="button" data-type="' + k + '" aria-pressed="' + (k === c.type) + '">' + NM[k] + "</button>"; }).join("");
+    $("dSc").innerHTML = scen(c).map(function (x, i) { return '<option value="' + i + '"' + (x[0] === c.kind ? " selected" : "") + ">" + esc(x[0]) + "</option>"; }).join("");
+    var D = DR[c.type]; $("dCondL").hidden = !D.A; $("dCond").innerHTML = ["A", "B"].map(function (k) { return '<option value="' + k + '"' + (k === c.cond ? " selected" : "") + ">" + esc(D[k]) + "</option>"; }).join("");
+    $("dLaw").textContent = (D.law ? "근거: " + D.law + " · " : "") + D.cycT;
+    $("dRows").innerHTML = c.rows.map(function (r, i) { return '<section class="tl-hz"><header><b>' + (i + 1) + "단계</b><button type=\"button\" data-del=\"" + i + '">삭제</button></header><label><span>단계</span><textarea rows="1" data-k="rows.' + i + '.g"></textarea></label><label><span>담당</span><textarea rows="1" data-k="rows.' + i + '.w"></textarea></label><label class="full"><span>행동 요령</span><textarea rows="3" data-k="rows.' + i + '.a"></textarea></label><label><span>목표(분)</span><input type="text" maxlength="8" data-k="rows.' + i + '.t"></label></section>'; }).join("");
+    $("dChk").innerHTML = c.chk.map(function (r, i) { return '<section class="tl-hz"><header><b>확인 ' + (i + 1) + '</b><button type="button" data-del="' + i + '">삭제</button></header><label class="full"><span>확인 항목</span><textarea rows="1" data-k="chk.' + i + '.q"></textarea></label><label class="full"><span>결과</span><select data-k="chk.' + i + '.r">' + RES.map(function (x, n) { return '<option value="' + n + '">' + (x || "선택") + "</option>"; }).join("") + "</select></label></section>"; }).join("");
+  }
+  function kd(c) { var a = c.date.split("-"); return (c.date ? a[0] + "년 " + (+a[1]) + "월 " + (+a[2]) + "일" : "") + (c.t1 || c.t2 ? " " + c.t1 + " ~ " + c.t2 : ""); }
+  function model(c) {
+    var H = function (t) { return { t: t, th: 1 }; }, B = [X.headBlock("비상대응 훈련일지", "", c.ap),
+      { cols: [20, 71, 22, 69], rows: [[H("훈련명"), { t: c.title, e: "title" }, H("훈련 종류"), { t: DR[c.type].n }], [H("일시"), { t: kd(c) }, H("장소"), { t: c.place, e: "place" }], [H("진행자"), { t: c.lead, e: "lead" }, H("참가 대상"), { t: c.who, e: "who" }], [H("훈련 상황"), { t: c.sit, s: 3, e: "sit" }]] },
+      { cols: [27, 12, 115, 28], head: 1, rows: [[H("단계"), H("목표"), H("행동 요령"), H("담당")]].concat(c.rows.map(function (r, i) { return [{ t: r.g, c: 1, e: "rows." + i + ".g" }, { t: r.t ? r.t + "분" : "", c: 1 }, { t: r.a, e: "rows." + i + ".a" }, { t: r.w, c: 1, e: "rows." + i + ".w" }]; })) }], R = [];
+    for (var i = 0; i < c.chk.length; i += 2) R.push([0, 1].reduce(function (a, k) { var q = c.chk[i + k]; return a.concat([{ t: q ? q.q : "", e: q ? "chk." + (i + k) + ".q" : undefined }, { t: q ? RES[q.r] : "", c: 1 }]); }, []));
+    B.push({ cols: [76, 15, 76, 15], head: 1, rows: [[H("훈련 결과 확인"), H("결과"), H("훈련 결과 확인"), H("결과")]].concat(R) }, { cols: [30, 152], rh: [9], rows: [[H("잘된 점·개선할 점"), { t: c.fix, e: "fix" }]] }, { photos: "훈련 사진" });
+    return { title: "", one: true, fs: [10.5, 7], min: 48, py: 0.6, lf: 1.3, blocks: B };
+  }
+  function hint(c) {
+    var m = [[c.date, "훈련일"], [c.t1 && c.t2, "시간"], [c.place.trim(), "장소"], [c.lead.trim(), "진행자"], [c.who.trim(), "참가 대상"], [c.chk.every(function (q) { return q.r; }), "훈련 결과"], [c.fix.trim(), "잘된 점·개선할 점"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; });
+    return m.length ? "비어 있는 항목: " + m.join(", ") : "";
+  }
+  var P = X.page({ key: "safetake.drill-lite", pre: "drill-lite", ap: ["담당", "매니저", "대표"], names: ["훈련 사진 1", "훈련 사진 2"], fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+    on: function (k, v, c) { if (/^chk\.\d+\.r$/.test(k)) c.chk[+k.split(".")[1]].r = +v; if (/^(rows|chk|sit|title|fix)/.test(k)) c.touched = true; },
+    name: function (c) { return "훈련일지_" + c.date.replace(/-/g, "") + "_" + X.safe(c.kind); } });
+  function cur() { return P.root.cur; }
+  function ok() { return !cur().touched || window.confirm("고친 내용과 훈련 결과가 새 상황으로 바뀝니다. 계속할까요? (사진은 그대로 둡니다)"); }
+  function go(f) { if (!ok()) { P.form(); return; } f(cur()); fill(cur()); keep(); P.redraw(); }
+  $("dInd").addEventListener("change", function () { var v = this.value; go(function (c) { c.ind = P.root.def.ind = v; c.sc = -1; c.pin = false; }); });
+  $("dType").addEventListener("click", function (ev) { var b = ev.target.closest("[data-type]"); if (b && b.dataset.type !== cur().type) go(function (c) { c.type = P.root.def.type = b.dataset.type; c.sc = -1; c.pin = false; }); });
+  $("dSc").addEventListener("change", function () { var v = +this.value; go(function (c) { c.sc = v; c.edited = true; }); });
+  $("dCond").addEventListener("change", function () { var v = this.value; go(function (c) { c.cond = v; c.pin = true; c.sc = scen(c).map(function (x) { return x[0]; }).indexOf(c.kind); c.edited = true; }); });
+  $("dRoll").addEventListener("click", function () { go(function (c) { c.sc = -1; c.pin = false; }); });
+  $("dNew").addEventListener("click", function () { if (P.edited() && !window.confirm("새 일지를 시작할까요? 지금 일지는 '지난 문서'에 한 개만 보관됩니다.")) return; P.renew(); });
+  [["dRows", "rows"], ["dChk", "chk"]].forEach(function (x) { $(x[0]).addEventListener("click", function (ev) { var b = ev.target.closest("[data-del]"); if (!b) return; cur()[x[1]].splice(+b.dataset.del, 1); cur().touched = cur().edited = true; P.redraw(); }); });
+  $("dAdd").addEventListener("click", function () { if (cur().rows.length >= 20) return; cur().rows.push({ g: "", t: "", a: "", w: "" }); cur().touched = cur().edited = true; P.redraw(); var q = $("dRows").querySelectorAll('[data-k$=".g"]'); q[q.length - 1].focus(); });
+  window.__lite = P;
+})();
+</script>

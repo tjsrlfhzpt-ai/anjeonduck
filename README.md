@@ -33,6 +33,8 @@ templates/*.csv       구글 시트 머리글 서식
 | `/tools/tbm/` TBM 일지 | `apps/tbm.html` | `data/hazards.json` (위험요인 목록) |
 | `/tools/tbm-lite/` TBM 일지 간단버전 | `apps/tbm-lite.body.html` | `data/tbm_lite.json` — 업종 4개·작업별 위험요인·대책(사진은 `assets/docs.js` IndexedDB, 키 `tbm-lite:<문서>:0|1`, 위험성평가는 `risk-lite:<문서>:<줄>:0|1`). 화면·배치·이미지·PDF·워드 저장은 공용 `assets/litedoc.js`·`litedoc.css` |
 | `/tools/risk-lite/` 위험성평가 간단버전 | `apps/risk-lite.body.html` | `data/tbm_lite.json` + 평가 기법·분류 기준은 빌드 때 `apps/risk.html` 에서 가져옴(`RISK_CORE`) |
+| `/tools/edu-lite/` 교육일지 간단버전 | `apps/edu-lite.body.html` | `data/edu_lite.json`(세부 내용 예시·업종별 특별교육 순서) + 빌드 때 `edu_contents`(별표 5)·`edu_special`·`edu_monthly`·`msds`·`tbm_lite` 에서 모음(`EDU_LITE`). 화면 틀·결재란은 `litedoc.js` 의 `page`·`headBlock` |
+| `/tools/drill-lite/` 훈련일지 간단버전 | `apps/drill-lite.body.html` | `data/drill_lite.json`(업종별 상황) + 단계·확인 항목은 빌드 때 `apps/os-drill.html` 의 `DR`(`DRILL_CORE`) |
 | `/tools/risk/` 위험성평가서 | `apps/risk.html` | `data/hazards.json` |
 | `/tools/committee/` 산보위 회의록·공고·결과보고 | `apps/committee.html` | `apps/committee.tailwind.css` |
 | `/tools/council/` 협의체 회의록·개최 통보·결과보고 | `apps/council.html` | `apps/committee.tailwind.css` (산보위와 같이 씀 — 없는 모양은 파일 안 `<style>`에 일반 CSS로) |

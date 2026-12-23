@@ -493,7 +493,7 @@ SITUATIONS = [
 CAT_RANK = {"무료 작성 도구": 0, "웹 작성 서식": 1, "법정 서식": 2, "고시·지침": 3, "법정 기준표(별표)": 4}
 
 
-SIT_TOOLS = {"재해·중대재해": ["fatal-cases", "precedents"], "선임·관리체제": ["first-job", "selection", "duties", "committee"], "교육": ["edu-kit", "edu-special", "edu-hours", "edu-monthly"], "점검·작업허가": ["improve", "docmap", "inspect", "loto", "rule-sign", "top-rules"],
+SIT_TOOLS = {"재해·중대재해": ["fatal-cases", "precedents"], "선임·관리체제": ["first-job", "selection", "duties", "committee"], "교육": ["edu-lite", "edu-kit", "edu-special", "edu-hours", "edu-monthly"], "점검·작업허가": ["improve", "docmap", "inspect", "loto", "rule-sign", "top-rules"],
              "위험성평가·TBM": ["risk", "risk-lite", "risk-guide", "tbm", "tbm-lite"], "도급·건설": ["council", "safety-cost", "cost-use", "hpp"], "기계·설비 인증·검사": ["machines", "gear-cert", "inspect", "sling"],
              "화학물질·석면": ["msds"], "작업환경·건강": ["heat", "confined", "cvd", "msd-check"]}
 
@@ -980,15 +980,15 @@ LAW_MENU = [("act", "산업안전보건법"), ("yeong", "산안법 시행령"), 
             ("sapa", "중대재해처벌법"), ("sapa_dec", "중대재해처벌법 시행령")]
 
 
-TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "os-drill": "🚨", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "tbm-lite": "📋", "risk-lite": "⚠️", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "edu-special": "🦺", "edu-kit": "📚", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
+TOOL_ICONS = {"onestop": "🔗", "os-accident": "🚑", "os-contractor": "🧰", "os-newhire": "🙋", "os-drill": "🚨", "first-job": "🐣", "precedents": "⚖️", "msd-check": "🦴", "sling": "🪝", "risk-guide": "🧭", "fatal-cases": "🚨", "tbm": "📋", "tbm-lite": "📋", "edu-lite": "🎓", "drill-lite": "🚨", "risk-lite": "⚠️", "risk": "⚠️", "committee": "🤝", "council": "🧑‍🤝‍🧑", "joint": "🔍", "patrol": "🚶", "edu-log": "🎓", "edu-monthly": "📅", "edu-special": "🦺", "edu-kit": "📚", "law-register": "📚", "permit": "🔥", "msds": "🧪", "loto": "🔒", "rule-sign": "🪧", "top-rules": "📌", "heat": "🌡️", "improve": "📷", "confined": "🫁", "selection": "⚖️", "hpp": "🏭",
               "machines": "⚙️", "penalty": "💸", "safety-cost": "🏗️", "cost-use": "🧾", "headcount": "👥", "edu-hours": "🎓", "cvd": "❤️", "schedule": "🗓️",
               "duties": "🧑‍💼", "ai": "✨", "law-ai": "⚖️", "gear-cert": "⛑️", "retention": "🗄️", "inspect": "🔎", "docmap": "🗂️", "forms": "📝"}
 # 도구 카드 아이콘(assets/img/ico/*.webp). 캐릭터 컷(assets/img/plum/)은 홈 상단·안내 화면에 쓴다.
-TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "os-drill": "alarm", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "tbm-lite": "tbm", "risk-lite": "warning", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "edu-special": "helmet", "edu-kit": "folder", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
+TOOL_DUCKS = {"onestop": "process", "os-accident": "aid", "os-contractor": "vest", "os-newhire": "helmet", "os-drill": "alarm", "first-job": "helmet", "precedents": "book", "msd-check": "fix", "sling": "warning", "risk-guide": "book", "fatal-cases": "alarm", "tbm": "tbm", "tbm-lite": "tbm", "edu-lite": "book", "drill-lite": "alarm", "risk-lite": "warning", "risk": "warning", "committee": "chat", "council": "flag", "joint": "ok", "patrol": "vest", "edu-log": "idea", "edu-monthly": "book", "edu-special": "helmet", "edu-kit": "folder", "law-register": "folder", "permit": "fire", "msds": "msds", "loto": "loto", "rule-sign": "flag", "top-rules": "salute", "heat": "heat", "improve": "fix", "confined": "confined",
               "selection": "shield", "penalty": "calc", "hpp": "bell", "machines": "process", "safety-cost": "helmet", "cost-use": "helmet", "edu-hours": "book", "headcount": "mascot", "cvd": "plum",
               "schedule": "calendar", "duties": "briefcase", "ai": "book", "law-ai": "book", "gear-cert": "helmet", "retention": "folder", "inspect": "search", "docmap": "audit"}
 # 기능·완성도가 높은 작성기부터(홈 '자주 쓰는 작성기'·메뉴 순서)
-WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "msds", "edu-log", "edu-monthly", "edu-special", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
+WRITE_TOOLS = ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "edu-lite", "drill-lite", "msds", "edu-log", "edu-monthly", "edu-special", "committee", "council", "patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve", "law-register"]
 # 홈 '자주 쓰는 작성기' 탭에 함께 올리는 서식 작성기(data/forms.json 의 id → 아이콘)
 HOME_WRITE_FORMS = [("log-safety", "salute", "안전·보건관리자 업무일지", "안전·보건, 일일·주간·월간을 고르고 업종별 예시로 채웁니다. 어제 일지 이어 쓰기, 일일 일지로 주간·월간 자동 집계"),
                     ("workplan", "folder", "작업계획서", "지게차·중량물·고소작업대 등 작업 종류를 골라 별표 4 사항대로 작성합니다", "안전보건규칙 제38조"),
@@ -1006,7 +1006,7 @@ def nav_cols(site, rel):
     def tl(ids):
         return [(f'{rel}tools/{i}/', by[i].get("menu") or by[i].get("short") or by[i]["name"]) for i in ids if i in by]
     return {
-        "lib": [("작성기", tl(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
+        "lib": [("작성기", tl(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "edu-lite", "drill-lite", "edu-log", "patrol", "permit"]) + [(f"{rel}tools/forms/#{WRITER_GID[g]}" if g else g_href, n) for g, n, g_href in (("업무일지", "안전·보건 업무일지", ""), ("", "작업계획서 (종류 선택)", f"{rel}tools/forms/workplan/"), ("작업시작 전 점검(별표 3)", "작업시작 전 점검표", ""), ("중대재해처벌법 이행", "중대재해법 이행 서식", ""))]
                  + [(f"{rel}tools/forms/", "작성기 전체 보기 →")]), ("진단·계산", tl(CALC_TOOLS)), ("조회·일정", tl(LOOKUP_TOOLS) + [(f"{rel}tools/", "도구 전체 보기 →")])],
         "files": [("내려받는 파일", [(f"{rel}resources/files/", "양식·파일 자료실 전체"), (f"{rel}resources/files/?sp=1", "SafePlum 제작 엑셀·PPT 양식")]
                    + [(f"{rel}resources/files/?t=" + quote(c), c) for c in fl_cats()]),
@@ -2026,7 +2026,7 @@ ARROW = '<svg class="tcard-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="
 # 2026-12-04 원스톱 4종을 맨 앞 묶음으로(안전 원스톱은 위험성평가·TBM 묶음에서 옮김)
 WRITER_ONESTOP = ("원스톱 — 한 번 적으면 서류 한 묶음", ["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill"])
 WRITER_LEAD = ("위험성평가·TBM", ["tbm", "tbm-lite", "risk", "risk-lite"])          # 두 번째 묶음(서식에도 같은 묶음이 있음)
-WRITER_TOOLS_IN = {"교육·회의": ["edu-log", "edu-monthly", "edu-special", "committee", "council"],
+WRITER_TOOLS_IN = {"교육·회의": ["edu-lite", "drill-lite", "edu-log", "edu-monthly", "edu-special", "committee", "council"],
                    "점검·허가": ["patrol", "joint", "permit", "confined", "heat", "loto", "rule-sign", "top-rules", "improve"],
                    "조직·발령": ["orgchart"],
                    "관리대장": ["msds", "law-register"]}
@@ -2383,6 +2383,26 @@ def render_free_tool(t, hazards, site=None, penalties=None):
                 assert _m, f"risk.html 에서 평가 기준을 찾지 못함: {_pat}"
                 _core.append(_m.group(0))
             src = src.replace("/*@RISK_CORE@*/", "".join(_core))
+        _js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        if "/*@EDU_LITE@*/null" in src:   # 2026-12-23 교육 간단버전: 별표 5 원문·특별교육·월별 자료·TBM 위험요인을 모아 넣는다(따로 적지 않음)
+            _c, _l, _t = load("data/edu_contents.json"), load("data/edu_lite.json"), load("data/tbm_lite.json")
+            _sp = {x["no"]: x for x in load("data/edu_special.json")["items"]}
+            _ms = load("data/msds.json")["edu_items"]
+            for _x in _c["worker_hire"] + _c["sup_regular"] + _c["sup_hire"] + _ms:
+                assert any(_x.startswith(d[0]) for d in _l["detail"]), f"edu_lite.json: 세부 내용 없음 — {_x}"
+            assert all(n in _sp for v in _l["special"].values() for n in v)
+            src = src.replace("/*@EDU_LITE@*/null", _js({
+                "c": {k: _c[k] for k in ("worker_regular", "worker_hire", "sup_regular", "sup_hire")}, "msds": _ms, "sp": _l["special"], "det": _l["detail"],
+                "special": [{"no": x["no"], "n": x["name"], "s": _sp[x["no"]]["short"], "i": x["items"], "sec": _sp[x["no"]]["sec"]} for x in _c["special"]],
+                "months": [{"m": m["m"], "t": m["title"], "sec": m["sec"]} for m in load("data/edu_monthly.json")["months"]],
+                "hz": {i["id"]: ([[q["g"], v[0], v[1]] for q in i["all"]["p"] for v in q["v"]] if i.get("all") else [[w["t"], v[0], v[1]] for w in i["works"] for v in w["core"] + w["more"]]) for i in _t["industries"]}}))
+        if "/*@DRILL_CORE@*/" in src:   # 훈련 간단버전: 단계별 행동 요령·확인 항목은 훈련 원스톱의 DR 을 그대로 쓴다
+            _m = re.search(r"  function P\(g, t, who.*?\n  \};\n(?=  var DK = )", (ROOT / "apps/os-drill.html").read_text(encoding="utf-8"), re.S)
+            assert _m, "os-drill.html 에서 훈련 단계(DR)를 찾지 못함"
+            _d = load("data/drill_lite.json")
+            for _i in ("식품", "제조", "건설", "서비스"):
+                assert all(_d[_i].get(k) or _d["common"].get(k) for k in ("emerg", "fire", "confined", "chem", "quake", "aid")), f"drill_lite.json: {_i} 상황 부족"
+            src = src.replace("/*@DRILL_CORE@*/", _m.group(0)).replace("/*@DRILL_LITE@*/null", _js(_d))
         if "/*@LAWREG@*/null" in src:
             src = src.replace("/*@LAWREG@*/null", json.dumps(lawreg_index(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
         if "<!--@ONBOARD@-->" in src:
@@ -2965,7 +2985,7 @@ def dl_card(x, rel):
 
 
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
-MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("os-drill", "tools/os-drill/", "alarm", "훈련 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("tbm-lite", "tools/tbm-lite/", "tbm", "TBM 간단버전"), ("risk-lite", "tools/risk-lite/", "warning", "위험성평가 간단버전"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
+MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("os-drill", "tools/os-drill/", "alarm", "훈련 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("tbm-lite", "tools/tbm-lite/", "tbm", "TBM 간단버전"), ("risk-lite", "tools/risk-lite/", "warning", "위험성평가 간단버전"), ("edu-lite", "tools/edu-lite/", "book", "교육일지 간단버전"), ("drill-lite", "tools/drill-lite/", "alarm", "훈련일지 간단버전"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("edu-special", "tools/edu-special/", "helmet", "특별교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
               ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
@@ -4813,7 +4833,7 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     for k, c, sub in TOOL_KINDS:
         extra = (tool_card("forms/", "작성기", f"작성기 전체 {WRITER_N}종", "업무일지·교육일지·회의록·점검표·작업계획서·작업시작 전 점검표·중처법 이행 서식까지 한곳에.",
                            "산안법·안전보건규칙·중처법 시행령 각 조문", "결재·사진", ico="../assets/img/ico/write.webp") if k == "작성기" else "")
-        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
+        kind_secs += f'<section class="wrap ftools-page" id="{c}">{sec_head(k, sub=sub)}<div class="tgrid">{free_tool_cards(site, "../", kind=k, ids=(["onestop", "os-accident", "os-contractor", "os-newhire", "os-drill", "tbm", "tbm-lite", "risk", "risk-lite", "edu-lite", "drill-lite", "edu-log", "patrol", "permit"] if k == "작성기" else None))}{extra}</div></section>'
     tools_body = f"""
 <section class="phead"><div class="wrap">
   <p class="crumbs"><a href="../">홈</a><span>/</span>무료 도구</p>
