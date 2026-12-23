@@ -14,6 +14,7 @@
       <label class="field"><span class="label">작업</span><select id="tWork"></select></label>
       <label class="field" id="tPerL"><span class="label">공정별 위험요인</span><select id="tPer"><option value="2">2개씩 (작은 글자)</option><option value="1">1개씩 (큰 글자)</option></select></label>
       <button type="button" class="btn" id="tRoll">다른 내용으로 바꾸기</button>
+      <p class="tl-note" id="tKeep" hidden><b>지금 문서는 사진을 넣었거나 직접 고쳐서 새로고침해도 바뀌지 않습니다.</b> 바꾸려면 위 버튼을 누르세요. 사진은 남습니다.</p>
       <p class="tl-note">날짜가 바뀌거나 새로고침하면 작업명·작업내용·위험요인이 바뀝니다. 직접 고치거나 사진을 넣은 문서는 그날 새로고침해도 그대로 남습니다.</p>
     </div>
     <div class="calc tl-c2">
@@ -63,8 +64,8 @@
   }
   try { root = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   if (!root || typeof root !== "object") root = {};
-  if (root.v !== 2 && root.ind && !root.pick) root.pick = defPick(root.ind);   // 2026-12-23 통합 TBM 추가 전 저장값
-  root = { v: 2, per: root.per === 1 ? 1 : 2, ind: indOf(root.ind).id, pick: s(root.pick, 80), def: root.def && typeof root.def === "object" ? root.def : {}, last: root.last, theme: root.theme, desc: s(root.desc, 600), deck: root.deck && typeof root.deck === "object" ? root.deck : {}, cur: cleanDoc(root.cur), prev: cleanDoc(root.prev) };
+  if (root.v !== 3 && root.ind) root.pick = defPick(indOf(root.ind).id);   // 2026-12-23 이전 저장값: 한 작업에 묶여 있던 선택을 풀어 준다
+  root = { v: 3, per: root.per === 1 ? 1 : 2, ind: indOf(root.ind).id, pick: s(root.pick, 80), def: root.def && typeof root.def === "object" ? root.def : {}, last: root.last, theme: root.theme, desc: s(root.desc, 600), deck: root.deck && typeof root.deck === "object" ? root.deck : {}, cur: cleanDoc(root.cur), prev: cleanDoc(root.prev) };
   // 장소·진행자: 업종별로 마지막에 쓴 값, 없으면 업종 기본값(data 의 def)
   if (typeof root.def.place === "string" || typeof root.def.lead === "string") { var od = root.def; root.def = {}; root.def[root.ind] = { place: s(od.place, 40), lead: s(od.lead, 40) }; }
   function defOf(ind, k) { var u = root.def[ind], d = indOf(ind).def; return s(u && u[k], 40) || (d && d[k]) || ""; }
@@ -118,14 +119,16 @@
   function newDoc() { var d = new Date(); return fill({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: ymd(d), date: ymd(d), time: p2(d.getHours()) + ":" + p2(Math.floor(d.getMinutes() / 10) * 10), place: defOf(root.ind, "place"), lead: defOf(root.ind, "lead"), meta: false, hz: [], pics: false }); }
   function pid(id, i) { return "tbm-lite:" + id + ":" + i; }
   function dropPics(c) { if (c && A) [0, 1].forEach(function (i) { A.delPhoto(pid(c.id, i)).catch(function () {}); }); }
-  function kept(c) { return !!c && (c.edited || c.pics || c.meta); }
+  function kept(c) { return !!c && (c.edited || c.pics); }
 
+  // 작업을 직접 고른 것은 그 문서에만 쓴다 — 새로 열거나 '다른 내용으로 바꾸기'를 누르면 다시 자동(통합)으로
+  function freePick() { if (root.pick && root.pick !== ALL) root.pick = defPick(root.ind); }
   // ---- 열 때: 손대지 않은 문서는 새 내용, 손댄 오늘 문서는 그대로, 손댄 지난 문서는 '지난 문서'로 옮기고 새로
   (function () {
-    var td = ymd(), c = root.cur;
+    var td = ymd(), c = root.cur; if (!(kept(c) && c.day === td)) freePick();
     if (c && c.day !== td && kept(c) && root.prev && root.prev.day === td) { root.cur = root.prev; root.prev = c; }
     else if (kept(c) && c.day !== td) { dropPics(root.prev); root.prev = c; root.cur = newDoc(); }
-    else if (!kept(c)) root.cur = newDoc();
+    else if (!kept(c)) { root.cur = newDoc(); if (c && c.meta && c.day === td) { root.cur.date = c.date; root.cur.time = c.time; root.cur.meta = true; } }   // 고친 날짜·시간은 그날 유지
     if (!root.cur.place) root.cur.place = defOf(root.cur.ind, "place"); if (!root.cur.lead) root.cur.lead = defOf(root.cur.ind, "lead");
     if (root.cur.ind !== root.ind) { root.ind = root.cur.ind; root.pick = root.cur.all ? ALL : ""; }
     save();
@@ -163,7 +166,7 @@
   }
   var L = null;
   function drawPaper() {
-    L = X.layout(model(), pics.list); miss(); X.paper($("tPaper"), L, pics.list, wide.matches);
+    L = X.layout(model(), pics.list); miss(); $("tKeep").hidden = !kept(root.cur); X.paper($("tPaper"), L, pics.list, wide.matches);
     $("tWarn").hidden = !L.over; if (L.over) $("tWarn").textContent = "내용이 많아 A4 한 장을 넘습니다. 위험요인 수나 글을 줄여 주세요.";
     fit();
   }
@@ -178,7 +181,7 @@
   $("tInd").addEventListener("click", function (ev) { var b = ev.target.closest("[data-ind]"); if (!b || b.dataset.ind === root.ind || !okLose()) return; root.ind = b.dataset.ind; root.pick = defPick(root.ind); root.cur.place = defOf(root.ind, "place"); root.cur.lead = defOf(root.ind, "lead"); fill(root.cur); save(); all(); });
   $("tWork").addEventListener("change", function () { if (!okLose()) { this.value = root.pick; return; } root.pick = this.value; fill(root.cur); save(); drawForm(); drawPaper(); });
   $("tPer").addEventListener("change", function () { if (!okLose()) { this.value = root.per; return; } root.per = +this.value; fill(root.cur); save(); drawForm(); drawPaper(); });
-  $("tRoll").addEventListener("click", function () { if (!okLose()) return; fill(root.cur); save(); drawForm(); drawPaper(); });
+  $("tRoll").addEventListener("click", function () { if (!okLose()) return; freePick(); fill(root.cur); save(); drawForm(); drawPaper(); });
   [["tDate", "date"], ["tTime", "time"], ["tPlace", "place"], ["tLead", "lead"]].forEach(function (x) {
     $(x[0]).addEventListener("input", function () {
       var k = x[1];
@@ -209,7 +212,7 @@
     touch(); drawForm();
   });
   $("tPaper").addEventListener("focusout", function (ev) { if (!(ev.relatedTarget && this.contains(ev.relatedTarget))) setTimeout(drawPaper, 0); });
-  $("tPrevB").addEventListener("click", function () { var c = root.cur; root.cur = root.prev; root.prev = kept(c) ? c : null; root.ind = root.cur.ind; root.pick = root.cur.all ? ALL : ""; save(); pics.load().then(all); });
+  $("tPrevB").addEventListener("click", function () { var c = root.cur; root.cur = root.prev; root.prev = kept(c) ? c : null; root.ind = root.cur.ind; root.pick = root.cur.all ? ALL : workOf(root.ind, root.cur.src) ? root.cur.src : ""; save(); pics.load().then(all); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && root.cur.day !== ymd() && !kept(root.cur)) { root.cur = newDoc(); save(); all(); } });
   window.addEventListener("pagehide", save);
   window.addEventListener("resize", fit);
