@@ -1,7 +1,27 @@
 {
- "fetched": "2026-12-23",
+ "fetched": "2026-12-24",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
+  {
+   "id": "rc-dlconstruction-138385",
+   "title": "[일반직] 토목현장 안전관리자 경력사원 채용",
+   "company": "일반직",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "안전관리자",
+   "career": "경력",
+   "employment": "원문 확인",
+   "company_type": "대기업",
+   "industry": "건설·플랜트·조선",
+   "deadline": "2027-01-10",
+   "posted": "2026-12-24",
+   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/138385",
+   "source_name": "DL건설 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력",
+   "education": "원문 확인",
+   "group": "DL그룹"
+  },
   {
    "id": "rc-dlconstruction-138186",
    "title": "[DL건설] 토목현장 안전관리자 채용 (PJT 계약직,옥정포천)",
