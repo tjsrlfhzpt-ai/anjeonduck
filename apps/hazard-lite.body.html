@@ -1,0 +1,168 @@
+<section class="phead no-print"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>유해위험요인 발굴 간단버전</p>
+  <h1>유해위험요인 발굴 간단버전</h1>
+  <p>현장에서 찾은 위험을 사진과 함께 적고, 개선한 뒤 사진을 넣으면 개선 전·후 발굴표가 됩니다. 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
+</div></section>
+<link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
+<style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}
+.hz{border:1px solid var(--line);border-radius:12px;padding:0 14px}.hz>summary{min-height:52px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:15px;list-style:none}.hz>summary::-webkit-details-marker{display:none}.hz>summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hz>summary i{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}.hz>summary i.on{color:var(--blue)}.hz>summary i.late{color:var(--red)}
+.hz-b{display:flex;flex-direction:column;gap:12px;padding:4px 0 14px}.tl .hz input[type=date]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;padding:0 10px;min-width:0}</style>
+<div class="wrap tl">
+  <div class="tl-l no-print">
+    <div class="tl-prev" id="tPrev" hidden><span id="tPrevT"></span><button type="button" class="btn btn-sm btn-ghost" id="tPrevB">열기</button></div>
+    <div class="calc tl-c1">
+      <h2>업종</h2>
+      <div class="tl-seg" id="hInd" role="group" aria-label="업종"></div>
+      <p class="tl-note">업종에 맞는 공정 이름과 위험요인 예시가 나옵니다.</p>
+    </div>
+    <div class="calc tl-c2">
+      <h2>발굴 내용</h2>
+      <div id="hRows" style="display:flex;flex-direction:column;gap:10px"></div>
+      <button type="button" class="btn" id="hAdd">발굴 건 추가</button>
+      <label class="tl-ck"><input type="checkbox" data-k="fill"> 사진칸에 꽉 채우기</label>
+      <p class="tl-note">많이 잘리는 사진은 꽉 채우지 않고 전체를 보여 줍니다. 개선 후 사진은 나중에 이 화면을 다시 열어 넣으면 됩니다.</p>
+      <datalist id="hProc"></datalist>
+      <div id="tPh" hidden></div>
+    </div>
+    <div class="calc tl-c3b">
+      <h2>결재란</h2>
+      <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
+      <h2>새 발굴표</h2>
+      <button type="button" class="btn btn-ghost" id="hNew">새 발굴표 시작</button>
+      <p class="tl-note">지금 표는 지우기 전까지 날짜가 바뀌어도 그대로 남습니다.</p>
+    </div>
+    <div class="calc tl-c4">
+      <h2>저장 (A4 세로)</h2>
+      <label class="field"><span class="label">저장할 건</span><select id="hOut"></select></label>
+      <p class="tl-warn" id="tWarn" role="status" hidden></p>
+      <p class="tl-note" id="tMiss" role="status" hidden></p>
+      <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
+      <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
+      <p class="tl-note">찾은 위험은 <a href="../risk-lite/">위험성평가</a>에도 반영하고 근로자에게 알리세요. 이 발굴표만으로 위험성평가를 대신하지 않습니다. 내용과 사진은 이 기기에만 저장됩니다.</p>
+    </div>
+  </div>
+  <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
+</div>
+<script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script>
+(function () {
+  "use strict";
+  var DB = /*@TBM_LITE@*/null, X = window.SPLite, A = window.ADoc, esc = X.esc, s = X.str, $ = function (id) { return document.getElementById(id); }, MAX = 30, PRE = "hazard-lite";
+  var TY = ["떨어짐", "넘어짐", "깔림·뒤집힘", "부딪힘", "맞음", "무너짐", "끼임", "절단·베임·찔림", "감전", "화재·폭발", "이상온도 접촉", "화학물질 접촉", "산소결핍", "무리한 동작", "소음", "기타"];
+  var KIND = { "추락": "떨어짐", "전도": "넘어짐", "충돌": "부딪힘", "낙하": "맞음", "비래": "맞음", "무너짐": "무너짐", "끼임": "끼임", "절단·베임": "절단·베임·찔림", "감전": "감전", "화재": "화재·폭발", "폭발": "화재·폭발", "화상": "이상온도 접촉", "이상온도": "이상온도 접촉", "한랭": "이상온도 접촉", "화학물질": "화학물질 접촉", "질식": "산소결핍", "근골격계": "무리한 동작", "소음": "소음" };
+  var SRC = ["순회점검", "근로자 제안", "아차사고", "TBM", "안전점검", "작업·설비 변경", "사고조사", "기타"], LV = ["상", "중", "하"];
+  var ph = {}, open = "", out = "all", P = null;   // ph: 건 id → [개선 전, 개선 후] 사진
+  function indOf(id) { return DB.industries.filter(function (x) { return x.id === id; })[0] || DB.industries[0]; }
+  function groups(ind) { var d = indOf(ind); return d.all ? d.all.p.map(function (p) { return { g: X.nameOf(d.id, p.g), v: p.v }; }) : d.works.map(function (w) { return { g: X.nameOf(d.id, w.t), v: w.core.concat(w.more) }; }); }
+  function rid() { return Math.random().toString(36).slice(2, 9) + "h"; }
+  function pid(c, r, i) { return PRE + ":" + c.id + ":" + r.id + ":" + i; }
+  function row(ind, last) { var d = indOf(ind).def || {}; return { id: rid(), pics: false, date: X.ymd(), place: last ? last.place : d.place || "", proc: "", who: last ? last.who : "", src: last ? last.src : SRC[0], ty: "", lv: "", h: "", m: "", own: last ? last.own : "", due: "", done: "", lv2: "" }; }
+  function ymdOk(v) { return /^\d{4}-\d\d-\d\d$/.test(v) ? v : ""; }
+  function clean(c) {
+    var d = { ind: indOf(c.ind).id, fill: c.fill !== false };
+    d.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, MAX).map(function (x) {
+      x = x || {}; var r = { id: /^[a-z0-9]{3,16}$/.test(x.id || "") ? x.id : rid(), pics: !!x.pics, date: ymdOk(x.date), due: ymdOk(x.due), done: ymdOk(x.done), src: s(x.src, 20), ty: TY.indexOf(x.ty) >= 0 ? x.ty : "", lv: LV.indexOf(x.lv) >= 0 ? x.lv : "", lv2: LV.indexOf(x.lv2) >= 0 ? x.lv2 : "" };
+      [["place", 40], ["proc", 60], ["who", 40], ["h", 400], ["m", 400], ["own", 40]].forEach(function (f) { r[f[0]] = s(x[f[0]], f[1]); }); return r;
+    });
+    if (!d.rows.length) d.rows = [row(d.ind)]; return d;
+  }
+  function fresh(root, old) { var ind = indOf(root.def.ind).id; return { ind: ind, fill: root.def.fill !== false, rows: [row(ind, old && old.rows[old.rows.length - 1])] }; }
+  function used(r) { return !!(r.h.trim() || r.m.trim() || r.pics); }
+  function late(r) { return r.due && !r.done && r.due < X.ymd(); }
+  function state(r) { return r.done ? ["조치 완료", "on"] : late(r) ? ["예정일 지남", "late"] : [used(r) ? "조치 전" : "작성 중", ""]; }
+
+  // ---- 입력 화면
+  function opt(a, v, e) { return '<option value="">' + e + "</option>" + a.map(function (x) { return "<option" + (x === v ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); }
+  function f(nm, el) { return '<label class="field"><span class="label">' + nm + "</span>" + el + "</label>"; }
+  function form(c) {
+    $("hInd").innerHTML = DB.industries.map(function (x) { return '<button type="button" data-ind="' + esc(x.id) + '" aria-pressed="' + (x.id === c.ind) + '">' + esc(x.name) + "</button>"; }).join("");
+    var n = c.ind + c.rows.map(function (r) { return r.id; }).join();
+    if ($("hRows").dataset.n !== n) {
+      $("hRows").dataset.n = n; if (!c.rows.some(function (r) { return r.id === open; })) open = c.rows[c.rows.length - 1].id;
+      var G = groups(c.ind), ex = '<option value="">골라서 채우기 (선택)</option>' + G.map(function (g, i) { return '<optgroup label="' + esc(g.g) + '">' + g.v.map(function (x, j) { return '<option value="' + i + "." + j + '">' + esc(x[0]) + "</option>"; }).join("") + "</optgroup>"; }).join("");
+      $("hProc").innerHTML = G.map(function (g) { return "<option>" + esc(g.g) + "</option>"; }).join("");
+      $("hRows").innerHTML = c.rows.map(function (r, i) {
+        var k = 'data-k="rows.' + i + ".";
+        return '<details class="hz" data-i="' + i + '" data-id="' + r.id + '"' + (r.id === open ? " open" : "") + '><summary><b></b><i></i></summary><div class="hz-b">' +
+          '<div class="tl-ph" data-ph></div>' +
+          '<div class="tl-2">' + f("장소", '<input type="text" maxlength="40" ' + k + 'place" placeholder="예: 2층 작업장">') + f("공정", '<input type="text" maxlength="60" list="hProc" ' + k + 'proc" placeholder="고르거나 적기">') + "</div>" +
+          f("위험요인 예시", '<select data-ex aria-label="' + (i + 1) + '번 위험요인 예시">' + ex + "</select>") +
+          f("유해위험요인", '<textarea rows="2" maxlength="400" ' + k + 'h" placeholder="어디에서 무엇 때문에 어떻게 다칠 수 있는지"></textarea>') +
+          f("개선대책", '<textarea rows="2" maxlength="400" ' + k + 'm"></textarea>') +
+          '<div class="tl-2">' + f("재해형태", "<select " + k + 'ty">' + opt(TY, r.ty, "선택") + "</select>") + f("위험성", "<select " + k + 'lv">' + opt(LV, r.lv, "선택") + "</select>") + "</div>" +
+          '<div class="tl-2">' + f("발굴일", '<input type="date" ' + k + 'date">') + f("발굴자", '<input type="text" maxlength="40" ' + k + 'who">') + "</div>" +
+          '<div class="tl-2">' + f("발굴 방법", "<select " + k + 'src">' + opt(SRC, r.src, "선택") + "</select>") + f("조치 담당자", '<input type="text" maxlength="40" ' + k + 'own">') + "</div>" +
+          '<div class="tl-2">' + f("조치 예정일", '<input type="date" ' + k + 'due">') + f("조치 완료일", '<input type="date" ' + k + 'done">') + "</div>" +
+          f("개선 후 위험성", "<select " + k + 'lv2">' + opt(LV, r.lv2, "선택") + "</select>") +
+          '<button type="button" class="btn btn-ghost" data-del>이 건 삭제</button></div></details>';
+      }).join("");
+      c.rows.forEach(function (r) { mount(c, r); });
+    }
+    $("hAdd").hidden = c.rows.length >= MAX;
+    var o = [["all", "전체 (" + c.rows.length + "건)"], ["open", "조치 안 된 것만 (" + c.rows.filter(function (r) { return !r.done; }).length + "건)"], ["done", "조치 완료만 (" + c.rows.filter(function (r) { return r.done; }).length + "건)"]].concat(c.rows.map(function (r, i) { return [r.id, i + 1 + "번만" + (r.h ? " — " + r.h.slice(0, 24) : "")]; }));
+    if (!o.some(function (x) { return x[0] === out; })) out = "all"; $("hOut").innerHTML = o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === out ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("");
+  }
+  function mount(c, r) {
+    var el = $("hRows").querySelector('[data-id="' + r.id + '"] [data-ph]'); if (!el) return;
+    var Q = X.Photos({ el: el, names: ["개선 전 사진", "개선 후 사진"], max: 1200, pid: function (i) { return pid(c, r, i); },
+      has: function (v) { if (v != null) { r.pics = v; c.pics = c.rows.some(function (q) { return q.pics; }); if (P) P.save(); } return r.pics; },
+      changed: function () { var b = $("hRows").querySelector('[data-id="' + r.id + '"] [data-ph]'); if (b && b !== el) mount(c, r); if (P) P.redraw(); } });
+    Q.list = ph[r.id] = ph[r.id] || [null, null]; Q.draw();
+  }
+  var reader = X.Photos({ el: document.createElement("div"), pid: function () { return ""; }, has: function () { return false; }, changed: function () {} });
+  function load(c) { ph = {}; return Promise.all(c.rows.filter(function (r) { return r.pics; }).map(function (r) { return reader.read(function (i) { return pid(c, r, i); }).then(function (a) { ph[r.id] = a; }); })).then(function () { $("hRows").dataset.n = ""; form(c); if (P) P.form(); }); }
+  function wipe(c, r) { if (A && r.pics) [0, 1].forEach(function (i) { A.delPhoto(pid(c, r, i)).catch(function () {}); }); }
+  function drop(c) { c.rows.forEach(function (r) { wipe(c, r); }); }
+
+  // ---- 종이: 건마다 한 묶음. 한 건이면 사진을 크게, 여러 건이면 A4 한 장에 2건
+  function dot(d) { return d ? d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1. $2. $3.") : ""; }
+  function chosen(c) { return c.rows.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return out === "all" || (out === "open" ? !x.r.done : out === "done" ? !!x.r.done : x.r.id === out); }); }
+  function model(c) {
+    var L = chosen(c), W = 86, one = L.length === 1, H = function (t, w, o) { return Object.assign({ t: t, w: w, th: 1 }, o); }, V = function (t, w, o) { return Object.assign({ t: t, w: w }, o); };
+    var B = L.map(function (x) {
+      var r = x.r, e = "rows." + x.i + ".", a = ph[r.id] || [null, null], hh = 62, need = Math.max.apply(null, a.map(function (p) { return p ? W * p.h / p.w : 0; }));
+      if (one) hh = Math.max(66, Math.min(need, 128));
+      function img(p) { var k = p ? (p.w / p.h) / (W / hh) : 1; return { img: p, w: W, fill: c.fill && Math.min(k, 1 / k) >= 0.7, pos: 0.5 }; }   // 30% 넘게 잘릴 사진은 전체를 보여 준다
+      var N = { skip: 10 };
+      return Object.assign(X.grid([
+        [H(String(x.i + 1), 10, { rs: 7, fs: 13 }), H("발굴일", 18), V(dot(r.date), 25, { c: 1 }), H("장소", 18), V(r.place, 46, { c: 1, e: e + "place" }), H("공정", 18), V(r.proc, 47, { c: 1, e: e + "proc" })],
+        [N, H("발굴자", 18), V(r.who, 25, { c: 1, e: e + "who" }), H("발굴 방법", 18), V(r.src, 25, { c: 1 }), H("재해형태", 18), V(r.ty, 25, { c: 1, fs: 8.5 }), H("위험성", 18), V(r.lv, 25, { c: 1, b: 1 })],
+        [N, H("유해\n위험요인", 18), V(r.h, 154, { b: 1, e: e + "h" })],
+        [N, H("개선대책", 18), V(r.m, 154, { e: e + "m" })],
+        [N, H("개선 전", W), H("개선 후", W)], [N, img(a[0]), img(a[1])],
+        [N, H("담당자", 18), V(r.own, 25, { c: 1, e: e + "own" }), H("예정일", 18), V(dot(r.due), 25, { c: 1 }), H("완료일", 18), V(dot(r.done), 25, { c: 1 }), H("개선 후\n위험성", 18, { fs: 8 }), V(r.lv2, 25, { c: 1, b: 1 })]
+      ]), { keep: 1, rh: [7, 7, 10, 10, 6, hh, 8] });
+    });
+    return { title: "", fs: [10, 10], py: 0.9, lf: 1.35, min: 0, spare: 2, hb: 1, blocks: [X.headBlock("유해위험요인 발굴표", (L.length > 1 ? L.length + "건" : ""), c.ap, c.apv)].concat(B) };
+  }
+  function hint(c) {
+    $("hRows").querySelectorAll(".hz").forEach(function (q) { var r = c.rows[+q.dataset.i], t = state(r); if (!r) return; q.querySelector("summary b").textContent = +q.dataset.i + 1 + ". " + (r.h || [r.place, r.proc].filter(Boolean).join(" · ") || "새 발굴 건"); var i = q.querySelector("summary i"); i.textContent = t[0]; i.className = t[1]; });
+    var L = chosen(c); if (!L.length) return "고른 조건에 맞는 건이 없습니다.";
+    return L.map(function (x) {
+      var r = x.r, a = ph[r.id] || [null, null], m = [[r.date, "발굴일"], [r.place.trim(), "장소"], [r.proc.trim(), "공정"], [r.h.trim(), "유해위험요인"], [r.m.trim(), "개선대책"], [r.lv, "위험성"], [a[0], "개선 전 사진"]].concat(r.done ? [[a[1], "개선 후 사진"], [r.lv2, "개선 후 위험성"]] : [[r.own.trim(), "담당자"], [r.due, "조치 예정일"]]).filter(function (y) { return !y[0]; }).map(function (y) { return y[1]; });
+      if (late(r)) m.unshift("조치 예정일 지남"); return m.length ? x.i + 1 + "번 " + m.join("·") : "";
+    }).filter(Boolean).map(function (t, i) { return (i ? "" : "확인할 항목: ") + t; }).join(" / ");
+  }
+  P = X.page({ key: "safetake.hazard-lite", pre: PRE, ap: ["담당", "검토", "승인"], photos: 0, stay: true, fresh: fresh, clean: clean, form: form, model: model, hint: hint, load: load, drop: drop,
+    on: function (k, v, c, root) { if (k === "fill") root.def.fill = v; return /\.(done|h)$/.test(k); }, name: function (c) { var L = chosen(c), r = (L[0] || { r: c.rows[0] }).r; return "유해위험요인발굴표_" + X.ymd().replace(/-/g, "") + (L.length === 1 && r.place ? "_" + X.safe(r.place) : L.length > 1 ? "_" + L.length + "건" : ""); } });
+  function cur() { return P.root.cur; }
+  function mark() { cur().edited = true; }
+  $("hInd").addEventListener("click", function (ev) { var b = ev.target.closest("[data-ind]"), c = cur(); if (!b || b.dataset.ind === c.ind) return; var o = indOf(c.ind).def || {}, n; c.ind = P.root.def.ind = b.dataset.ind; n = indOf(c.ind).def || {}; c.rows.forEach(function (r) { if (!used(r) && r.place === (o.place || "")) r.place = n.place || ""; }); P.redraw(); });
+  $("hRows").addEventListener("change", function (ev) {   // 예시로 채우기
+    var t = ev.target; if (!t.hasAttribute("data-ex") || !t.value) return; var a = t.value.split("."), g = groups(cur().ind)[+a[0]], x = g.v[+a[1]], r = cur().rows[+t.closest("[data-i]").dataset.i]; t.value = "";
+    if ((r.h.trim() || r.m.trim()) && !window.confirm("적어 둔 위험요인과 개선대책이 예시로 바뀝니다. 계속할까요?")) return;
+    r.h = x[0]; r.m = x[1]; r.ty = KIND[x[2]] || "기타"; r.lv = LV.indexOf(x[3]) >= 0 ? x[3] : ""; r.proc = g.g; mark(); P.redraw(); X.toast("예시입니다. 현장에서 본 대로 고쳐 쓰세요.");
+  });
+  $("hRows").addEventListener("toggle", function (ev) { if (ev.target.open) { open = ev.target.dataset.id; this.querySelectorAll(".hz[open]").forEach(function (q) { if (q !== ev.target) q.open = false; }); } }, true);
+  $("hRows").addEventListener("click", function (ev) {
+    if (!ev.target.closest("[data-del]")) return; var c = cur(), i = +ev.target.closest("[data-i]").dataset.i, r = c.rows[i];
+    if (used(r) && !window.confirm(i + 1 + "번 발굴 건을 사진까지 지울까요? 되돌릴 수 없습니다.")) return;
+    wipe(c, r); delete ph[r.id]; c.rows.splice(i, 1); if (!c.rows.length) c.rows.push(row(c.ind, r)); c.pics = c.rows.some(function (q) { return q.pics; }); mark(); P.redraw();
+  });
+  $("hAdd").addEventListener("click", function () { var c = cur(), r = row(c.ind, c.rows[c.rows.length - 1]); c.rows.push(r); open = r.id; mark(); P.redraw(); $("hRows").lastElementChild.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  $("hOut").addEventListener("change", function () { out = this.value; P.redraw(); });
+  $("hNew").addEventListener("click", function () { if (P.edited() || cur().pics) { if (!window.confirm("새 발굴표를 시작할까요? 지금 표는 '지난 문서'에 한 개만 보관됩니다." + (P.root.prev ? " 이전에 보관된 지난 문서는 사진까지 지워집니다." : ""))) return; } open = ""; P.renew(); });
+  window.__lite = P;
+})();
+</script>

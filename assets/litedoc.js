@@ -1,7 +1,7 @@
-/* 간단버전 작성기 공용 모듈 (2026-12-23) — tools/tbm-lite · risk-lite · edu-lite · drill-lite · kyt-lite · place-lite
+/* 간단버전 작성기 공용 모듈 (2026-12-23) — tools/tbm-lite · risk-lite · edu-lite · drill-lite · kyt-lite · place-lite · hazard-lite
    문서 모델 하나를 배치(mm)해서 미리보기·이미지·PDF·워드가 같은 모양으로 나온다. 외부 라이브러리·서버 전송 없음.
    모델 여러 개를 배열로 주면 구역이 이어진다(가로 평가표 + 세로 사진 첨부처럼).
-   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음), tight(rh 를 글자 한 줄보다 낮게 둘 수 있음)} | {photos:"제목", caps:[..]} ] }
+   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, hb(keep 표가 다음 쪽으로 넘어간 자리를 워드에서도 쪽 나눔으로), blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음), tight(rh 를 글자 한 줄보다 낮게 둘 수 있음)} | {photos:"제목", caps:[..]} ] }
    칸: { t:글, th, c(가운데), b(굵게), s(가로 합침), rs(세로 합침 — 머리줄이나 keep 표에서만), e(고치기 키), img(사진 또는 null), fill(사진을 칸에 꽉 채움 — 넘치는 쪽을 자름), pos(자를 때 보이는 위치 0~1), fs(글자 크기), bd(그릴 테두리 LTRB — 없으면 네 변 모두), x(칸에 사선 / — 결재란 공석), t2·fs2(글 아래 작은 줄) }
    title 을 비우면 제목 줄 없이 첫 블록부터 시작한다(결재란이 있는 교육일지). */
 (function () {
@@ -40,9 +40,9 @@
   }
   function place(m, fs, photos) {
     var W = m.land ? 297 : 210, H = m.land ? 210 : 297, M = m.m || 14, CW = W - 2 * M, lh = mm(fs) * (m.lf || 1.45), py = m.py || 1.5, px = m.px || PX;
-    var R = { W: W, H: H, M: M, CW: CW, fs: fs, lh: lh, py: py, px: px, title: m.title, tl: m.tl, tfs: m.tfs || M_TOP, th: m.th || (m.land ? 10 : 12), pages: [[]], ph: 0, over: false, phBreak: false }, y = M + (m.title ? m.th || (m.land ? 13 : 16) : 0), pg = R.pages[0];
+    var R = { W: W, H: H, M: M, CW: CW, fs: fs, lh: lh, py: py, px: px, title: m.title, tl: m.tl, tfs: m.tfs || M_TOP, th: m.th || (m.land ? 10 : 12), pages: [[]], ph: 0, over: false, phBreak: false, brk: {} }, y = M + (m.title ? m.th || (m.land ? 13 : 16) : 0), pg = R.pages[0];
     function feed() { pg = []; R.pages.push(pg); y = M; }
-    m.blocks.forEach(function (b) {
+    m.blocks.forEach(function (b, bi) {
       if (b.photos) {
         var hh = lh + 2 * py, cap = b.caps ? hh : 0, cw = CW / 2, need = photos.reduce(function (n, p) { return p ? Math.max(n, (cw - 4) * p.h / p.w + 4) : n; }, 0) || (m.land ? 62 : 70), rest = H - M - y - hh - cap - 3;
         if (!m.one && rest < Math.min(need, m.min)) { feed(); rest = H - M - y - hh - cap - 3; R.phBreak = true; }
@@ -66,7 +66,7 @@
         return { h: Math.max(h, b.tight ? 0 : lh + 2 * py, (b.rh && b.rh[ri]) || 0), cells: out };
       });
       function put(i) { L[i].cells.forEach(function (c) { var h = L[i].h; for (var k = 1; k < (c.c.rs || 1); k++) h += L[i + k].h; pg.push({ x: c.x, y: y, w: c.w, h: h, l: c.l, c: c.c }); }); y += L[i].h; }
-      if (b.keep && pg.length && y + L.reduce(function (n, q) { return n + q.h; }, 0) > H - M) feed();
+      if (b.keep && pg.length && y + L.reduce(function (n, q) { return n + q.h; }, 0) > H - M) { feed(); if (m.hb) R.brk[bi] = true; }
       var hh2 = 0; for (var i = 0; i < hd; i++) hh2 += L[i].h;
       if (!m.one && !b.keep && pg.length && y + hh2 + (L[hd] ? L[hd].h : 0) > H - M) feed();
       for (i = 0; i < L.length; i++) {
@@ -191,7 +191,7 @@
     }
     var body = !L.title ? "" : para(L.title, { fs: L.tfs, b: 1, c: !m.tl, ln: tw(L.th * (m.th ? 0.8 : 1)) });
     m.blocks.forEach(function (b, bi) {
-      if (bi || L.title) body += para("", { ln: tw(bi || !m.th ? GAP : 0.5), brk: b.photos && L.phBreak });
+      if (bi || L.title) body += para("", { ln: tw(bi || !m.th ? GAP : 0.5), brk: (b.photos && L.phBreak) || L.brk[bi] });
       if (b.photos) {
         var cw = L.CW / 2, nr = m.blocks.reduce(function (n, q) { return n + (q.rows ? q.rows.length : 0); }, 0), h = m.one || L.phBreak ? Math.max(30, L.ph - 2 - (m.wsp || 0)) : Math.max(30, L.ph - 2 - nr * 0.4), rows = [tr([cell(L.CW, { t: b.photos, th: 1, s: 2, kn: 1 })]), tr([cell(cw, {}, pic(photos[0], cw, h)), cell(cw, {}, pic(photos[1], cw, h))], h)];
         if (b.caps) rows.push(tr([cell(cw, { t: b.caps[0], c: 1 }), cell(cw, { t: b.caps[1], c: 1 })]));
@@ -229,7 +229,7 @@
   // ---------- 사진 2칸(줄여서 이 기기 IndexedDB 에 보관) ----------
   // o: { el, pid(i) → 저장 키, has() / has(값) → 사진 있음 표시, changed(), saved() }
   function Photos(o) {
-    var P = { list: [null, null] }, no = 0, N = o.n || 2, nm = o.names || ["사진 1", "사진 2"];
+    var P = { list: [null, null] }, no = 0, N = o.n == null ? 2 : o.n, nm = o.names || ["사진 1", "사진 2"];
     function open(data) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { bad(new Error("이미지를 읽을 수 없습니다.")); }; im.src = data; }).then(function (im) { return { data: data, im: im, w: im.naturalWidth, h: im.naturalHeight }; }); }
     function setPic(i, data, to) { return open(data).then(function (p) { (to || P.list)[i] = p; }); }
     function small(d) {   // 사진이 많이 들어가는 문서는 더 줄인다
@@ -288,7 +288,7 @@
   }
 
   // ---------- 화면 공통 틀(교육·훈련 간단버전) ----------
-  // o: { key, pre(사진 키 앞말), fresh(root, 지난 문서) → 새 문서, clean(저장값) → 문서|null, form(문서, root), on(키, 값, 문서, root) → 참이면 입력칸 다시 그림, model(문서, 사진), hint(문서), name(문서), names, photos(사진 수 1|2) }
+  // o: { key, pre(사진 키 앞말), fresh(root, 지난 문서) → 새 문서, clean(저장값) → 문서|null, form(문서, root), on(키, 값, 문서, root) → 참이면 입력칸 다시 그림, model(문서, 사진), hint(문서), name(문서), names, photos(사진 수 0|1|2), stay(참이면 날짜가 바뀌어도 같은 문서를 이어 씀), load(문서) → 줄별 사진 읽기 약속, drop(문서) 줄별 사진 지우기 }
   // 입력칸은 data-k="경로", 다음 문서에도 이어 쓸 값은 data-def, 종이 위 칸은 data-e="경로"
   function page(o) {
     var $ = function (id) { return document.getElementById(id); }, box = document.querySelector(".tl"), root = null, bad = false, tm, L, wide = window.matchMedia("(min-width:901px)");
@@ -301,8 +301,9 @@
     function pid(id, i) { return o.pre + ":" + id + ":" + i; }
     function kept(c) { return !!c && (c.edited || c.pics); }
     function fresh() { return Object.assign(o.fresh(root, root.cur), { ap: apClean(root.def.ap, o.ap), apv: apvClean(root.def.apv, apClean(root.def.ap, o.ap)), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: ymd(), edited: false, pics: false }); }
-    function retire() { var c = root.cur; if (kept(c)) { if (root.prev && A) [0, 1].forEach(function (i) { A.delPhoto(pid(root.prev.id, i)).catch(function () {}); }); root.prev = c; } root.cur = fresh(); save(); }   // 손댄 문서는 '지난 문서'로
-    if (!root.cur || root.cur.day !== ymd() || !kept(root.cur)) retire();
+    function retire() { var c = root.cur; if (kept(c)) { if (root.prev && A) { [0, 1].forEach(function (i) { A.delPhoto(pid(root.prev.id, i)).catch(function () {}); }); if (o.drop) o.drop(root.prev); } root.prev = c; } root.cur = fresh(); save(); }   // 손댄 문서는 '지난 문서'로
+    if (!root.cur || (root.cur.day !== ymd() && !o.stay) || !kept(root.cur)) retire();
+    function load() { return Promise.all([pics.load(), o.load ? o.load(root.cur) : null]); }
     function at(c, k, v) { var a = k.split("."), n = a.pop(), q = a.reduce(function (x, i) { return x && x[i]; }, c); if (!q) return ""; if (v !== undefined) q[n] = v; return q[n]; }
     var pics = Photos({ el: $("tPh"), n: o.photos, names: o.names, pid: function (i) { return pid(root.cur.id, i); }, has: function (v) { if (v != null) { root.cur.pics = v; save(); } return root.cur.pics; }, changed: paperNow });
     function form() {
@@ -329,12 +330,12 @@
     });
     $("tPaper").addEventListener("input", function (ev) { var q = ev.target.closest("[data-e]"); if (!q) return; root.cur.edited = true; at(root.cur, q.dataset.e, q.textContent.replace(/\n$/, "")); if (/^ap\./.test(q.dataset.e)) root.def.ap = root.cur.ap.slice(); soon(); form(); });
     $("tPaper").addEventListener("focusout", function (ev) { if (!(ev.relatedTarget && this.contains(ev.relatedTarget))) setTimeout(paperNow, 0); });
-    $("tPrevB").addEventListener("click", function () { var c = root.cur; root.cur = root.prev; root.prev = kept(c) ? c : null; save(); pics.load().then(all); });
+    $("tPrevB").addEventListener("click", function () { var c = root.cur; root.cur = root.prev; root.prev = kept(c) ? c : null; save(); load().then(all); });
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && root.cur.day !== ymd() && !kept(root.cur)) { retire(); all(); } });
     window.addEventListener("pagehide", save); window.addEventListener("resize", refit); wide.addEventListener("change", paperNow);
     buttons(box, { model: function () { return o.model(root.cur, pics.list); }, photos: function () { return pics.list; }, before: save, name: function () { return o.name(root.cur); } });
-    all(); pics.load().then(function () { pics.draw(); paperNow(); }); Promise.all(arr(o.model(root.cur, pics.list)).map(fonts)).then(paperNow);
-    return { root: root, change: change, form: form, edited: function () { return root.cur.edited; }, redraw: function () { save(); form(); paperNow(); }, renew: function () { retire(); pics.load().then(all); }, layout: function () { return layouts(o.model(root.cur, pics.list), pics.list); }, pics: pics };
+    all(); load().then(function () { pics.draw(); paperNow(); }); Promise.all(arr(o.model(root.cur, pics.list)).map(fonts)).then(paperNow);
+    return { root: root, save: save, change: change, form: form, edited: function () { return root.cur.edited; }, redraw: function () { save(); form(); paperNow(); }, renew: function () { retire(); load().then(all); }, layout: function () { return layouts(o.model(root.cur, pics.list), pics.list); }, pics: pics };
   }
 
   // ---------- 저장·공유 버튼 ----------
