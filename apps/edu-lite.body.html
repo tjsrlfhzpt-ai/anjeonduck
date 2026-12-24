@@ -18,7 +18,10 @@
     </div>
     <div class="calc tl-c2">
       <h2>교육 사진</h2>
-      <div class="tl-ph" id="tPh"></div>
+      <div class="tl-ph" id="tPh" style="grid-template-columns:minmax(0,1fr)"></div>
+      <label class="tl-ck"><input type="checkbox" data-k="fill"> 사진칸에 꽉 채우기</label>
+      <label class="field" id="ePosL" hidden><span class="label">보이는 위치 (왼쪽·위 ↔ 오른쪽·아래)</span><input type="range" min="0" max="100" step="5" data-k="pos" style="width:100%;min-height:44px"></label>
+      <p class="tl-note">꽉 채우면 사진 가장자리가 잘릴 수 있습니다. 전체가 보여야 하면 체크를 끄세요.</p>
     </div>
     <div class="calc tl-c3">
       <h2>교육 정보</h2>
@@ -44,7 +47,7 @@
     <div class="calc tl-c3b">
       <h2>결재란</h2>
       <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
-      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+      <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
     </div>
     <div class="calc tl-c4">
       <h2>저장 (A4 세로)</h2>
@@ -111,7 +114,7 @@
   function pick(v, k, d) { return Array.isArray(v) ? v.filter(function (x) { return x >= 0 && x < OPT[k][1].length && x % 1 === 0; }) : d; }
   function clean(c) {
     if (!T[c.type]) return null;
-    var d = { type: c.type, who: T[c.type].who[c.who] ? c.who : 0, sub: +c.sub || 0, date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", det: !!c.det };
+    var d = { type: c.type, who: T[c.type].who[c.who] ? c.who : 0, sub: +c.sub || 0, date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", det: !!c.det, fill: c.fill !== false, pos: c.pos >= 0 && c.pos <= 100 ? +c.pos : 50 };
     ["t1", "t2"].forEach(function (k) { d[k] = /^\d\d:\d\d$/.test(c[k]) ? c[k] : ""; }); ["h", "n1", "n2", "n3", "n4"].forEach(function (k) { d[k] = num(c[k]); });
     [["nb", 30], ["subj", 80], ["lead", 30], ["post", 50], ["names", 6000], ["plx", 30], ["mdx", 30]].forEach(function (x) { d[x[0]] = s(c[x[0]], x[1]); });
     Object.keys(OPT).forEach(function (k) { d[k] = pick(c[k], k, []); });
@@ -120,7 +123,7 @@
     return d;
   }
   function fresh(root, old) {
-    var df = root.def, c = { date: X.ymd(), n1: "", n2: "", n3: "", n4: "", nb: "", names: "", lead: s(df.lead, 30), post: typeof df.post === "string" ? s(df.post, 50) : DB.ind[DB.i] === "식품" ? "안전관리자" : "", gb: pick(df.gb, "gb", [0]), pl: pick(df.pl, "pl", [0]), md: pick(df.md, "md", [0, 1]), plx: s(df.plx, 30), mdx: s(df.mdx, 30), det: !!(old && old.det) };
+    var df = root.def, c = { fill: true, pos: 50, date: X.ymd(), n1: "", n2: "", n3: "", n4: "", nb: "", names: "", lead: s(df.lead, 30), post: typeof df.post === "string" ? s(df.post, 50) : DB.ind[DB.i] === "식품" ? "안전관리자" : "", gb: pick(df.gb, "gb", [0]), pl: pick(df.pl, "pl", [0]), md: pick(df.md, "md", [0, 1]), plx: s(df.plx, 30), mdx: s(df.mdx, 30), det: !!(old && old.det) };
     setType(c, old && T[old.type] ? old.type : "hire"); return c;
   }
   DB.ind = ["식품", "제조", "건설", "서비스"]; DB.i = 0; try { DB.i = Math.max(0, DB.ind.indexOf(localStorage.getItem("safetake.edu-lite.ind"))); } catch (e) {}
@@ -160,16 +163,16 @@
       var o = OPT[x[0]][1]; add([H(OPT[x[0]][0])].concat(edge(o.map(function (t, i) { var on = c[x[0]].indexOf(i) >= 0; return Object.assign(mark(on, i + 1 + ". " + t + (t === "기타" ? "( " + (on ? c[x[0] + "x"] : "    ") + " )" : "")), { w: x[1][i] }); }))), 7);
     });
     add([H("교육과목"), V(c.subj, BW, { e: "subj", b: 1 })], 7);
-    var rows = c.rows.length ? c.rows : [""], n = rows.length, P = ph.filter(Boolean), two = P.length > 1 && n > 1, half = Math.ceil(n / 2), cw = 88;
+    var rows = c.rows.length ? c.rows : [""], n = rows.length, p = ph[0] || null, cw = p && c.fill && p.w > p.h * 1.1 ? 76 : 88;   // 가로 사진은 사진칸을 넓혀 덜 잘리게
     rows.forEach(function (t, i) {
       var r = [i ? { skip: LW } : H("교육내용", { rs: n }), V(t ? String(i + 1) : "", 9, { bd: "LTB", c: 1 }), V(t, cw - 9, { bd: "TRB", e: c.rows.length ? "rows." + i : undefined })];
-      r.push(i === 0 ? { w: BW - cw, img: P[0] || null, rs: two ? half : n } : two && i === half ? { w: BW - cw, img: P[1], rs: n - half } : { skip: BW - cw }); add(r, Math.max(5.5, (n > 11 ? 84 : 95) / n));
+      r.push(i === 0 ? { w: BW - cw, img: p, rs: n, fill: !!c.fill, pos: c.pos / 100 } : { skip: BW - cw }); add(r, Math.max(5.5, (n > 11 ? 84 : 95) / n));
     });
     var a = names(c), many = Math.max(a.length, (+c.n3 || 0) + (+c.n4 || 0)), big = many > 10, sg = ["성명", "서명", "성명", "서명"], sw = [45, 35, 45, 35];
     add([H("참석자", { rs: 6 })].concat(sg.map(function (t, i) { return V(t, sw[i], { th: 1 }); })), 5.6);
     for (var i = 0; i < 5; i++) add([{ skip: LW }, V(a[i] || "", 45, { c: 1 }), V("", 35), V(a[i + 5] || "", 45, { c: 1 }), V("", 35)], 6.6);
     add([H("강사명"), V(c.lead, BW, { c: 1, e: "lead" })], 7); add([H("소속 및 직위"), V(c.post, BW, { c: 1, e: "post" })], 7);
-    var out = [{ title: "", fs: [10, 7], py: 0.7, lf: 1.35, spare: 3, blocks: [X.headBlock(T[c.type].title, kd(c.date), c.ap), Object.assign(X.grid(R), { keep: 1, rh: rh })] }];
+    var out = [{ title: "", fs: [10, 7], py: 0.7, lf: 1.35, spare: 3, blocks: [X.headBlock(T[c.type].title, kd(c.date), c.ap, c.apv), Object.assign(X.grid(R), { keep: 1, rh: rh })] }];
     if (big) {
       var L = [], half2 = Math.ceil((many - 10) / 2), per = 30;   // 11번째부터 다음 장
       for (var s0 = 0; s0 < half2; s0 += per) { var k = Math.min(per, half2 - s0); for (i = 0; i < k; i++) { var x = 10 + s0 * 2 + i, y = x + k; L.push([{ t: String(x + 1), c: 1 }, { t: a[x] || "", c: 1 }, { t: "" }, { t: y < many ? String(y + 1) : "", c: 1 }, { t: a[y] || "", c: 1 }, { t: "" }]); } }
@@ -179,10 +182,11 @@
     return out;
   }
   function hint(c) {
+    $("ePosL").hidden = !(c.fill && c.pics);
     var m = [[c.date, "교육일"], [c.t1 && c.t2 && c.h, "교육시간"], [sum(c.n3, c.n4), "참석인원"], [c.lead.trim(), "강사명"], [c.post.trim(), "소속 및 직위"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; }), g = missing(c).length;
     return [m.length ? "비어 있는 항목: " + m.join(", ") : "", g ? "빠진 법정 교육내용 " + g + "개" : ""].filter(Boolean).join(" · ");
   }
-  var P = X.page({ key: "safetake.edu-lite", pre: "edu-lite", ap: ["담당", "매니저", "대표"], names: ["교육 사진 1", "교육 사진 2"], fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+  var P = X.page({ key: "safetake.edu-lite", pre: "edu-lite", ap: ["담당", "매니저", "대표"], names: ["교육 사진"], photos: 1, fresh: fresh, clean: clean, form: form, model: model, hint: hint,
     on: function (k, v, c) { if (k === "t1" || k === "t2") { if (c.t1 && c.t2) { var f = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); }, m = f(c.t2) - f(c.t1); if (m > 0) { if (m >= 540) m -= 60; c.h = String(Math.round(m / 6) / 10); return true; } } } if (k === "det") { if (v && !c.d.length) c.d = detail(c); return true; } gap(c); },
     name: function (c) { return T[c.type].title.replace(/ /g, "") + "_" + c.date.replace(/-/g, ""); } });
   function cur() { return P.root.cur; }

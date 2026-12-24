@@ -40,7 +40,7 @@
     <div class="calc tl-c3b">
       <h2>결재란</h2>
       <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
-      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+      <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
     </div>
     <div class="calc tl-c4">
       <h2>저장 (A4 세로)</h2>
@@ -101,7 +101,7 @@
   }
   function kd(c) { var a = c.date.split("-"); return (c.date ? a[0] + "년 " + (+a[1]) + "월 " + (+a[2]) + "일" : "") + (c.t1 || c.t2 ? " " + c.t1 + " ~ " + c.t2 : ""); }
   function model(c) {
-    var H = function (t) { return { t: t, th: 1 }; }, B = [X.headBlock("비상대응 훈련일지", "", c.ap),
+    var H = function (t) { return { t: t, th: 1 }; }, B = [X.headBlock("비상대응 훈련일지", "", c.ap, c.apv),
       { cols: [20, 71, 22, 69], rows: [[H("훈련명"), { t: c.title, e: "title" }, H("훈련 종류"), { t: DR[c.type].n }], [H("일시"), { t: kd(c) }, H("장소"), { t: c.place, e: "place" }], [H("진행자"), { t: c.lead, e: "lead" }, H("참가 대상"), { t: c.who, e: "who" }], [H("훈련 상황"), { t: c.sit, s: 3, e: "sit" }]] },
       { cols: [27, 12, 115, 28], head: 1, rows: [[H("단계"), H("목표"), H("행동 요령"), H("담당")]].concat(c.rows.map(function (r, i) { return [{ t: r.g, c: 1, e: "rows." + i + ".g" }, { t: r.t ? r.t + "분" : "", c: 1 }, { t: r.a, e: "rows." + i + ".a" }, { t: r.w, c: 1, e: "rows." + i + ".w" }]; })) }], R = [];
     for (var i = 0; i < c.chk.length; i += 2) R.push([0, 1].reduce(function (a, k) { var q = c.chk[i + k]; return a.concat([{ t: q ? q.q : "", e: q ? "chk." + (i + k) + ".q" : undefined }, { t: q ? RES[q.r] : "", c: 1 }]); }, []));

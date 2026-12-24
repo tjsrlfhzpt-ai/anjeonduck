@@ -30,7 +30,7 @@
     <div class="calc tl-c3b">
       <h2>결재란</h2>
       <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
-      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+      <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
     </div>
     <div class="calc tl-c4">
       <h2>저장 (A4 세로)</h2>
@@ -66,7 +66,7 @@
   function cnt(c, n) { return c.rows.filter(function (r) { return r.r === n; }).length; }
   function model(c) {
     var H = function (t, o) { return Object.assign({ t: t, th: 1 }, o); };
-    return { title: "", one: true, fs: [11, 7.5], min: 60, wsp: 16, py: 1, lf: 1.35, blocks: [X.headBlock("장소별 안전점검표", "", c.ap),
+    return { title: "", one: true, fs: [11, 7.5], min: 60, wsp: 16, py: 1, lf: 1.35, blocks: [X.headBlock("장소별 안전점검표", "", c.ap, c.apv),
       { cols: [20, 71, 20, 71], rows: [[H("점검 장소"), { t: c.place, e: "place" }, H("점검일시"), { t: kd(c) }], [H("점검자"), { t: c.lead, e: "lead" }, H("결과"), { t: c.rows.some(function (r) { return r.r; }) ? "적합 " + cnt(c, 1) + " · 미흡 " + cnt(c, 2) + " · 해당없음 " + cnt(c, 3) : "" }]] },
       { cols: [12, 89, 24, 17, 40], head: 1, rows: [[H("번호"), H("점검 항목"), H("근거"), H("결과"), H("미흡 내용·조치")]].concat(c.rows.map(function (r, i) { return [{ t: String(i + 1), c: 1 }, { t: r.q, e: "rows." + i + ".q" }, { t: r.b.replace("안전보건규칙 ", "안전보건규칙\n").replace("시행규칙 별표", "시행규칙\n별표"), c: 1, fs: 7 }, { t: RES[r.r], c: 1, b: r.r === 2 }, { t: r.a, e: "rows." + i + ".a" }]; })) },
       { cols: [30, 152], rh: [9], rows: [[H("종합 의견"), { t: c.fix, e: "fix" }]] }, { photos: "점검 사진" }] };

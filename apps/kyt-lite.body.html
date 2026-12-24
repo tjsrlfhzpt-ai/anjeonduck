@@ -38,7 +38,7 @@
     <div class="calc tl-c3b">
       <h2>결재란</h2>
       <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
-      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+      <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
     </div>
     <div class="calc tl-c4">
       <h2>저장 (A4 세로)</h2>
@@ -86,7 +86,7 @@
   function keys(c) { return c.rows.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return x.r.k; }); }
   function model(c) {
     var H = function (t, o) { return Object.assign({ t: t, th: 1 }, o); }, N = names(c), K = keys(c);
-    return { title: "", one: true, fs: [11, 7.5], min: 60, wsp: 8, py: 1, lf: 1.35, blocks: [X.headBlock("위험예지훈련(KYT) 활동지", "", c.ap),
+    return { title: "", one: true, fs: [11, 7.5], min: 60, wsp: 8, py: 1, lf: 1.35, blocks: [X.headBlock("위험예지훈련(KYT) 활동지", "", c.ap, c.apv),
       { cols: [20, 71, 20, 71], rows: [[H("일시"), { t: kd(c) }, H("장소"), { t: c.place, e: "place" }], [H("작업명"), { t: c.work, e: "work" }, H("리더"), { t: c.lead, e: "lead" }], [H("작업 상황"), { t: c.sit, s: 3, e: "sit" }], [H("참여자"), { t: N.join(", ") + (N.length ? " (" + N.length + "명)" : ""), s: 3 }]] },
       { cols: [12, 150, 20], head: 1, rows: [[H("1라운드 현상파악 — 어떤 위험이 잠재해 있는가", { s: 2 }), H("2라운드 핵심위험", { fs: 7.5 })]].concat(c.rows.map(function (r, i) { return [{ t: String(i + 1), c: 1 }, { t: r.r, e: "rows." + i + ".r" }, { t: r.k ? "◎" : "", c: 1, b: 1 }]; })) },
       { cols: [66, 116], head: 1, rows: [[H("3라운드 대책수립 — 핵심위험"), H("나라면 어떻게 할 것인가")]].concat((K.length ? K : [null]).map(function (x) { return x ? [{ t: "◎ " + x.r.r }, { t: x.r.m, e: "rows." + x.i + ".m" }] : [{ t: "" }, { t: "" }]; })) },

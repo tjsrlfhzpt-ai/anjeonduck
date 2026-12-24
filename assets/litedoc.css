@@ -35,6 +35,7 @@
 .tl-warn{font-size:14px;color:var(--red);font-weight:600;margin:0}
 .tl-ck{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer}.tl-ck input{width:20px;height:20px;flex:none}
 .tl-ap{display:flex;gap:8px;align-items:center}.tl-ap input{flex:1;min-width:0;height:44px}.tl-ap button{min-height:44px;padding:0 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tl-ap button.v{border:1px solid var(--line);border-radius:10px;background:var(--surface)}.tl-ap button.v[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
 .tl-chips{display:flex;flex-wrap:wrap;gap:8px}.tl-chips button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}.tl-chips button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
 .tl-row{display:flex;gap:8px;align-items:flex-start}.tl-row textarea{flex:1;min-width:0}.tl-row button{min-height:44px;padding:0 6px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .tl input[type=number]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;padding:0 12px}
@@ -48,6 +49,7 @@
 .ld-c{position:absolute;box-sizing:border-box;outline:.25mm solid #333;outline-offset:-.125mm;display:flex;align-items:center;letter-spacing:0}
 .ld-c span{display:block;width:100%;white-space:pre-wrap;outline:none;min-height:1em}
 .ld-h{background:#f0f0f0;font-weight:700}.ld-h span,.ld-m span{text-align:center}.ld-b{font-weight:700}
+.ld-c .ld-x{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ld-x path{stroke:#333;stroke-width:.25mm;fill:none}
 .ld-p{justify-content:center}.ld-p img{max-width:calc(100% - 4mm);max-height:calc(100% - 4mm);object-fit:contain}
 .ld-c [contenteditable]:hover,.ld-c [contenteditable]:focus{background:#eaf1fd}
 @media screen and (max-width:900px){.tl{display:flex;flex-direction:column;align-items:stretch;gap:16px}.tl-l{display:contents}.tl-r{position:static;order:3}#tPrev{order:0}.tl-c1{order:1}.tl-c2{order:2}.tl-c4{order:4}.tl-c3{order:5}.tl-c3b{order:6}}
