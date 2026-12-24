@@ -1,7 +1,7 @@
-/* 간단버전 작성기 공용 모듈 (2026-12-23) — tools/tbm-lite · risk-lite · edu-lite · drill-lite
+/* 간단버전 작성기 공용 모듈 (2026-12-23) — tools/tbm-lite · risk-lite · edu-lite · drill-lite · kyt-lite · place-lite
    문서 모델 하나를 배치(mm)해서 미리보기·이미지·PDF·워드가 같은 모양으로 나온다. 외부 라이브러리·서버 전송 없음.
    모델 여러 개를 배열로 주면 구역이 이어진다(가로 평가표 + 세로 사진 첨부처럼).
-   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음)} | {photos:"제목", caps:[..]} ] }
+   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음)} | {photos:"제목", caps:[..]} ] }
    칸: { t:글, th, c(가운데), b(굵게), s(가로 합침), rs(세로 합침 — 머리줄이나 keep 표에서만), e(고치기 키), img(사진 또는 null), fs(글자 크기), bd(그릴 테두리 LTRB — 없으면 네 변 모두) }
    title 을 비우면 제목 줄 없이 첫 블록부터 시작한다(결재란이 있는 교육일지). */
 (function () {
@@ -188,7 +188,7 @@
     m.blocks.forEach(function (b, bi) {
       if (bi || L.title) body += para("", { ln: tw(bi || !m.th ? GAP : 0.5), brk: b.photos && L.phBreak });
       if (b.photos) {
-        var cw = L.CW / 2, nr = m.blocks.reduce(function (n, q) { return n + (q.rows ? q.rows.length : 0); }, 0), h = m.one || L.phBreak ? L.ph - 2 : Math.max(30, L.ph - 2 - nr * 0.4), rows = [tr([cell(L.CW, { t: b.photos, th: 1, s: 2, kn: 1 })]), tr([cell(cw, {}, pic(photos[0], cw, h)), cell(cw, {}, pic(photos[1], cw, h))], h)];
+        var cw = L.CW / 2, nr = m.blocks.reduce(function (n, q) { return n + (q.rows ? q.rows.length : 0); }, 0), h = m.one || L.phBreak ? Math.max(30, L.ph - 2 - (m.wsp || 0)) : Math.max(30, L.ph - 2 - nr * 0.4), rows = [tr([cell(L.CW, { t: b.photos, th: 1, s: 2, kn: 1 })]), tr([cell(cw, {}, pic(photos[0], cw, h)), cell(cw, {}, pic(photos[1], cw, h))], h)];
         if (b.caps) rows.push(tr([cell(cw, { t: b.caps[0], c: 1 }), cell(cw, { t: b.caps[1], c: 1 })]));
         body += table([cw, cw], rows); return;
       }

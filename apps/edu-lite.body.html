@@ -31,6 +31,7 @@
       <label class="field"><span class="label">교육과목</span><input type="text" data-k="subj" maxlength="80"></label>
       <div class="tl-2"><label class="field"><span class="label">강사명</span><input type="text" data-k="lead" data-def maxlength="30"></label><label class="field"><span class="label">소속 및 직위</span><input type="text" data-k="post" data-def maxlength="50" placeholder="예: 안전관리자"></label></div>
       <label class="field"><span class="label">참석자 성명 (한 줄에 한 명, 비워 두면 빈 서명칸)</span><textarea rows="3" data-k="names"></textarea></label>
+      <button type="button" class="btn btn-ghost" data-roster>공용 명단 불러오기·저장</button>
       <p class="tl-note">참석자가 10명을 넘으면 서명 명단이 다음 장에 붙습니다.</p>
       <h2>교육내용</h2>
       <p class="tl-warn" id="eMissT" role="status" hidden></p>
@@ -59,6 +60,7 @@
   <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
 </div>
 <script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script src="../../assets/roster.js?v=@@VER@@"></script>
 <script>
 (function () {
   "use strict";
@@ -198,6 +200,7 @@
   $("eFill").addEventListener("click", function () { var c = cur(), L = lawItems(c), own = c.rows.filter(function (r) { return r.trim() && L.indexOf(r) < 0 && !L.some(function (x) { return x.slice(0, 8) === r.slice(0, 8); }); }); c.rows = L.concat(own); if (c.det) c.d = detail(c); act(); });
   $("eDet").addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; if (b.id === "eRoll") cur().d = detail(cur()); else cur().d.splice(+b.dataset.ddel, 1); act(); });
   $("eDet").addEventListener("change", function (ev) { if (ev.target.id !== "eInd") return; DB.i = +ev.target.value; try { localStorage.setItem("safetake.edu-lite.ind", DB.ind[DB.i]); } catch (e) {} cur().d = detail(cur()); act(); });
+  SPRoster.bind({ get: function () { return names(cur()).map(function (n) { return { n: n }; }); }, put: function (a) { var h = names(cur()), add = a.map(function (x) { return x.n; }).filter(function (n) { return h.indexOf(n) < 0; }); if (add.length) { P.change("names", h.concat(add).join("\n")); P.form(); } return add.length; } });
   window.__lite = P;
 })();
 </script>

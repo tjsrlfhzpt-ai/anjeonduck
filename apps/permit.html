@@ -561,6 +561,7 @@
                         <div class="pw-row" style="justify-content:space-between">
                             <span class="pw-lb" style="margin:0;font-weight:700">작업자 명단 <span style="font-weight:400;color:#64748b">{{ workerCount }}명</span></span>
                             <button type="button" id="addWorker" class="pw-add" @click="addWorker"><i class="ph-bold ph-plus-circle"></i> 작업자 추가</button>
+                            <button type="button" class="pw-btn pw-btn-sm" data-roster>공용 명단 불러오기·저장</button>
                         </div>
                         <p v-if="!workers.length" class="pw-hint" style="margin-top:0">명단을 비워 두면 인쇄물에 손으로 적을 빈 칸 4줄이 나옵니다.</p>
                         <div v-for="(w, i) in workers" :key="'w-' + i" class="pw-line">
@@ -1074,6 +1075,7 @@
         </div>
     </div>
 
+    <script src="../../assets/roster.js"></script>
     <script>
         // Vue 파일을 못 불러오면 빈 화면 대신 안내를 보여 준다
         if (!window.Vue) {
@@ -1539,6 +1541,15 @@
                 const ppeText = computed(() => form.value.ppe.concat(form.value.ppeEtc.trim() ? [form.value.ppeEtc.trim()] : []).join(', '));
 
                 // ---- 인원
+                if (window.SPRoster) window.SPRoster.bind({   // 공용 근로자 명단(assets/roster.js)
+                    get: () => workers.value.map(w => ({ o: w.org, n: w.name })),
+                    put: rows => {
+                        const base = workers.value.filter(w => w.name.trim());
+                        const add = rows.filter(r => !base.some(w => w.name.trim() === r.n && w.org.trim() === r.o)).map(r => ({ org: r.o, name: r.n }));
+                        if (add.length) workers.value = base.concat(add);
+                        return add.length;
+                    }
+                });
                 const addWorker = () => workers.value.push({ org: form.value.contractor, name: '' });
                 const namedWorkers = computed(() => workers.value.filter(w => w.name.trim() || w.org.trim()));
                 const workerCount = computed(() => workers.value.filter(w => w.name.trim()).length);

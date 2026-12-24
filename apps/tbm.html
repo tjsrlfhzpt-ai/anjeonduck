@@ -234,6 +234,7 @@
   .pre-out .pre-i{display:inline-block;margin:0 10px 2px 0;font-size:12px;white-space:nowrap}
 </style>
 <script src="../../assets/docs.js"></script>
+<script src="../../assets/roster.js"></script>
 <script src="../../assets/ai.js"></script>
 </head>
 <body class="v-form">
@@ -742,7 +743,7 @@
       }).join("") + '<button type="button" class="ib red" data-act="wDel" data-i="' + i + '" aria-label="' + (i + 1) + '번 삭제">✕</button></div>';
     }
     b += '<div class="acts">' + (n3 < WORKERS ? '<button type="button" class="btn-sub" data-act="wMore">＋ 5칸 더</button>' : "") +
-      '<button type="button" class="btn-sub" data-act="wClear">명단 비우기</button></div>' +
+      '<button type="button" class="btn-sub" data-act="wClear">명단 비우기</button><button type="button" class="btn-sub" data-roster>공용 명단 불러오기·저장</button></div>' +
       '<details class="box"><summary>이름 여러 명 한꺼번에 넣기</summary>' +
       '<label class="fld"><span>이름 (줄바꿈·쉼표·띄어쓰기로 구분)</span><textarea class="fin" rows="3" id="bulkNames" placeholder="김철수, 이영희, 박민수"></textarea></label>' +
       '<label class="fld"><span>소속 (같이 넣을 때만)</span><input class="fin" type="text" id="bulkOrg" placeholder="예) 생산1팀" autocomplete="off"></label>' +
@@ -1299,6 +1300,15 @@
         break;
     }
   }
+  if (window.SPRoster) SPRoster.bind({   // 공용 근로자 명단(assets/roster.js) — 직위는 비고 칸에
+    get: function () { return doc.pages[cur].workers.map(function (w) { return { o: w.org, n: w.name }; }); },
+    put: function (a) {
+      var p = doc.pages[cur], n = 0;
+      a = a.filter(function (x) { return !p.workers.some(function (w) { return w.name.trim() === x.n && w.org.trim() === x.o; }); });
+      for (var i = 0; i < WORKERS && n < a.length; i++) { var t = p.workers[i]; if (!t.name.trim() && !t.org.trim() && !t.note.trim()) { t.org = a[n].o; t.name = a[n].n; t.note = a[n].p; n++; } }
+      if (n) { p.wn = Math.max(p.wn, minWn(p)); renderAll(); markTouched(); } return n;
+    }
+  });
   function onChange(ev) {
     var t = ev.target, p = doc.pages[cur];
     if (t.classList && t.classList.contains("work-type-select")) { changeGroup(t); return; }

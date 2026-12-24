@@ -1,0 +1,90 @@
+<section class="phead no-print"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>장소별 점검표</p>
+  <h1>장소별 안전점검표</h1>
+  <p>점검할 장소를 고르면 그 장소에 맞는 점검 항목이 나옵니다. 적합·미흡을 누르고 사진 2장을 넣어 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
+</div></section>
+<link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
+<style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}</style>
+<div class="wrap tl">
+  <div class="tl-l no-print">
+    <div class="tl-prev" id="tPrev" hidden><span id="tPrevT"></span><button type="button" class="btn btn-sm btn-ghost" id="tPrevB">열기</button></div>
+    <div class="calc tl-c1">
+      <h2>점검 장소</h2>
+      <label class="field"><span class="label">장소 종류</span><select id="pPl"></select></label>
+      <button type="button" class="btn btn-ghost" id="pNew">새 점검표 쓰기</button>
+      <h2>점검 결과</h2>
+      <div id="pRows"></div>
+      <div class="tl-2"><button type="button" class="btn btn-ghost" id="pAdd">항목 추가</button><button type="button" class="btn btn-ghost" id="pOk">남은 항목 적합</button></div>
+    </div>
+    <div class="calc tl-c2">
+      <h2>점검 사진 2장</h2>
+      <div class="tl-ph" id="tPh"></div>
+    </div>
+    <div class="calc tl-c3">
+      <h2>점검 정보</h2>
+      <div class="tl-2"><label class="field"><span class="label">점검일</span><input type="date" data-k="date"></label><label class="field"><span class="label">시간</span><input type="time" data-k="time"></label></div>
+      <label class="field"><span class="label">구역 이름</span><input type="text" data-k="place" maxlength="40" placeholder="예: 2층 포장실"></label>
+      <label class="field"><span class="label">점검자</span><input type="text" data-k="lead" data-def maxlength="40"></label>
+      <label class="field"><span class="label">종합 의견</span><textarea rows="2" data-k="fix"></textarea></label>
+    </div>
+    <div class="calc tl-c3b">
+      <h2>결재란</h2>
+      <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="tl-note">칸 이름을 고치거나 지우면 다음 문서에도 그대로 이어집니다.</p>
+    </div>
+    <div class="calc tl-c4">
+      <h2>저장 (A4 세로)</h2>
+      <p class="tl-warn" id="tWarn" role="status" hidden></p>
+      <p class="tl-note" id="tMiss" role="status" hidden></p>
+      <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
+      <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
+      <p class="tl-note">근거가 비어 있는 항목은 법 조문이 아니라 관리 요령입니다. 사업장에 맞게 항목을 고쳐 쓰세요. 내용과 사진은 이 기기에만 저장됩니다.</p>
+      <p class="tl-note">기계의 <a href="../forms/">작업시작 전 점검표(별표 3)</a>와 도급 <a href="../patrol/">순회점검 일지</a>는 따로 작성하세요.</p>
+    </div>
+  </div>
+  <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
+</div>
+<script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script>
+(function () {
+  "use strict";
+  var DB = /*@PLACE_LITE@*/null, X = window.SPLite, esc = X.esc, s = X.str, $ = function (id) { return document.getElementById(id); }, MAX = 16, RES = ["", "적합", "미흡", "해당없음"];
+  function plOf(id) { return DB.places.filter(function (x) { return x.id === id; })[0] || DB.places[0]; }
+  function fill(c) { var p = plOf(c.pl); c.pl = p.id; c.place = p.n; c.rows = p.q.map(function (x) { return { q: x[0], b: x[1], r: 0, a: "" }; }); c.touched = false; return c; }
+  function clean(c) {
+    var d = { pl: plOf(c.pl).id, touched: !!c.touched, date: /^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : "", time: /^\d\d:\d\d$/.test(c.time) ? c.time : "", place: s(c.place, 40), lead: s(c.lead, 40), fix: s(c.fix, 1000) };
+    d.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, MAX).map(function (x) { x = x || {}; return { q: s(x.q, 200), b: s(x.b, 40), r: RES[x.r] ? +x.r : 0, a: s(x.a, 300) }; }); return d;
+  }
+  function fresh(root) { var n = new Date(); return fill({ pl: plOf(root.def.pl).id, date: X.ymd(), time: X.p2(n.getHours()) + ":" + X.p2(Math.floor(n.getMinutes() / 10) * 10), lead: s(root.def.lead, 40), fix: "" }); }
+  function form(c) {
+    $("pPl").innerHTML = DB.places.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === c.pl ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("");
+    if ($("pRows").dataset.n !== c.rows.length + c.id) { $("pRows").dataset.n = c.rows.length + c.id; $("pRows").innerHTML = c.rows.map(function (r, i) { return '<section class="tl-hz" data-i="' + i + '"><header><b>' + (i + 1) + '번</b><button type="button" data-del="' + i + '">삭제</button></header><label class="full"><span>점검 항목</span><textarea rows="1" data-k="rows.' + i + '.q"></textarea></label><div class="full tl-3 tl-seg" role="group" aria-label="' + (i + 1) + '번 결과">' + [1, 2, 3].map(function (n) { return '<button type="button" data-r="' + n + '">' + RES[n] + "</button>"; }).join("") + '</div><label class="full" data-act><span>미흡 내용·조치</span><textarea rows="1" data-k="rows.' + i + '.a"></textarea></label></section>'; }).join(""); }
+    $("pRows").querySelectorAll("[data-i]").forEach(function (q) { var r = c.rows[+q.dataset.i]; q.querySelectorAll("[data-r]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.r === r.r)); }); q.querySelector("[data-act]").hidden = r.r !== 2 && !r.a; });
+    $("pAdd").hidden = c.rows.length >= MAX; $("pOk").disabled = !c.rows.some(function (r) { return !r.r; });
+  }
+  function kd(c) { var a = c.date.split("-"); return (c.date ? a[0] + "년 " + (+a[1]) + "월 " + (+a[2]) + "일" : "") + (c.time ? " " + c.time : ""); }
+  function cnt(c, n) { return c.rows.filter(function (r) { return r.r === n; }).length; }
+  function model(c) {
+    var H = function (t, o) { return Object.assign({ t: t, th: 1 }, o); };
+    return { title: "", one: true, fs: [11, 7.5], min: 60, wsp: 16, py: 1, lf: 1.35, blocks: [X.headBlock("장소별 안전점검표", "", c.ap),
+      { cols: [20, 71, 20, 71], rows: [[H("점검 장소"), { t: c.place, e: "place" }, H("점검일시"), { t: kd(c) }], [H("점검자"), { t: c.lead, e: "lead" }, H("결과"), { t: c.rows.some(function (r) { return r.r; }) ? "적합 " + cnt(c, 1) + " · 미흡 " + cnt(c, 2) + " · 해당없음 " + cnt(c, 3) : "" }]] },
+      { cols: [12, 89, 24, 17, 40], head: 1, rows: [[H("번호"), H("점검 항목"), H("근거"), H("결과"), H("미흡 내용·조치")]].concat(c.rows.map(function (r, i) { return [{ t: String(i + 1), c: 1 }, { t: r.q, e: "rows." + i + ".q" }, { t: r.b.replace("안전보건규칙 ", "안전보건규칙\n").replace("시행규칙 별표", "시행규칙\n별표"), c: 1, fs: 7 }, { t: RES[r.r], c: 1, b: r.r === 2 }, { t: r.a, e: "rows." + i + ".a" }]; })) },
+      { cols: [30, 152], rh: [9], rows: [[H("종합 의견"), { t: c.fix, e: "fix" }]] }, { photos: "점검 사진" }] };
+  }
+  function hint(c) { var n = cnt(c, 0), m = [[c.date, "점검일"], [c.place.trim(), "구역"], [c.lead.trim(), "점검자"], [!n, "결과 " + n + "건"], [c.rows.every(function (r) { return r.r !== 2 || r.a.trim(); }), "미흡 조치"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; }); return m.length ? "비어 있는 항목: " + m.join(", ") : ""; }
+  var P = X.page({ key: "safetake.place-lite", pre: "place-lite", ap: ["담당", "검토", "승인"], names: ["점검 사진 1", "점검 사진 2"], fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+    on: function (k, v, c) { if (/^(rows|fix)/.test(k)) c.touched = true; if (/\.q$/.test(k)) c.rows[+k.split(".")[1]].b = ""; }, name: function (c) { return "안전점검표_" + c.date.replace(/-/g, "") + "_" + X.safe(c.place); } });
+  function cur() { return P.root.cur; }
+  function dirty() { cur().touched = cur().edited = true; }
+  $("pPl").addEventListener("change", function () { if (cur().touched && !window.confirm("적은 점검 결과가 지워지고 새 장소의 항목으로 바뀝니다. 계속할까요? (사진은 그대로 둡니다)")) { P.form(); return; } cur().pl = P.root.def.pl = this.value; fill(cur()); $("pRows").dataset.n = ""; P.redraw(); });
+  $("pNew").addEventListener("click", function () { if (P.edited() && !window.confirm("새 점검표를 시작할까요? 지금 점검표는 '지난 문서'에 한 개만 보관됩니다.")) return; P.renew(); });
+  $("pRows").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return; var r;
+    if (b.dataset.del) { cur().rows.splice(+b.dataset.del, 1); $("pRows").dataset.n = ""; } else { r = cur().rows[+b.closest("[data-i]").dataset.i]; r.r = r.r === +b.dataset.r ? 0 : +b.dataset.r; }
+    dirty(); P.redraw();
+  });
+  $("pOk").addEventListener("click", function () { var n = cnt(cur(), 0); if (!window.confirm("아직 고르지 않은 " + n + "개 항목을 모두 '적합'으로 표시할까요? 직접 확인한 항목일 때만 누르세요.")) return; cur().rows.forEach(function (r) { if (!r.r) r.r = 1; }); dirty(); P.redraw(); });
+  $("pAdd").addEventListener("click", function () { cur().rows.push({ q: "", b: "", r: 0, a: "" }); dirty(); P.redraw(); var q = $("pRows").querySelectorAll('[data-k$=".q"]'); q[q.length - 1].focus(); });
+  window.__lite = P;
+})();
+</script>

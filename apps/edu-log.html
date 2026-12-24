@@ -12,6 +12,7 @@
     <script src="../../assets/vendor/vue-3.5.43.global.prod.js"></script>
     <!-- 결재란(칸 이름·개수·성명·서명)은 사이트 공통 모듈을 쓴다 — 저장 키 safetake.appr.tool.edu-log -->
     <script src="../../assets/docs.js"></script>
+    <script src="../../assets/roster.js"></script>
     <script src="../../assets/ai.js"></script>
     <!-- html2pdf.js 0.10.1 은 'PDF 파일로 받기'를 누를 때만 불러온다(assets/vendor) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap">
@@ -554,6 +555,7 @@
                                 <button type="button" id="addOne" class="el-btn" @click="addAttendee">한 명 추가</button>
                                 <button v-if="attendees.length > 1" type="button" id="sortAtt" class="el-btn" @click="sortAttendees">소속·성명순 정렬</button>
                                 <button v-if="attendees.length" type="button" class="el-btn" @click="clearAttendees">명단 비우기</button>
+                                <button type="button" class="el-btn" data-roster>공용 명단 불러오기·저장</button>
                             </div>
                             <p class="el-hint" style="margin-top:6px">쉼표(,)나 탭으로 나누면 "소속, 성명" 또는 "소속, 직위, 성명"으로 읽습니다. 교육을 받아야 하는 사람을 모두 넣고, 받지 못한 사람은 "미참석"에 표시하세요.</p>
                         </div>
@@ -1509,6 +1511,16 @@
                     bulk.value = '';
                     showToast(`${take.length}명을 명단에 추가했습니다.` + (dup ? ` 같은 소속·성명 ${dup}명은 건너뛰었습니다.` : '') + (add.length > take.length ? ` ${ATT_MAX}명을 넘는 ${add.length - take.length}명은 넣지 못했습니다.` : ''), take.length ? 'success' : 'error');
                 };
+                if (window.SPRoster) window.SPRoster.bind({   // 공용 근로자 명단(assets/roster.js)
+                    get: () => attendees.value.map(a => ({ o: a.org, p: a.pos, n: a.name })),
+                    put: rows => {
+                        const seen = new Set(attendees.value.map(a => a.org.trim() + '|' + a.name.trim()));
+                        const base = attendees.value.filter(a => a.name.trim() || a.org.trim() || a.pos.trim());
+                        const add = rows.filter(r => !seen.has(r.o + '|' + r.n)).slice(0, Math.max(0, ATT_MAX - base.length)).map(r => ({ org: r.o, pos: r.p, name: r.n, absent: false, reason: '' }));
+                        if (add.length) attendees.value = base.concat(add);
+                        return add.length;
+                    }
+                });
                 const addAttendee = () => {
                     if (attendees.value.length >= ATT_MAX) { showToast(`명단은 ${ATT_MAX}명까지 넣을 수 있습니다.`, 'error'); return; }
                     attendees.value.push({ org: '', pos: '', name: '', absent: false, reason: '' });

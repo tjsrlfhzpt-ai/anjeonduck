@@ -4,6 +4,14 @@
 패치마다 시작하기 전 상태의 커밋 번호를 **백업 시점**으로 적어 둡니다. 마음에 들지 않으면 패치 하나만 취소하거나, 백업 시점으로 전체를 되돌릴 수 있습니다.
 (작업 환경에서 git 태그 push가 막혀 있어 커밋 번호로 기록합니다.)
 
+## 2026-12-24 · KYT·장소별 점검표·공용 명단, 제조업 관리규정 워드판, 감독 대비 엑셀 정리
+백업 시점: **19a83ba** (main)
+- 새 작성기: tools/kyt-lite(4라운드, 작업 예시는 data/tbm_lite.json 재사용), tools/place-lite(16개 장소, data/place_lite.json — 근거 조문은 data/lawtext 원문 대조)
+- 공용 근로자 명단: assets/roster.js(localStorage safetake.roster, 백업에 포함) — TBM 일지·교육 일지·작업허가서·교육/KYT 간단버전에서 불러오기·저장
+- 자료실: safety-health-regulation-manufacturing.docx(8장 62조) 추가, 옛 한글판은 '2026년 개정 전' 표시
+- 자료실: inspection-ready-docs-*.xlsx 에서 내부 파일명·'11_활용자료' 시트 제거, 열 이름 안내 오류(N·O·P열) 수정, 확인 필요 사항만 '11_확인필요'로 남김
+- assets/litedoc.js: 워드에서 사진 높이를 줄이는 wsp 값
+
 ## 2026-12-24 · 신고포상금 금액 반영(고시 제정안)
 백업 시점: **7d0bc1b** (main)
 - laws 개정안 글(report-reward)과 자료실 sp-law-changes-2027 워드의 '금액 미정' 문구를 12/23 행정예고 내용(5만·50만·500만원, 확정 전)으로 변경. 고시 확정 시 다시 확인
