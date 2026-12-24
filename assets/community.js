@@ -415,7 +415,6 @@
     if (cat === GREET_CAT && b === "free") q = q.or(GREET_OR);
     else if (cat && b === "free" && CAT_ALIAS[cat]) q = q.in("category", CAT_ALIAS[cat]);
     else if (cat) q = q.eq("category", cat);
-    if (home) q = noGreet(q);
     if (b !== "job" && DG && !kw) q = q.eq("digest", dig);   // 검색할 때는 운영자 정리도 함께 찾는다
     else if (home && !DG) q = q.not("title", "ilike", "[정리]*");   // digest 열이 아직 없으면(SQL 실행 전) 제목으로 거른다 — 회원 글이 운영자 정리에 묻히지 않게(2026-12-23)
     if (kw) q = q.ilike("title", "%" + kw.replace(/[\\%_]/g, "\\$&") + "%");
@@ -423,10 +422,8 @@
     // 이번 주 인기글: 자유게시판 첫 쪽에만, 목록과 같은 모양의 행 최대 2개(공감 3 이상)
     var hot = home && !dig && p === 1 && PX ? noGreet(sb.from("posts").select("id,board,category,title,created_at,comment_count,like_count," + NICKCOL + "author:profiles(nickname)").is("deleted_at", null).eq("board", "free").eq("notice", false)
       .gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).gte("like_count", 3)).eq(DG ? "digest" : "notice", false).order("like_count", { ascending: false }).limit(2) : Promise.resolve({ data: [] });
-    // 최근 가입 인사 3개는 첫 쪽에 날짜순으로 섞는다(전부 섞으면 인사 글이 목록을 덮고, 전부 빼면 새 글이 없는 곳으로 보임 — 2026-12-23)
-    var greet = home && !dig && p === 1 ? sb.from("posts").select("id,board,category,title,created_at,comment_count,notice," + PX + NICKCOL + "author:profiles(nickname)").is("deleted_at", null).eq("board", "free").eq("notice", false).eq("category", GREET_CAT)
-      .gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(3) : Promise.resolve({ data: [] });
-    Promise.all([q, hot.then(function (r) { return r; }, function () { return { data: [] }; }), greet.then(function (r) { return r; }, function () { return { data: [] }; })]).then(function (res) {
+    // 가입 인사도 전체 목록에 다른 글과 같이 날짜순으로 모두 보인다(운영자 결정 2026-12-24)
+    Promise.all([q, hot.then(function (r) { return r; }, function () { return { data: [] }; })]).then(function (res) {
       var r = res[0], hotRows = (res[1] && res[1].data) || [];
       if (r.error && NICKCOL && /author_nick/.test(String(r.error.message || ""))) { NICKCOL = ""; return pageList(); }
       if (r.error && DG && noDig(r.error)) { DG = ""; return pageList(); }
@@ -436,8 +433,6 @@
       if (r.error) return show(tabs(b), note(msg(r.error), "err"), h("p", { class: "btns" }, h("button", { type: "button", class: "btn btn-ghost", onclick: pageList }, "다시 시도")));
       var rows = r.data || [], total = r.count || 0, pages = Math.max(1, Math.ceil(total / PER));
       if (!rows.length && p > pages && total) { location.replace(url("", { b: b, c: cat, q: kw, w: wait ? "1" : "", d: dig ? "1" : "", p: pages > 1 ? pages : "" })); return; }
-      var gs = (res[2] && res[2].data) || [];
-      if (gs.length) rows = rows.filter(function (x) { return x.notice; }).concat(rows.filter(function (x) { return !x.notice; }).concat(gs).sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; }));
       var cats = (CFG.cats && CFG.cats[b]) || [];
       var writeHref = ME ? url("write", { b: b }) : url("account", { next: url("write", { b: b }) }), writeLabel = b === "qna" ? "질문하기" : job ? "공고 등록" : "글쓰기";
       var filter = h("div", { class: "cm-filter" },
