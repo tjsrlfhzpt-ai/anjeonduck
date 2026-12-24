@@ -1,7 +1,7 @@
 /* 간단버전 작성기 공용 모듈 (2026-12-23) — tools/tbm-lite · risk-lite · edu-lite · drill-lite · kyt-lite · place-lite
    문서 모델 하나를 배치(mm)해서 미리보기·이미지·PDF·워드가 같은 모양으로 나온다. 외부 라이브러리·서버 전송 없음.
    모델 여러 개를 배열로 주면 구역이 이어진다(가로 평가표 + 세로 사진 첨부처럼).
-   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음)} | {photos:"제목", caps:[..]} ] }
+   모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음), tight(rh 를 글자 한 줄보다 낮게 둘 수 있음)} | {photos:"제목", caps:[..]} ] }
    칸: { t:글, th, c(가운데), b(굵게), s(가로 합침), rs(세로 합침 — 머리줄이나 keep 표에서만), e(고치기 키), img(사진 또는 null), fs(글자 크기), bd(그릴 테두리 LTRB — 없으면 네 변 모두) }
    title 을 비우면 제목 줄 없이 첫 블록부터 시작한다(결재란이 있는 교육일지). */
 (function () {
@@ -63,7 +63,7 @@
           out.push({ x: M + x, w: w, l: l, c: c }); ci += c.s || 1;
         });
         while (ci < b.cols.length) { if (down[ci] > 0) down[ci]--; ci++; }
-        return { h: Math.max(h, lh + 2 * py, (b.rh && b.rh[ri]) || 0), cells: out };
+        return { h: Math.max(h, b.tight ? 0 : lh + 2 * py, (b.rh && b.rh[ri]) || 0), cells: out };
       });
       function put(i) { L[i].cells.forEach(function (c) { var h = L[i].h; for (var k = 1; k < (c.c.rs || 1); k++) h += L[i + k].h; pg.push({ x: c.x, y: y, w: c.w, h: h, l: c.l, c: c.c }); }); y += L[i].h; }
       if (b.keep && pg.length && y + L.reduce(function (n, q) { return n + q.h; }, 0) > H - M) feed();
@@ -275,8 +275,13 @@
   }
   function headBlock(title, sub, ap) {   // 왼쪽 제목·날짜(테두리 없음), 오른쪽 결재란
     var n = ap.length, w = n ? Math.min(24, 82 / n) : 0, lw = 182 - (n ? 8 + w * n : 0), T = { t: title, w: lw, bd: "", fs: 18, b: 1 }, D = { t: sub, w: lw, bd: "", fs: 11 };
-    if (!n) { T.c = D.c = 1; }
-    return Object.assign(grid([[T], [D]].map(function (r, i) { return !n ? r : r.concat(i ? [{ skip: 8 }] : [{ t: "결\n재", w: 8, th: 1, rs: 2 }], ap.map(function (x, k) { return i ? { t: "", w: w } : { t: x, w: w, c: 1, e: "ap." + k, fs: 9 }; })); })), { keep: 1, rh: n ? [9, 13] : [9, 7] });
+    if (!n) { T.c = D.c = 1; return Object.assign(grid([[T], [D]]), { keep: 1, rh: [9, 7] }); }
+    // 직책 줄은 낮게, 서명칸은 높게(2026-12-24): 제목은 1~2줄, 서명칸은 2~3줄을 세로로 합친다
+    T.rs = 2;
+    return Object.assign(grid([
+      [T, { t: "결\n재", w: 8, th: 1, rs: 3 }].concat(ap.map(function (x, k) { return { t: x, w: w, c: 1, e: "ap." + k, fs: 8 }; })),
+      [{ skip: lw }, { skip: 8 }].concat(ap.map(function () { return { t: "", w: w, rs: 2 }; })),
+      [D]]), { keep: 1, tight: 1, rh: [5, 7, 11] });
   }
 
   // ---------- 화면 공통 틀(교육·훈련 간단버전) ----------
