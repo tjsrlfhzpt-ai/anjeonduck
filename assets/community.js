@@ -35,7 +35,7 @@
     "Token has expired or is invalid": "인증 코드가 맞지 않거나 시간이 지났습니다. 코드를 다시 받아 주세요.", "Signups not allowed for otp": "가입된 이메일이 아닙니다.", RATE_LIMIT: "너무 빠르게 연속으로 등록했습니다. 잠시 뒤 다시 시도하세요.",
     DAILY_LIMIT: "오늘 쓸 수 있는 횟수를 넘었습니다. 내일 다시 시도하세요.", SUSPENDED: "글쓰기가 정지된 계정입니다. 마이페이지에서 기간과 사유를 확인할 수 있습니다.", ADMIN_ONLY: "운영자만 쓸 수 있는 기능입니다.",
     CANNOT_SUSPEND_ADMIN: "운영자 계정과 자기 자신은 정지할 수 없습니다.", REASON_REQUIRED: "사유를 2자 이상 적어 주세요.", BAD_DAYS: "기간은 1~3650일 사이로 정하세요.", USER_NOT_FOUND: "회원을 찾을 수 없습니다.", "Database error saving new user": "가입을 처리하지 못했습니다. 이용이 제한된 이메일일 수 있습니다. 문의 창구로 알려 주세요.", SIGNUP_BLOCKED: "이용이 제한된 이메일입니다. 문의 창구로 알려 주세요.",
-    NOT_FOUND: "대상을 찾을 수 없습니다. 이미 처리되었을 수 있습니다.",
+    "Could not find the function": "아직 준비 중인 기능입니다. 잠시 뒤 다시 시도하세요.", NOT_FOUND: "대상을 찾을 수 없습니다. 이미 처리되었을 수 있습니다.",
     NOT_ALLOWED: "권한이 없거나 이미 삭제된 글입니다.",
     POST_NOT_FOUND: "삭제되었거나 없는 글입니다.", NICKNAME_INVALID: "닉네임은 한글·영문·숫자·밑줄 2~12자이며 운영자를 연상시키는 이름은 쓸 수 없습니다.",
     NICKNAME_TAKEN: "이미 쓰고 있는 닉네임입니다.", NICKNAME_COOLDOWN: "닉네임은 7일에 한 번만 바꿀 수 있습니다.",
@@ -621,13 +621,30 @@
         add(slot, cbox("reply", top, to && to.author_id && to.author_id !== ME.id ? "@" + nick(to) + " " : "", function () { slot.textContent = ""; if (openBtn) { openBtn.setAttribute("aria-expanded", "false"); openBtn.focus(); openBtn = null; } }, to || top));
         var ta = slot.querySelector("textarea"); ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
       }
+      // 본인 댓글 고치기: 그 자리에서 입력칸으로 바꾼다(서버 함수 edit_comment 가 본인인지 확인)
+      function editForm(c, el) {
+        if (el.querySelector("form")) return;
+        var ta = h("textarea", { rows: "3", maxlength: "2000", required: true, "aria-label": "댓글 수정" }), out = h("p", { class: "cm-note cm-err", role: "alert", hidden: true }), bs = h("button", { type: "submit", class: "btn btn-sm" }, "저장");
+        ta.value = c.body;
+        function back() { el.textContent = ""; add(el, rich(c.body)); }
+        el.textContent = "";
+        add(el, h("form", { class: "cm-cbox", onsubmit: function (ev) {
+          ev.preventDefault(); var v = ta.value.trim(); if (!v) return; if (v === c.body) return back();
+          busy(bs, true, "저장 중…"); out.hidden = true;
+          sb.rpc("edit_comment", { p_id: c.id, p_body: v }).then(function (r) { if (r.error) throw r.error; c.body = v; back(); })
+            .catch(function (e) { out.textContent = msg(e); out.hidden = false; busy(bs, false, "저장"); });
+        } }, ta, h("div", { class: "cm-cbox-f" }, h("span", { class: "cm-cbox-n" }), h("button", { type: "button", class: "linkbtn", onclick: back }, "취소"), bs), out));
+        ta.focus();
+      }
       function cmItem(c, top, slot) {
         var cmine = ME && ME.id === c.author_id, picked = post.accepted_comment_id === c.id;
+        var bodyEl = h("div", { class: "cm-body" }, rich(c.body));
         return h("li", { id: "c" + c.id, class: picked ? "cm-picked" : null },
           h("div", { class: "cm-cm-meta" }, h("span", null, h("b", null, nick(c)), c.author_id && c.author_id === post.author_id ? h("span", { class: "cm-op" }, qna ? "질문자" : "글쓴이") : null, " · ", h("time", { datetime: c.created_at }, when(c.created_at, true)), picked ? h("span", { class: "cm-picked-t" }, " · 채택된 답변") : null),
-            moreMenu([cmine || admin ? h("button", { type: "button", onclick: rpc("delete_comment", { p_id: c.id }, "이 " + (c.parent_id ? "답글" : word) + "을 삭제할까요?", pageView) }, "삭제") : null,
+            moreMenu([cmine ? h("button", { type: "button", onclick: function () { this.closest("details").open = false; editForm(c, bodyEl); } }, "수정") : null,
+              cmine || admin ? h("button", { type: "button", onclick: rpc("delete_comment", { p_id: c.id }, "이 " + (c.parent_id ? "답글" : word) + "을 삭제할까요?", pageView) }, "삭제") : null,
               !cmine ? h("button", { type: "button", onclick: report("comment", c.id) }, "신고") : null])),
-          h("div", { class: "cm-body" }, rich(c.body)),
+          bodyEl,
           h("p", { class: "cm-cacts" },
             TALK ? h("button", { type: "button", class: "cm-ca", "aria-expanded": "false", onclick: function () { replyForm(top, c === top ? null : c, slot, this); } }, "답글") : null,
             TALK ? (LB["comment:" + c.id] = likeBtn("comment", c.id, c.like_count, false, cmine)) : null,

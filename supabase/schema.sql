@@ -842,3 +842,20 @@ drop trigger if exists posts_nick_bi on public.posts;
 create trigger posts_nick_bi before insert on public.posts for each row execute function public.stamp_author_nick();
 drop trigger if exists comments_nick_bi on public.comments;
 create trigger comments_nick_bi before insert on public.comments for each row execute function public.stamp_author_nick();
+
+-- 2026-12-24 (run_all_2026-12-24.sql ② 와 같은 내용)
+-- 본인 댓글 고치기: 쓴 사람만, 지우지 않은 댓글만, 정지 중이면 거절. 작성 시각은 그대로, 고친 시각은 edited_at 에 남긴다
+alter table public.comments add column if not exists edited_at timestamptz;
+create or replace function public.edit_comment(p_id bigint, p_body text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, ''));
+begin
+  if auth.uid() is null then raise exception 'LOGIN_REQUIRED'; end if;
+  if public.is_suspended(auth.uid()) then raise exception 'SUSPENDED'; end if;
+  if char_length(b) not between 1 and 2000 then raise exception 'comments_body_check'; end if;
+  update public.comments set body = b, edited_at = now() where id = p_id and author_id = auth.uid() and deleted_at is null;
+  if not found then raise exception 'NOT_ALLOWED'; end if;
+  return true;
+end $$;
+revoke all on function public.edit_comment(bigint, text) from public, anon;
+grant execute on function public.edit_comment(bigint, text) to authenticated;
