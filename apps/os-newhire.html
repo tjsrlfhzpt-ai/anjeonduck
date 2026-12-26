@@ -172,6 +172,7 @@
     o.push({ g: "작업 전", n: "안전 원스톱 — 오늘 작업 TBM에 넣기", why: "배치 부서·작업과 새 근로자 명단을 채워 위험성평가·TBM 일지를 엽니다. 외국인 근로자용 다국어 핵심 문구도 거기서 붙일 수 있습니다.", fill: true, act: "toOS" });
     o.push({ g: "교육 기록", n: "안전보건교육 일지 작성기", why: "정기교육 등 다른 교육도 같은 방식으로 기록합니다.", href: "../edu-log/" });
     o.push({ g: "교육 기록", n: "법정교육 시간 조회", why: "관리감독자·직무교육 등 다른 교육 시간도 확인합니다.", href: "../edu-hours/" });
+    if (P(s).some(function (p) { return p.nat.trim(); })) o.push({ g: "교육 기록", n: "외국인근로자 기초안전보건교육 신청(안전보건공단) ↗", why: "2027. 1. 8. 이후 채용하는 외국인근로자가 대상입니다. 수료증을 받아 채용 서류와 함께 보관하세요.", law: "산안법 제31조의2", href: "https://kosha.step.or.kr/usrs/eduRegMgnt/crsRegListForm.do?p_crstype=ON" });
     o.push({ g: "보호구", n: "보호구 지급·관리대장", why: "사업장 전체 보호구 지급 현황을 관리합니다.", law: "안전보건규칙 제32조~제34조", href: "../forms/ppe-ledger/" });
     if (riskRows(s).some(function (r) { return r.t === "화학물질"; }) || s.harm.length) o.push({ g: "물질 관리", n: "MSDS 관리 · 경고표지", why: "다루는 화학물질의 물질안전보건자료를 교육하고 게시 상태를 확인합니다.", law: "산안법 제114조", href: "../msds/" });
     if (riskRows(s).some(function (r) { return r.t === "근골격계"; })) o.push({ g: "보건", n: "근골격계 부담작업 판단", why: "반복·중량물 작업이면 부담작업 해당 여부를 확인합니다.", href: "../msd-check/" });
@@ -270,6 +271,9 @@
     if (!s.ppe.length) w.push({ lv: "warn", t: "지급할 보호구를 고르지 않았습니다.", go: 4 });
     var np = ps.filter(function (p) { return !p.ppe; }).length; if (s.ppe.length && np) w.push({ lv: "info", t: "보호구 지급일이 없는 근로자 " + np + "명.", go: 0 });
     var fn = ps.filter(function (p) { return p.nat.trim(); }).length; if (fn) w.push({ lv: "info", t: "외국인 근로자 " + fn + "명 — 위험 안내는 이해할 수 있는 말로 하고, 안전 원스톱의 다국어 핵심 문구를 함께 쓰세요.", go: 5 });
+    // 2026-12-27: 법 제31조의2(법률 제21853호) — 2027. 1. 8. 이후 '채용'하는 외국인근로자부터
+    var fh = i.kind === "채용" && i.date >= "2027-01-08" ? ps.filter(function (p) { return p.nat.trim() && !/^(대한민국|한국|내국인)/.test(p.nat.trim()); }).length : 0;
+    if (fh) w.push({ lv: "warn", t: "2027. 1. 8.부터 외국인근로자 " + fh + "명은 채용할 때 외국인근로자 기초안전보건교육을 이수해야 합니다(산안법 제31조의2). 수료증이나 면제 해당 여부(미리 이수, 외국인 취업교육 등)를 확인하세요.", go: 0 });
     if (!i.emerg.trim()) w.push({ lv: "info", t: "비상 연락·대피 방법이 비어 있습니다.", go: 3 });
     return w;
   }

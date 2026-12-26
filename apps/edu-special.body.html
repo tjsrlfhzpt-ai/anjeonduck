@@ -116,7 +116,7 @@
   (function () { var m = /[?&]no=(\d+)/.exec(location.search) || /^#(\d+)$/.exec(location.hash); if (m && BY[+m[1]]) st.no = +m[1]; })();
   if (!BY[st.no]) st.no = 34;
   var saveT = null;
-  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }, 250); }
+  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { if (window.SPSaveFail) SPSaveFail(); } }, 250); }
   function X0() { return BY[st.no]; }
   function ED() { return st.ed[st.no] || (st.ed[st.no] = {}); }
   function T(k, def) { var e = (st.ed[st.no] || {})[k]; return e != null ? e : def; }

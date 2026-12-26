@@ -204,7 +204,7 @@
   if (!st.v) { st.o.quiz = 0; st.v = 2; } // 2026-10-28: 퀴즈는 기본 빼기(선택)
   if (st.v < 3) { st.o["case"] = 1; st.v = 3; } // 2026-10-28: 사고사례·영상 추가(기본 넣기)
   var saveT = null;
-  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }, 250); }
+  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { if (window.SPSaveFail) SPSaveFail(); } }, 250); }
   function M() { return D.months[(st.m - 1 + 12) % 12]; }
   function ED() { return st.ed[st.m] || (st.ed[st.m] = {}); }
   // 고친 글자가 있으면 그것을, 없으면 기본 문안을

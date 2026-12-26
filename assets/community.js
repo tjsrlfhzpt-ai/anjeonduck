@@ -1079,7 +1079,7 @@
           table(["날짜", "방문자", "가입", "글", "댓글"], days.map(function (d) {
             return h("tr", null, h("td", { class: "cm-meta" }, d.day + (d.day === s.today ? " (오늘)" : "")), h("td", null, String(d.visitors)), h("td", null, String(d.joins)), h("td", null, String(d.posts)), h("td", null, String(d.comments)));
           }), "기록이 없습니다."),
-          h("p", { class: "src-note" }, "방문자는 하루에 한 번, 그날만 쓰는 임의 번호로 셉니다(같은 사람이 PC와 휴대폰으로 오면 2명). 누가 방문했는지는 기록하지 않습니다. 날짜는 한국 시간 기준이며, 이 기능을 켠 날부터 집계됩니다."), pbox];
+          h("p", { class: "src-note" }, "2026-12-27부터 검색 로봇을 빼고, 화면을 만지거나 8초 넘게 본 방문만 셉니다(그 전 숫자는 로봇이 섞여 실제보다 큽니다). 방문자는 하루에 한 번, 그날만 쓰는 임의 번호로 셉니다(같은 사람이 PC와 휴대폰으로 오면 2명). 누가 방문했는지는 기록하지 않습니다. 날짜는 한국 시간 기준이며, 이 기능을 켠 날부터 집계됩니다."), pbox];
       });
     }
     function kick(m) {

@@ -453,3 +453,12 @@
   sortList();
   apply();
 })();
+
+/* 저장 실패 알림(2026-12-27): 저장 공간이 없거나 막힌 브라우저에서 내용이 말없이 사라지지 않게 한 번 알린다 */
+window.SPSaveFail = function () {
+  if (document.getElementById("spSaveFail")) return;
+  var d = document.createElement("div"); d.id = "spSaveFail"; d.className = "savefail no-print"; d.setAttribute("role", "alert");
+  d.textContent = "이 브라우저에 저장하지 못했습니다. 화면을 닫기 전에 인쇄하거나 파일로 저장해 두세요. ";
+  var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.addEventListener("click", function () { d.hidden = true; }); d.appendChild(b);
+  document.body.appendChild(d);
+};

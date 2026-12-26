@@ -37,7 +37,7 @@
     <section class="note" style="margin-top:28px">
       <h2 class="h-sm">일반기준 요약</h2>
       <ul class="bul" id="pGeneral"></ul>
-      <p class="muted" style="margin-top:10px">최종 처분 금액은 실제 위반사실과 감경·가중사유를 기준으로 관할 행정기관이 판단합니다. 이 조회는 별표 35(대통령령 제36540호)를 담고 있습니다. <span class="lst lst-next">시행 예정</span> 표시가 붙은 위험성평가 항목(별표 35 제4호머목의2~머목의6)은 2027. 1. 1.(상시 50명 미만·건설 공사금액 50억원 미만은 2028. 1. 1.)부터 시행되며, 금액은 고용노동부 발표 기준으로 넣어 두었고 시행 후 원문과 다시 대조합니다. <a id="pSrc" target="_blank" rel="noopener">별표 35 원문 ↗</a></p>
+      <p class="muted" style="margin-top:10px">최종 처분 금액은 실제 위반사실과 감경·가중사유를 기준으로 관할 행정기관이 판단합니다. 이 조회는 별표 35(대통령령 제36540호)를 담고 있습니다. 위험성평가 항목(별표 35 제4호머목의2~머목의6)은 2027. 1. 1.(상시 50명 미만·건설 공사금액 50억원 미만은 2028. 1. 1.)부터 적용되며, 금액은 고용노동부 발표 기준으로 넣어 두었습니다. 시행분 원문과 다시 대조할 예정입니다. <a id="pSrc" target="_blank" rel="noopener">별표 35 원문 ↗</a></p>
     </section>
   </section>
 </div>
@@ -106,7 +106,7 @@
     document.getElementById("pEmpty").hidden = list.length > 0;
     document.getElementById("pList").innerHTML = list.map(function (it) {
       var rows = it.d && it.d.length ? it.d : [{ t: it.u || "위반 시", a: it.a }];
-      return '<article class="pitem"><p class="rrow-top"><span class="badge badge-navy">' + esc(it.c) + "목</span>" + (it.pending ? '<span class="lst lst-next">시행 예정</span>' : "") + '<span class="rrow-meta">' + esc(it.ch) + " · 근거 " + esc(it.b) + "</span></p>" +
+      return '<article class="pitem"><p class="rrow-top"><span class="badge badge-navy">' + esc(it.c) + "목</span>" + (it.pending ? (new Date() >= new Date(2027, 0, 1) ? '<span class="lst lst-cur">50명 이상 시행 중 · 50명 미만 2028. 1. 1.</span>' : '<span class="lst lst-next">시행 예정</span>') : "") + '<span class="rrow-meta">' + esc(it.ch) + " · 근거 " + esc(it.b) + "</span></p>" +
         '<h3 class="rrow-title">' + esc(it.v) + "</h3>" + amountTable(rows) + "</article>";
     }).join("");
   }

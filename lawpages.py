@@ -66,6 +66,44 @@ def jo_key(jo):
     return [int(x) for x in re.findall(r"\d+", jo)]
 
 
+TODAY = ""   # build.py 가 빌드 기준일(한국 날짜)을 넣는다
+# 사업장 규모 등에 따라 적용일이 갈리는 조문: 시행일이 지난 뒤에도 함께 보여 줄 안내
+COND = {("act", "제175조", "2027-01-01"): "제4항제2호의2, 제5항제1호 중 제36조 부분, 제6항제2호의2(위험성평가 과태료)는 상시 50명 이상(건설업은 공사금액 50억원 이상) 사업장은 2027. 1. 1.부터, 그 밖의 사업장은 2028. 1. 1.부터 적용합니다(법률 제21374호 부칙 제1조)."}
+
+
+def roll(d, today=None):
+    """시행일이 된 '시행 예정' 조문을 현행 본문으로 옮긴다(2026-12-27). 전에는 시행일이 지나도 조문 페이지에
+    '아직 적용되지 않습니다'가 남았다. 원본 파일은 고치지 않으므로 감사의 '본문 갱신 필요' 경고는 그대로 뜬다."""
+    today = today or TODAY
+    if not today:
+        return d
+    for a in d.get("articles", []):
+        p = a.get("pending")
+        if not p:
+            continue
+        note = COND.get((d.get("key"), a["jo"], p["effective"]))
+        if p["effective"] > today:
+            if note:
+                p["cond"] = note
+            continue
+        a["text"], a["title"] = p["text"], p.get("title") or a.get("title", "")
+        a["in_force_from"] = p["effective"]
+        if note:
+            a["cond"] = note
+        a.pop("pending"); a.pop("not_in_force", None)
+        d["rolled"] = max(d.get("rolled", ""), p["effective"])
+    for t in d.get("toc", []):
+        p = t.get("pending")
+        if p and p["effective"] <= today:
+            t["title"] = p.get("title") or t["title"]
+            t.pop("pending")
+    return d
+
+
+def rolled_txt(d):
+    return f' · {kdate(d["rolled"])} 시행분까지 반영' if d.get("rolled") else ""
+
+
 def load_laws():
     laws = {}
     for k in ORDER:
@@ -73,7 +111,7 @@ def load_laws():
         if p.exists():
             d = json.loads(p.read_text(encoding="utf-8"))
             if "toc" in d:
-                laws[k] = d
+                laws[k] = roll(d)
     return laws
 
 
@@ -201,7 +239,7 @@ def law_page(k, laws, rev, byl_href, law_url, manifest=None, today=""):
         if a.get("deleted"):
             body.append(f'<article class="lart del" id="{aid}" data-jo="{e(a["jo"])}"><h3><a class="lart-no" href="#{aid}">{e(a["jo"])}</a> <span class="muted">{e(a["text"])}</span></h3></article>')
             continue
-        paras = "".join(para_html(ln, k, href_of, byl) for ln in a["text"].split("\n") if ln.strip())
+        paras = "".join(para_html(ln, k, href_of, byl) for ln in a["text"].split("\n") if ln.strip()) + (f'<p class="lnotyet">{e(a["cond"])}</p>' if a.get("cond") else "")
         pd = a.get("pending")
         pend_html, pend_attr, st_badge = "", "", ""
         if pd:
@@ -210,7 +248,7 @@ def law_page(k, laws, rev, byl_href, law_url, manifest=None, today=""):
             st_badge = f'<span class="lst lst-next" data-st>시행 예정 · {e(kdate(pd["effective"]))}</span>'
             ttl = f' <b>{e(pd["title"])}</b>' if pd.get("title") and pd["title"] != a["title"] else ""
             pend_html = (f'<div class="lpend" data-pend><p class="lpend-h"><span class="lst lst-next">시행 예정</span> {e(kdate(pd["effective"]))} 부터 적용되는 조문{ttl}</p>'
-                         f'<div class="lart-b">{pparas}</div></div>')
+                         + (f'<p class="lnotyet">{e(pd["cond"])}</p>' if pd.get("cond") else "") + f'<div class="lart-b">{pparas}</div></div>')
             if a.get("not_in_force"):
                 paras = f'<p class="lnotyet" data-notyet>이 조문은 {e(kdate(pd["effective"]))} 부터 시행합니다. 그 전에는 적용되지 않습니다.</p>'
         down = rev.get((k, a["jo"]), [])
@@ -248,8 +286,9 @@ def law_page(k, laws, rev, byl_href, law_url, manifest=None, today=""):
         ver_rows += (f'<tr class="cur"><td><span class="lst lst-cur">현재 시행</span></td><td>{e(kdate(c["effective"]))}</td><td>{e(c["no"])} · {e(kdate(c["promulgated"]))} {e(c["kind"])}</td>'
                      f'<td>이 페이지 본문</td><td><a href="{e(c["source_url"])}" target="_blank" rel="noopener">원문 ↗</a></td></tr>')
         for u in sorted(mf.get("upcoming", []), key=lambda x: x["effective"]):
-            where = "본문에 '시행 예정'으로 함께 표시" if u.get("text") == "inline" else "본문 미수록 — 원문에서 확인"
-            ver_rows += (f'<tr data-up="{e(u["effective"])}"><td><span class="lst lst-next">시행 예정</span></td><td>{e(kdate(u["effective"]))}</td><td>{e(u["no"])} · {e(kdate(u["promulgated"]))} {e(u["kind"])}<br><span class="muted">{e(u.get("summary", ""))}</span></td>'
+            on = bool(today) and u["effective"] <= today
+            where = ("이 페이지 본문에 반영" if on else "본문에 '시행 예정'으로 함께 표시") if u.get("text") == "inline" else "본문 미수록 — 원문에서 확인"
+            ver_rows += (f'<tr data-up="{e(u["effective"])}"><td><span class="lst {"lst-cur" if on else "lst-next"}">{"시행 중" if on else "시행 예정"}</span></td><td>{e(kdate(u["effective"]))}</td><td>{e(u["no"])} · {e(kdate(u["promulgated"]))} {e(u["kind"])}<br><span class="muted">{e(u.get("summary", ""))}</span></td>'
                          f'<td>{e(where)}</td><td><a href="{e(u["source_url"])}" target="_blank" rel="noopener">원문 ↗</a></td></tr>')
     add_html = ""
     if d.get("addenda"):
@@ -682,13 +721,13 @@ def article_pages(laws, rev, byl_href, law_url, related_qa, related_tools):
 
         for i, a in enumerate(live):
             slug = art_slug(a["jo"])
-            paras = "".join(para_html(ln, k, href_of, byl) for ln in a["text"].split("\n") if ln.strip())
+            paras = "".join(para_html(ln, k, href_of, byl) for ln in a["text"].split("\n") if ln.strip()) + (f'<p class="lnotyet">{e(a["cond"])}</p>' if a.get("cond") else "")
             pd = a.get("pending")
             pend = ""
             if pd:
                 pp = "".join(para_html(ln, k, href_of, byl) for ln in pd["text"].split("\n") if ln.strip())
                 pend = (f'<section class="lpend"><p class="lpend-h"><span class="lst lst-next">시행 예정</span> {e(kdate(pd["effective"]))} 부터 적용되는 조문</p>'
-                        f'<div class="lart-b">{pp}</div></section>')
+                        + (f'<p class="lnotyet">{e(pd["cond"])}</p>' if pd.get("cond") else "") + f'<div class="lart-b">{pp}</div></section>')
                 if a.get("not_in_force"):
                     paras = f'<p class="lnotyet">이 조문은 {e(kdate(pd["effective"]))} 부터 시행합니다. 그 전에는 적용되지 않습니다.</p>'
             down = sorted(rev.get((k, a["jo"]), []), key=lambda x: (ORDER.index(x[0]), jo_key(x[1])))
@@ -720,7 +759,7 @@ def article_pages(laws, rev, byl_href, law_url, related_qa, related_tools):
 <section class="phead lphead"><div class="wrap">
   <p class="crumbs"><a href="../../../">홈</a><span>/</span><a href="../../">법령</a><span>/</span><a href="../">{e(d["short"])}</a><span>/</span>{e(a["jo"])}</p>
   <h1>{e(d["law"])} {e(a["jo"])}{f' <span class="lart-t">({e(a["title"])})</span>' if a.get("title") else ""}</h1>
-  <p class="lmeta"><span class="badge badge-line">{e(LEVEL_LABEL[k])}</span> {e(d["version"])} · 시행 {e(d["effective"])}.{f" · 최근 개정 {e(amd)}" if amd else ""}{' · <span class="lst lst-next">시행 예정 내용 있음</span>' if pd else ""}</p>
+  <p class="lmeta"><span class="badge badge-line">{e(LEVEL_LABEL[k])}</span> {e(d["version"])} · 시행 {e(d["effective"])}.{e(rolled_txt(d))}{f" · 최근 개정 {e(amd)}" if amd else ""}{' · <span class="lst lst-next">시행 예정 내용 있음</span>' if pd else ""}</p>
 </div></section>
 <div class="wrap lart-wrap"><section><article class="lart lart-one">
   <div class="lart-b">{paras}</div>{pend}

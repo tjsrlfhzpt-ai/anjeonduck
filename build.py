@@ -92,7 +92,11 @@ AUTO_DATA = {"data/cojobs.json", "data/rcjobs.json", "data/pubjobs.json", "data/
 
 def load(name):
     try:
-        return json.loads((ROOT / name).read_text(encoding="utf-8"))
+        d = json.loads((ROOT / name).read_text(encoding="utf-8"))
+        if name.startswith("data/lawtext/"):   # 시행일이 된 개정 조문은 현행 본문으로(2026-12-27)
+            import lawpages
+            lawpages.roll(d)
+        return d
     except (ValueError, OSError) as ex:
         if name in AUTO_DATA or name.startswith("data/auto/"):
             warn(f"자동 수집 파일 {name}을 읽지 못해 비워 두고 진행합니다({type(ex).__name__}: {ex})")
@@ -539,7 +543,7 @@ def write_lawai(out):
             amt = f"1차 {a[0]} / 2차 {a[1]} / 3차 이상 {a[2]}"
         else:  # 세부 행(d)만 있는 항목: 행마다 금액을 붙인다(2026-12-08 — 전엔 빈 금액으로 들어감)
             amt = " · ".join(f'{r["t"]}: 1차 {r["a"][0]} / 2차 {r["a"][1]} / 3차 이상 {r["a"][2]}' for r in it.get("d") or [] if r.get("a"))
-        note = " (시행 예정)" if it.get("pending") else ""
+        note = " (2027. 1. 1.부터 적용, 상시 50명 미만·건설 50억원 미만은 2028. 1. 1.부터)" if it.get("pending") else ""
         arts.append([pi, "별표35 " + it["c"], "과태료" + note, f'{it["v"]} — 근거 {it["b"]} · 과태료(만원) {amt}'])
     (out / "assets").mkdir(parents=True, exist_ok=True)
     (out / "assets/lawai.json").write_text(json.dumps({"laws": laws, "arts": arts}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -562,7 +566,7 @@ def law_index():
     """법령명 → {조번호: (제목, 본문)}. data/lawtext/*.json(전문) + data/lawref.json(개별 조문)을 합친다."""
     idx = {}
     for fp in sorted((ROOT / "data/lawtext").glob("*.json")):
-        d = json.loads(fp.read_text(encoding="utf-8"))
+        d = load("data/lawtext/" + fp.name)
         idx.setdefault(d["law"], {})
         for a in d["articles"]:
             idx[d["law"]][a["jo"]] = (a["title"], a["text"], d.get("checked", ""))
@@ -1288,7 +1292,7 @@ def lawver_html(tool_id, rel_root, fallback=""):
     for l in m.get("laws", []):
         if tool_id in l.get("used_by", []):
             c = l["current"]
-            nxt = [u for u in l.get("upcoming", []) if u.get("effective", "") > dt.date.today().isoformat()]
+            nxt = [u for u in l.get("upcoming", []) if u.get("effective", "") > (dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))).date().isoformat()]
             nx = f' · <span class="lst lst-next">시행 예정 {len(nxt)}건</span>' if nxt else ""
             rows.append(f'<a href="{e(c.get("source_url") or l.get("history_url") or "")}" target="_blank" rel="noopener">{e(l["name"])}</a> {e(c["no"])} · 시행 {e(c["effective"])}{nx}')
             dates.append(l.get("checked_at") or m.get("checked_at"))
@@ -5011,6 +5015,8 @@ if __name__ == "__main__":
     ap.add_argument("--today", default=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat())
     ap.add_argument("--local", action="store_true", help="더블클릭으로 여는 미리보기용(폴더 링크 → index.html)")
     a = ap.parse_args()
+    import lawpages
+    lawpages.TODAY = a.today
     build(ROOT / a.out, a.today)
     if a.local:
         make_local(ROOT / a.out)

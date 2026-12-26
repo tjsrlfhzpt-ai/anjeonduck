@@ -179,7 +179,7 @@
     return { ov: ov, custom: custom, done: done, since: /^\d{4}-\d{2}-\d{2}$/.test(x.since) ? x.since : "", site: { on: !!si.on, start: dd(si.start), end: dd(si.end) } };
   }
   function load() { try { var x = JSON.parse(localStorage.getItem(KEY) || "null"); if (isObj(x)) S = clean(x); } catch (e) {} }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { if (window.SPSaveFail) SPSaveFail(); } }
   load();
   if (!S.since) { var _t = new Date(); S.since = _t.getFullYear() + "-" + ("0" + (_t.getMonth() + 1)).slice(-2) + "-" + ("0" + _t.getDate()).slice(-2); save(); }
   var WD = ["일", "월", "화", "수", "목", "금", "토"];

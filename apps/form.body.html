@@ -607,7 +607,7 @@ tr.q-hide{display:none}
       tm = null;
       try { if (typeof qaLog === "function") qaLog(); } catch (e) {}
       try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(CO, company); profile.company = company; localStorage.setItem(PK, JSON.stringify(profile)); document.getElementById("fSaved").textContent = "이 브라우저에 저장됨"; }
-      catch (e) { document.getElementById("fSaved").textContent = "저장할 수 없는 환경입니다(인쇄는 가능)"; }
+      catch (e) { document.getElementById("fSaved").textContent = "저장할 수 없는 환경입니다(인쇄는 가능)"; if (window.SPSaveFail) SPSaveFail(); }
     }, 300);
   }
   var paper = document.getElementById("paper");
