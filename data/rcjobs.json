@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-24",
+ "fetched": "2026-12-28",
  "source": "회사 자체 채용 홈페이지(리크루터)",
  "items": [
   {
@@ -43,46 +43,6 @@
    "group": "DL그룹"
   },
   {
-   "id": "rc-dlconstruction-137575",
-   "title": "[DL건설] 건축현장 안전관리자 채용 (PJT 계약직,양산사송)",
-   "company": "DL건설",
-   "region": "양산",
-   "address": "",
-   "job": "안전관리자",
-   "career": "신입·경력",
-   "employment": "계약직",
-   "company_type": "대기업",
-   "industry": "건설·플랜트·조선",
-   "deadline": "2026-12-27",
-   "posted": "2026-12-18",
-   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/137575",
-   "source_name": "DL건설 채용 홈페이지",
-   "origin": "company",
-   "career_detail": "신입·경력",
-   "education": "원문 확인",
-   "group": "DL그룹"
-  },
-  {
-   "id": "rc-dlconstruction-137560",
-   "title": "[DL건설] 토목현장 안전관리자 채용 (PJT 계약직,하남택지)",
-   "company": "DL건설",
-   "region": "하남",
-   "address": "",
-   "job": "안전관리자",
-   "career": "신입·경력",
-   "employment": "계약직",
-   "company_type": "대기업",
-   "industry": "건설·플랜트·조선",
-   "deadline": "2026-12-27",
-   "posted": "2026-12-16",
-   "source_url": "https://dlconstruction.recruiter.co.kr/career/jobs/137560",
-   "source_name": "DL건설 채용 홈페이지",
-   "origin": "company",
-   "career_detail": "신입·경력",
-   "education": "원문 확인",
-   "group": "DL그룹"
-  },
-  {
    "id": "rc-dlconstruction-135494",
    "title": "[DL건설] 현장 안전/보건관리자 채용 (PJT 계약직)",
    "company": "DL건설",
@@ -101,6 +61,26 @@
    "career_detail": "신입·경력",
    "education": "원문 확인",
    "group": "DL그룹"
+  },
+  {
+   "id": "rc-hyundai-rotem-138478",
+   "title": "[현대로템] 보건관리자 모집",
+   "company": "현대로템",
+   "region": "근무지 원문 확인",
+   "address": "",
+   "job": "보건관리자",
+   "career": "경력",
+   "employment": "원문 확인",
+   "company_type": "대기업",
+   "industry": "제조·화학",
+   "deadline": "2027-01-03",
+   "posted": "2026-12-28",
+   "source_url": "https://hyundai-rotem.recruiter.co.kr/career/jobs/138478",
+   "source_name": "현대로템 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력",
+   "education": "원문 확인",
+   "group": "현대자동차그룹"
   },
   {
    "id": "rc-hyundai-rotem-138176",
