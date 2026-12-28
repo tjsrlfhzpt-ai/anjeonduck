@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-28",
+ "fetched": "2026-12-29",
  "source": "회사 자체 채용 홈페이지",
  "items": [
   {
@@ -34,7 +34,7 @@
    "employment": "계약직",
    "company_type": "대기업",
    "industry": "식품·유통·서비스",
-   "deadline": "채용 시",
+   "deadline": "2027-01-04",
    "posted": "2026-12-11",
    "source_url": "https://hybe.career.greetinghr.com/ko/o/248220",
    "source_name": "하이브 채용 홈페이지",
@@ -160,6 +160,25 @@
    "education": "원문 확인",
    "group": "풀무원",
    "term": "고용형태는 원문 확인"
+  },
+  {
+   "id": "co-cswind-249723",
+   "title": "QEHS_Global NDT Manager 경력사원 모집",
+   "company": "씨에스윈드",
+   "region": "서울 강남구",
+   "address": "서울 강남구 언주로 723",
+   "job": "EHS",
+   "career": "경력",
+   "employment": "정규직",
+   "company_type": "중견기업",
+   "industry": "에너지·공공",
+   "deadline": "2027-01-10",
+   "posted": "2026-12-28",
+   "source_url": "https://cswind.career.greetinghr.com/ko/o/249723",
+   "source_name": "씨에스윈드 채용 홈페이지",
+   "origin": "company",
+   "career_detail": "경력 10년↑",
+   "education": "원문 확인"
   },
   {
    "id": "co-craver-corp-244726",
