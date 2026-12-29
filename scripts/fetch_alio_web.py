@@ -33,10 +33,14 @@ START = time.time()
 
 # 직무 이름(제목·모집단위)
 HEALTH = r"보건관리|산업보건|산업위생|산업간호"
-SAFETY = r"산업안전|안전관리(?!비)|안전보건|건설안전|안전직|안전담당|안전감독|안전감리|안전점검|안전기술|안전분야|안전\s*\(|\(\s*안전|HSE|EHS|SHE\b|환경안전|중대재해|산재예방|재해예방"
+SAFETY = r"산업안전|안전관리(?!비)|안전보건|건설안전|안전직|안전담당|안전감독|안전감리|안전점검|안전기술|안전분야|안전\s*\(|\(\s*안전|HSE|EHS|SHE\b|환경안전|중대재해|산재예방|재해예방|(?:^|[\s(\[_\-/·,])안전\s*(?:$|[)\]_\-/·,])"
 NAME_RE = re.compile(f"{HEALTH}|{SAFETY}", re.I)
 # 산업안전과 다른 '안전'
-NOT_RE = re.compile(r"식품안전|교통안전|수상안전|안전요원|정보보안|사이버|원자력\s*안전규제|방사선\s*안전|승강기|어린이|아동|학교안전|의약품|환자안전|생활안전|물놀이|안전관리원\s|교통안전공단|안전관리원$")
+NOT_RE = re.compile(r"식품안전|교통안전|수상안전|안전요원|정보보안|사이버|원자력\s*안전규제|방사선\s*안전|승강기|어린이|아동|학교안전|의약품|환자안전|생활안전|물놀이|안전관리원\s|교통안전공단|안전관리원$|안전순찰|순찰원|의료기기\s*안전|의약품\s*안전|안전보건관리팀")
+# 선임 안전관리자가 아니라 현장 보조·점검 인력을 뽑는 공고 → 직무를 '안전보조'로 따로 표시
+AIDE_RE = re.compile(r"보조|지도원|점검요원|점검원|일용|단기\s*노무|안전지킴이|감시원|감시단")
+# 한국전력공사 계열
+KEPCO_RE = re.compile(r"한국전력|한전|한국(남부|남동|동서|서부|중부)발전|한국수력원자력")
 # 응시자격에 자격증·선임 경력이 요건으로 나오는 경우
 CERT_RE = re.compile(r"산업안전(?:산업)?기사|건설안전(?:산업)?기사|산업안전지도사|산업보건지도사|건설안전기술사|산업위생관리|산업안전\(산업\)기사|건설안전\(산업\)기사|산업안전\s*관리자|안전관리자|보건관리자|산업전문간호사")
 
@@ -98,7 +102,7 @@ def list_open():
 def detail(sn):
     t = get(f"/recruitview.do?idx={sn}")
     cells = {text(k): text(v) for k, v in re.findall(r"<th[^>]*>(.*?)</th>\s*<td[^>]*>(.*?)</td>", t, re.S)}
-    sec = {text(k): text(v) for k, v in re.findall(r"<h4>(.*?)</h4>\s*<p>(.*?)</p>", t, re.S)}
+    sec = {text(k): text(v) for k, v in re.findall(r"<h4>((?:(?!</h4>).)*)</h4>\s*<p>(.*?)</p>", t, re.S)}
     units = [u for u in (text(x) for x in re.findall(r'class="interviewName"[^>]*>(.*?)</th>', t, re.S)) if u]
     m = re.search(r'공고 URL\s*:.*?href="([^"]+)"', t, re.S)
     return {"cells": cells, "elig": sec.get("응시자격", ""), "units": units, "url": html.unescape(m[1]).strip() if m else "", "ok": bool(cells.get("채용기간") or cells.get("등록일"))}
@@ -107,6 +111,8 @@ def detail(sn):
 def judge(row, d):
     """→ (직무, 근거) 또는 None. 근거: 제목 / 모집단위 / 응시자격"""
     def kind(s):
+        if AIDE_RE.search(s) and not re.search(r"안전관리자|보건관리자", s):
+            return "안전보조"
         return "보건관리자" if re.search(HEALTH, s) and not re.search(r"산업안전|안전관리자|건설안전", s) else "안전관리자"
     name = lambda s: NAME_RE.search(NOT_RE.sub(" ", s.replace(row["org"], " ")))
     if name(row["title"]):
@@ -114,13 +120,15 @@ def judge(row, d):
     hit = [u for u in d["units"] if name(u)]
     if hit:
         j = sorted({kind(u) for u in hit})
-        return "·".join(j), "모집단위", hit[:6]
+        if AIDE_RE.search(row["title"]) and "안전관리자" in j and not re.search("안전관리자", " ".join(hit)):
+            j = ["안전보조"]
+        return "|".join(j), "모집단위", hit[:6]
     # 응시자격: 우대·가점 문장은 뺀다
     lines = [l for l in d["elig"].split("\n") if CERT_RE.search(l) and not re.search(r"우대|가점|가산|가산점", l)]
     if lines:
         s = " ".join(lines)
         h, a = re.search(r"보건관리자|산업위생|산업보건|산업전문간호사", s), re.search(r"산업안전|건설안전|안전관리자", s)
-        return ("안전관리자·보건관리자" if h and a else "보건관리자" if h else "안전관리자"), "응시자격", [lines[0][:80]]
+        return ("안전관리자|보건관리자" if h and a else "보건관리자" if h else "안전관리자"), "응시자격", [lines[0][:80]]
     return None
 
 
@@ -187,7 +195,7 @@ def main():
         edu = v["edu"].split(",")[0].strip() if v["edu"] else "원문 확인"
         items.append({"id": f"alio-{k}", "title": r["title"], "company": re.sub(r"\(주\)|㈜|주식회사", "", r["org"]).strip(), "region": (v["region"] or r["region"]).replace(",", "·").replace(" ", "") or "원문 확인",
                       "address": "", "job": v["job"], "career": {"신입+경력": "신입·경력"}.get(v["career"], v["career"]) or "원문 확인", "career_detail": {"신입+경력": "신입·경력"}.get(v["career"], v["career"]) or "원문 확인",
-                      "education": edu, "employment": emp, "company_type": "공공기관", "industry": "에너지·공공", "deadline": r["deadline"], "posted": r["posted"],
+                      "education": edu, "employment": emp, "company_type": "공공기관", **({"group": "한국전력공사 계열"} if KEPCO_RE.search(r["org"]) else {}), "industry": "에너지·공공", "deadline": r["deadline"], "posted": r["posted"],
                       "headcount": v["n"], "units": v["units"] if v["by"] == "모집단위" else [], "match": v["by"], **({"term": "대체인력"} if v["sub"].startswith("예") else {}),
                       "source_url": f"{BASE}/recruitview.do?idx={k}", "source_name": "공공기관 채용정보시스템(ALIO)", "origin": "alio"})
     items.sort(key=lambda j: j["posted"], reverse=True)
