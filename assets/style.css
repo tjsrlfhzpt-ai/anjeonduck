@@ -1627,6 +1627,8 @@ button.mc-d.today:not(.sel){outline:2px solid var(--navy);outline-offset:-2px}
 .cm-apply{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0;padding:14px 16px;border-radius:12px;background:var(--blue-50);overflow-wrap:anywhere}
 .cm-jobf{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .cm-jobf[hidden]{display:none}
+.cm-jmore summary{cursor:pointer;padding:6px 0;font-size:14px;font-weight:600;color:var(--text-2)}
+.cm-jmore .cm-row2e{margin-top:8px}
 .cm-row2e{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cm-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .cm-form input[type=date],.cm-form input[type=url]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px}
