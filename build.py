@@ -4954,6 +4954,15 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     (out / "robots.txt").write_text(_daum_line + "User-agent: *\nAllow: /\nDisallow: /board/admin/\n"   # 로그인·글쓰기 화면은 막지 않고 noindex 로 처리(막으면 noindex 를 못 읽어 주소만 색인될 수 있음)
          + (f"Sitemap: {base}/sitemap.xml\n" if base else ""), encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    # 통합 검색 자료(sidx.json)는 내용이 바뀌면 주소도 바뀌게 한다 — 배포 뒤 브라우저가 예전 검색 자료를 쓰지 않도록
+    import hashlib as _shl
+    _sv = _shl.sha1((out / "assets/data/sidx.json").read_bytes()).hexdigest()[:10]
+    for _sp in ("index.html", "search/index.html"):
+        _sf = out / _sp
+        _st0 = _sf.read_text(encoding="utf-8")
+        if 'assets/data/sidx.json"' not in _st0:
+            raise SystemExit(f"{_sp}: 검색 자료 주소를 찾지 못했습니다")
+        _sf.write_text(_st0.replace('assets/data/sidx.json"', f'assets/data/sidx.json?v={_sv}"'), encoding="utf-8")
     # 페이지 지문(scripts/indexnow.py 가 이전 배포와 비교해 바뀐 주소만 검색엔진에 알림 — 2026-11-30)
     #  스타일·스크립트 버전(?v=…)과 게시판 빌드 시각은 빼고 본문이 바뀐 경우만 '변경'으로 본다
     import hashlib
