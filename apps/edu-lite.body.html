@@ -1,7 +1,7 @@
 <section class="phead no-print"><div class="wrap">
   <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>교육일지 간단버전</p>
   <h1>안전보건교육 일지 간단버전</h1>
-  <p>교육 종류를 고르면 법정 교육내용(시행규칙 별표 5)이 빠짐없이 채워집니다. 사진을 넣고 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
+  <p>교육 종류를 고르면 법정 교육내용(시행규칙 별표 5)이 빠짐없이 채워집니다. 휴대폰에서 바로 서명을 받고, 사진을 넣어 이미지·PDF·워드(A4 세로)로 저장하세요.</p>
 </div></section>
 <link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
 <style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}</style>
@@ -49,13 +49,22 @@
       <div id="tAp" style="display:flex;flex-direction:column;gap:8px"></div>
       <p class="tl-note">자리가 비어 있으면 ‘공석’을 누르세요. 서명칸에 사선이 그어집니다. 칸 이름·공석 표시는 다음 문서에도 이어집니다.</p>
     </div>
+    <div class="calc tl-csg">
+      <h2>서명 받기</h2>
+      <p class="tl-note">휴대폰을 건네고 손가락으로 서명받으세요. 저장하면 다음 사람으로 넘어갑니다. 미리보기의 서명칸을 눌러도 됩니다.</p>
+      <button type="button" class="btn" id="eSgGo" style="min-height:48px;justify-content:center"></button>
+      <form class="tl-add" id="eSgAdd"><input type="text" id="eSgN" maxlength="30" autocomplete="off" aria-label="추가할 참석자 이름" placeholder="명단에 없는 사람 이름"><button type="submit" class="btn btn-ghost">이름 넣고 서명</button></form>
+      <div id="eSgL" hidden><span class="label" style="display:block;margin-bottom:6px">참석자 (누르면 다시 서명·지우기)</span><div class="tl-chips" id="eSgC"></div></div>
+      <div id="eSgPL" hidden><span class="label" style="display:block;margin-bottom:6px">결재란</span><div class="tl-chips" id="eSgP"></div></div>
+      <p class="tl-note">서명은 이 일지에만 들어가고 다음 일지로 이어지지 않습니다. 서명받은 뒤 교육 내용이나 시간을 고쳤다면 다시 받으세요.</p>
+    </div>
     <div class="calc tl-c4">
       <h2>저장 (A4 세로)</h2>
       <p class="tl-warn" id="tWarn" role="status" hidden></p>
       <p class="tl-note" id="tMiss" role="status" hidden></p>
       <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
       <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
-      <p class="tl-note">실제로 교육한 내용과 시간만 남기세요. 세부 내용은 예시이니 현장에 맞게 고쳐 쓰세요. 내용과 사진은 이 기기에만 저장됩니다.</p>
+      <p class="tl-note">실제로 교육한 내용과 시간만 남기세요. 세부 내용은 예시이니 현장에 맞게 고쳐 쓰세요. 내용·사진·서명은 이 기기에만 저장됩니다.</p>
       <p class="tl-note">교육 강사는 안전보건관리책임자·관리감독자·안전관리자·보건관리자 등 시행규칙 제26조제3항의 자격이 있어야 합니다. 여러 번 나눠 교육하면 일지도 나눠 쓰고, 누계 시간은 <a href="../edu-log/">교육 일지·서명부</a>에서 관리하세요.</p>
       <p class="tl-note">교육에 쓸 자료는 <a href="../edu-special/">특별교육 자료 39종</a>, <a href="../edu-monthly/">월별 정기교육 자료</a>에 있습니다.</p>
     </div>
@@ -138,7 +147,14 @@
     $("eOpt").innerHTML = Object.keys(OPT).map(function (k) { return '<div><span class="label" style="display:block;margin-bottom:6px">' + OPT[k][0] + (OPT[k][2] ? "" : " (여러 개 가능)") + '</span><div class="tl-chips" role="group" aria-label="' + OPT[k][0] + '">' + OPT[k][1].map(function (n, i) { return '<button type="button" data-opt="' + k + '" data-i="' + i + '" aria-pressed="' + (c[k].indexOf(i) >= 0) + '">' + n + "</button>"; }).join("") + "</div>" + (OPT[k][1][OPT[k][1].length - 1] === "기타" && c[k].indexOf(OPT[k][1].length - 1) >= 0 ? '<input type="text" style="margin-top:8px" maxlength="30" data-def data-k="' + k + 'x" aria-label="' + OPT[k][0] + ' 기타 내용" placeholder="기타 내용">' : "") + "</div>"; }).join("");
     $("eRows").innerHTML = c.rows.map(function (r, i) { return '<div class="tl-row"><textarea rows="1" data-k="rows.' + i + '" aria-label="교육내용 ' + (i + 1) + '"></textarea><button type="button" data-rdel="' + i + '" aria-label="교육내용 ' + (i + 1) + ' 삭제">삭제</button></div>'; }).join("");
     $("eDet").innerHTML = !c.det ? "" : '<div class="tl-2"><label class="field"><span class="label">업종 예시</span><select id="eInd">' + DB.ind.map(function (x, i) { return '<option value="' + i + '"' + (i === DB.i ? " selected" : "") + ">" + IN[x] + "</option>"; }).join("") + '</select></label><button type="button" class="btn btn-ghost" id="eRoll" style="align-self:end">다른 내용으로</button></div>' + c.d.map(function (x, i) { return '<section class="tl-hz"><header><b>' + (i + 1) + '</b><button type="button" data-del data-ddel="' + i + '">삭제</button></header><label class="full"><span>교육내용</span><textarea rows="1" data-k="d.' + i + '.a"></textarea></label><label class="full"><span>세부 내용</span><textarea rows="3" data-k="d.' + i + '.b"></textarea></label></section>'; }).join("");
-    gap(c);
+    gap(c); signForm(c);
+  }
+  function signForm(c) {
+    var a = names(c), k = keys("a", a), left = k.filter(function (x) { return !SG.map[x]; }).length, b = $("eSgGo"), pk = keys("p", c.ap);
+    b.disabled = !left; b.textContent = !a.length ? "참석자 이름을 먼저 적으세요" : !left ? "참석자 " + a.length + "명 서명 완료" : (left < a.length ? "이어서 서명 받기" : "차례로 서명 받기") + " (" + left + "명 남음)";
+    function chip(key, t) { return '<button type="button" data-sk="' + esc(key) + '" data-t="' + esc(t) + '" aria-pressed="' + !!SG.map[key] + '">' + esc(t) + (SG.map[key] ? " · 서명함" : "") + "</button>"; }
+    $("eSgL").hidden = !a.length; $("eSgC").innerHTML = a.map(function (n, i) { return chip(k[i], n); }).join("");
+    var q = c.ap.map(function (n, i) { return c.apv[i] ? "" : chip(pk[i], n.trim() || i + 1 + "번째 칸"); }).join(""); $("eSgPL").hidden = !q; $("eSgP").innerHTML = q;
   }
   function gap(c) {
     var m = missing(c); $("eMissT").hidden = $("eFill").hidden = !m.length; $("eMissT").textContent = "법정 교육내용 중 빠지거나 문구가 바뀐 항목 " + m.length + "개: " + m.map(function (x) { return x.replace(/\(.*$/, "").replace(/에 관한 사항$/, ""); }).join(", ");
@@ -151,6 +167,9 @@
   function mark(on, t) { return { t: (on ? "■ " : "□ ") + t, b: on }; }
   function edge(cells) { return cells.map(function (x, i) { return Object.assign(x, { bd: "TB" + (i ? "" : "L") + (i === cells.length - 1 ? "R" : "") }); }); }
   function names(c) { return c.names.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+  // 서명 키: 같은 이름이 둘이면 #2 로 나눈다
+  function keys(pre, L) { var n = {}; return L.map(function (x) { x = x.trim(); n[x] = (n[x] || 0) + 1; return x || pre === "p" ? pre + ":" + x + "#" + n[x] : ""; }); }
+  function sgOf(k, label) { return k ? { sk: k, sl: label, sig: SG.map[k] } : null; }
   function sum(a, b) { return a === "" && b === "" ? "" : String((+a || 0) + (+b || 0)); }
   function model(c, ph) {
     var R = [], rh = [], H = function (t, o) { return Object.assign({ t: t, th: 1, w: LW }, o); }, add = function (r, h) { R.push(r); rh.push(h); }, V = function (t, w, o) { return Object.assign({ t: t, w: w }, o); };
@@ -168,14 +187,14 @@
       var r = [i ? { skip: LW } : H("교육내용", { rs: n }), V(t ? String(i + 1) : "", 9, { bd: "LTB", c: 1 }), V(t, cw - 9, { bd: "TRB", e: c.rows.length ? "rows." + i : undefined })];
       r.push(i === 0 ? { w: BW - cw, img: p, rs: n, fill: !!c.fill, pos: c.pos / 100 } : { skip: BW - cw }); add(r, Math.max(5.5, (n > 11 ? 84 : 95) / n));
     });
-    var a = names(c), many = Math.max(a.length, (+c.n3 || 0) + (+c.n4 || 0)), big = many > 10, sg = ["성명", "서명", "성명", "서명"], sw = [45, 35, 45, 35];
+    var a = names(c), ak = keys("a", a), pk = keys("p", c.ap), sc = function (i, w) { return Object.assign({ t: "" }, w ? { w: w } : null, sgOf(ak[i], a[i])); }, many = Math.max(a.length, (+c.n3 || 0) + (+c.n4 || 0)), big = many > 10, sg = ["성명", "서명", "성명", "서명"], sw = [45, 35, 45, 35];
     add([H("참석자", { rs: 6 })].concat(sg.map(function (t, i) { return V(t, sw[i], { th: 1 }); })), 5.6);
-    for (var i = 0; i < 5; i++) add([{ skip: LW }, V(a[i] || "", 45, { c: 1 }), V("", 35), V(a[i + 5] || "", 45, { c: 1 }), V("", 35)], 6.6);
+    for (var i = 0; i < 5; i++) add([{ skip: LW }, V(a[i] || "", 45, { c: 1 }), sc(i, 35), V(a[i + 5] || "", 45, { c: 1 }), sc(i + 5, 35)], 6.6);
     add([H("강사명"), V(c.lead, BW, { c: 1, e: "lead" })], 7); add([H("소속 및 직위"), V(c.post, BW, { c: 1, e: "post" })], 7);
-    var out = [{ title: "", fs: [10, 7], py: 0.7, lf: 1.35, spare: 3, blocks: [X.headBlock(T[c.type].title, kd(c.date), c.ap, c.apv), Object.assign(X.grid(R), { keep: 1, rh: rh })] }];
+    var out = [{ title: "", fs: [10, 7], py: 0.7, lf: 1.35, spare: 3, blocks: [X.headBlock(T[c.type].title, kd(c.date), c.ap, c.apv, function (i) { return sgOf(pk[i], "결재란 " + (c.ap[i].trim() || i + 1 + "번째 칸")); }), Object.assign(X.grid(R), { keep: 1, rh: rh })] }];
     if (big) {
       var L = [], half2 = Math.ceil((many - 10) / 2), per = 30;   // 11번째부터 다음 장
-      for (var s0 = 0; s0 < half2; s0 += per) { var k = Math.min(per, half2 - s0); for (i = 0; i < k; i++) { var x = 10 + s0 * 2 + i, y = x + k; L.push([{ t: String(x + 1), c: 1 }, { t: a[x] || "", c: 1 }, { t: "" }, { t: y < many ? String(y + 1) : "", c: 1 }, { t: a[y] || "", c: 1 }, { t: "" }]); } }
+      for (var s0 = 0; s0 < half2; s0 += per) { var k = Math.min(per, half2 - s0); for (i = 0; i < k; i++) { var x = 10 + s0 * 2 + i, y = x + k; L.push([{ t: String(x + 1), c: 1 }, { t: a[x] || "", c: 1 }, sc(x), { t: y < many ? String(y + 1) : "", c: 1 }, { t: a[y] || "", c: 1 }, sc(y)]); } }
       out.push({ title: "참석자 명단 (이어서)", fs: [10, 10], tfs: 15, th: 9, blocks: [{ cols: [11, 45, 35, 11, 45, 35], head: 1, rh: [7].concat(L.map(function () { return 8; })), rows: [["번호", "성명", "서명", "번호", "성명", "서명"].map(function (t) { return { t: t, th: 1 }; })].concat(L) }] });
     }
     if (c.det && c.d.length) out.push({ title: "세부 교육내용", fs: [10.5, 8], multiFs: 9, py: 1.3, tfs: 15, th: 9, spare: 6, blocks: [{ cols: [10, 52, 120], head: 1, rows: [[{ t: "번호", th: 1 }, { t: "교육내용", th: 1 }, { t: "세부 내용", th: 1 }]].concat(c.d.map(function (x, i) { return [{ t: String(i + 1), c: 1 }, { t: x.a, e: "d." + i + ".a" }, { t: x.b, e: "d." + i + ".b" }]; })) }] });
@@ -183,19 +202,35 @@
   }
   function hint(c) {
     $("ePosL").hidden = !(c.fill && c.pics);
-    var m = [[c.date, "교육일"], [c.t1 && c.t2 && c.h, "교육시간"], [sum(c.n3, c.n4), "참석인원"], [c.lead.trim(), "강사명"], [c.post.trim(), "소속 및 직위"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; }), g = missing(c).length;
-    return [m.length ? "비어 있는 항목: " + m.join(", ") : "", g ? "빠진 법정 교육내용 " + g + "개" : ""].filter(Boolean).join(" · ");
+    var m = [[c.date, "교육일"], [c.t1 && c.t2 && c.h, "교육시간"], [sum(c.n3, c.n4), "참석인원"], [c.lead.trim(), "강사명"], [c.post.trim(), "소속 및 직위"], [c.pics, "사진"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; }), g = missing(c).length, ks = keys("a", names(c)), no = ks.filter(function (k) { return !SG.map[k]; }).length;
+    return [ks.length && no < ks.length && no ? "서명 안 받은 참석자 " + no + "명" : "", m.length ? "비어 있는 항목: " + m.join(", ") : "", g ? "빠진 법정 교육내용 " + g + "개" : ""].filter(Boolean).join(" · ");
   }
-  var P = X.page({ key: "safetake.edu-lite", pre: "edu-lite", ap: ["담당", "매니저", "대표"], names: ["교육 사진"], photos: 1, fresh: fresh, clean: clean, form: form, model: model, hint: hint,
-    on: function (k, v, c) { if (k === "t1" || k === "t2") { if (c.t1 && c.t2) { var f = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); }, m = f(c.t2) - f(c.t1); if (m > 0) { if (m >= 540) m -= 60; c.h = String(Math.round(m / 6) / 10); return true; } } } if (k === "det") { if (v && !c.d.length) c.d = detail(c); return true; } gap(c); },
+  var P = null, SG = X.Signs({ pre: "edu-lite", id: function () { return P.root.cur.id; }, changed: function () { P.redraw(); } });
+  P = X.page({ load: function () { return Promise.resolve().then(SG.load); }, drop: function (c) { SG.drop(c.id); }, key: "safetake.edu-lite", pre: "edu-lite", ap: ["담당", "매니저", "대표"], names: ["교육 사진"], photos: 1, fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+    on: function (k, v, c) { if (k === "t1" || k === "t2") { if (c.t1 && c.t2) { var f = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); }, m = f(c.t2) - f(c.t1); if (m > 0) { if (m >= 540) m -= 60; c.h = String(Math.round(m / 6) / 10); return true; } } } if (k === "det") { if (v && !c.d.length) c.d = detail(c); return true; } if (k === "names" || /^ap\./.test(k)) signForm(c); gap(c); },
     name: function (c) { return T[c.type].title.replace(/ /g, "") + "_" + c.date.replace(/-/g, ""); } });
   function cur() { return P.root.cur; }
   function act() { cur().edited = true; P.redraw(); }
   function ok(m) { return !dirty() || window.confirm(m); }
+  // 서명받은 일지의 교육을 다른 교육으로 바꾸면 그 서명은 쓸 수 없다
+  function resign() { if (!SG.count()) return true; if (!window.confirm("교육을 바꾸면 이 일지에 받은 서명 " + SG.count() + "개가 지워집니다. 계속할까요?")) return false; SG.clear(); return true; }
+  function askSign(k, t, then) { cur().edited = true; SG.ask(k, t, then); }
+  function nextSign() {   // 서명 안 한 사람부터 차례로. 취소하면 멈춘다
+    var a = names(cur()), k = keys("a", a), i = k.findIndex(function (x) { return !SG.map[x]; }); if (i < 0) { X.toast("참석자 서명을 모두 받았습니다."); return; }
+    askSign(k[i], a[i] + " 서명 (" + (i + 1) + "/" + a.length + ")", function (ok) { if (ok) nextSign(); });
+  }
+  $("eSgGo").addEventListener("click", nextSign);
+  $("eSgAdd").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var n = $("eSgN").value.replace(/\s+/g, " ").trim(); if (!n) { $("eSgN").focus(); return; }
+    var a = names(cur()).concat([n]); $("eSgN").value = ""; $("eSgN").blur(); P.change("names", a.join("\n")); P.form(); askSign(keys("a", a).pop(), n + " 서명");
+  });
+  $("eSgC").parentNode.parentNode.addEventListener("click", function (ev) { var b = ev.target.closest("[data-sk]"); if (b) askSign(b.dataset.sk, b.dataset.t + " 서명"); });
+  function tapSign(ev) { var b = ev.target.closest("[data-sk]"); if (!b || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return; ev.preventDefault(); askSign(b.dataset.sk, (b.dataset.sk.slice(2).replace(/#\d+$/, "") || "결재란") + " 서명"); }
+  $("tPaper").addEventListener("click", tapSign); $("tPaper").addEventListener("keydown", tapSign);
   function dirty() { var c = cur(); return c.rows.join() !== lawItems(c).join() || c.subj !== subjOf(c); }
   var LOSE = "고친 교육내용이 새 내용으로 바뀝니다. 계속할까요? (사진·참석자는 그대로 둡니다)";
-  $("eType").addEventListener("click", function (ev) { var b = ev.target.closest("[data-type]"); if (!b || b.dataset.type === cur().type || !ok(LOSE)) return; setType(cur(), b.dataset.type); act(); });
-  $("eSub").addEventListener("change", function () { if (!ok(LOSE)) { P.form(); return; } cur().sub = +this.value; fill(cur()); act(); });
+  $("eType").addEventListener("click", function (ev) { var b = ev.target.closest("[data-type]"); if (!b || b.dataset.type === cur().type || !ok(LOSE) || !resign()) return; setType(cur(), b.dataset.type); act(); });
+  $("eSub").addEventListener("change", function () { if (!ok(LOSE) || !resign()) { P.form(); return; } cur().sub = +this.value; fill(cur()); act(); });
   $("eWho").addEventListener("change", function () { var c = cur(), d = dirty(), w; c.who = +this.value; w = T[c.type].who[c.who]; if (w[2]) { c.h = String(w[2]); c.t2 = c.t1 = ""; } if (!d) fill(c); act(); });
   $("eNew").addEventListener("click", function () { if (P.edited() && !window.confirm("새 일지를 시작할까요? 지금 일지는 '지난 문서'에 한 개만 보관됩니다.")) return; P.renew(); });
   $("eOpt").addEventListener("click", function (ev) { var b = ev.target.closest("[data-opt]"); if (!b) return; var c = cur(), k = b.dataset.opt, i = +b.dataset.i, a = c[k], at = a.indexOf(i); if (OPT[k][2]) a = [i]; else if (at >= 0) a = a.filter(function (x) { return x !== i; }); else a = a.concat([i]).sort(); c[k] = a; P.root.def[k] = a; act(); });

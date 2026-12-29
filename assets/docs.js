@@ -270,7 +270,7 @@
       '<button type="button" class="ad-btn g" data-b="clear">다시 쓰기</button><button type="button" class="ad-btn g" data-b="cancel">취소</button><button type="button" class="ad-btn" data-b="ok" disabled>저장</button></div></div>';
     document.body.appendChild(m);
     var cv = m.querySelector("canvas"), ctx, drawn = false, down = false, last = null, prev = document.activeElement;
-    function size() { var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0B1F3A"; ctx.lineWidth = 2.6; }
+    function size() { var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0B1F3A"; ctx.lineWidth = o.lw || 2.6; }
     size();
     function pt(ev) { var r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
     cv.addEventListener("pointerdown", function (ev) { down = true; last = pt(ev); cv.setPointerCapture(ev.pointerId); ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, 7); ctx.fillStyle = "#0B1F3A"; ctx.fill(); mark(); });

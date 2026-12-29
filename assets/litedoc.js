@@ -2,7 +2,7 @@
    문서 모델 하나를 배치(mm)해서 미리보기·이미지·PDF·워드가 같은 모양으로 나온다. 외부 라이브러리·서버 전송 없음.
    모델 여러 개를 배열로 주면 구역이 이어진다(가로 평가표 + 세로 사진 첨부처럼).
    모델: { land, title, fs:[큰, 작은], one, min(사진 최소 높이), wsp(워드에서 글자가 더 길어질 때를 위해 사진 높이에서 뺄 값), spare(한 장으로 볼 때 남길 높이 — 워드는 조금 더 길어짐), py, lf, multiFs, hb(keep 표가 다음 쪽으로 넘어간 자리를 워드에서도 쪽 나눔으로), blocks:[ {cols:[mm], head:줄 수, rows:[[칸]], rh:[줄 최소 높이], keep(쪽에서 나누지 않음), tight(rh 를 글자 한 줄보다 낮게 둘 수 있음)} | {photos:"제목", caps:[..]} ] }
-   칸: { t:글, th, c(가운데), b(굵게), s(가로 합침), rs(세로 합침 — 머리줄이나 keep 표에서만), e(고치기 키), img(사진 또는 null), fill(사진을 칸에 꽉 채움 — 넘치는 쪽을 자름), pos(자를 때 보이는 위치 0~1), fs(글자 크기), bd(그릴 테두리 LTRB — 없으면 네 변 모두), x(칸에 사선 / — 결재란 공석), t2·fs2(글 아래 작은 줄) }
+   칸: { t:글, th, c(가운데), b(굵게), s(가로 합침), rs(세로 합침 — 머리줄이나 keep 표에서만), e(고치기 키), img(사진 또는 null), fill(사진을 칸에 꽉 채움 — 넘치는 쪽을 자름), pos(자를 때 보이는 위치 0~1), fs(글자 크기), bd(그릴 테두리 LTRB — 없으면 네 변 모두), x(칸에 사선 / — 결재란 공석), t2·fs2(글 아래 작은 줄), sig(서명 그림 PNG — 칸 안에 맞춰 넣음), sk(서명 키 — 미리보기에서 누르면 서명 창) }
    title 을 비우면 제목 줄 없이 첫 블록부터 시작한다(결재란이 있는 교육일지). */
 (function () {
   "use strict";
@@ -103,7 +103,7 @@
         if (c.c.img !== undefined) return '<div class="ld-c ld-p" style="' + st + '">' + (c.c.img ? '<img src="' + c.c.img.data + '" alt="사진"' + (c.c.fill ? ' style="width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:' + c.c.pos * 100 + "% " + c.c.pos * 100 + '%"' : "") + ">" : "") + "</div>";
         var o = c.c, ed = edit && o.e ? ' contenteditable="plaintext-only" spellcheck="false" data-e="' + o.e + '"' : "";
         if (o.bd != null) st += "outline:0;border:0 solid #333;border-width:" + "TRBL".split("").map(function (k) { return o.bd.indexOf(k) < 0 ? "0" : ".25mm"; }).join(" ") + ";"; var fz = o.fs || L.fs;
-        return '<div class="ld-c' + (o.th ? " ld-h" : "") + (o.c ? " ld-m" : "") + (o.b ? " ld-b" : "") + '" style="' + st + "padding:0 " + L.px + "mm;font-size:" + fz + "pt;line-height:" + (L.lh * fz / L.fs).toFixed(3) + 'mm"><span' + ed + ">" + esc(ed ? o.t : c.l.join("\n")) + (o.t2 ? '<em style="display:block;font-style:normal;font-weight:400;margin-top:2mm;font-size:' + o.fs2 + 'pt">' + esc(o.t2) + "</em>" : "") + "</span>" + (o.x ? '<svg class="ld-x" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="공석"><path d="M0 100L100 0" vector-effect="non-scaling-stroke"/></svg>' : "") + "</div>";
+        return '<div class="ld-c' + (o.th ? " ld-h" : "") + (o.c ? " ld-m" : "") + (o.b ? " ld-b" : "") + (o.sk ? ' ld-sk" role="button" tabindex="0" data-sk="' + esc(o.sk) + '" aria-label="' + esc(o.sl) + (o.sig ? " 서명 다시 하기" : " 서명하기") : "") + '" style="' + st + "padding:0 " + L.px + "mm;font-size:" + fz + "pt;line-height:" + (L.lh * fz / L.fs).toFixed(3) + 'mm"><span' + ed + ">" + esc(ed ? o.t : c.l.join("\n")) + (o.t2 ? '<em style="display:block;font-style:normal;font-weight:400;margin-top:2mm;font-size:' + o.fs2 + 'pt">' + esc(o.t2) + "</em>" : "") + "</span>" + (o.x ? '<svg class="ld-x" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="공석"><path d="M0 100L100 0" vector-effect="non-scaling-stroke"/></svg>' : "") + (o.sig ? '<img class="ld-sg" src="' + o.sig.data + '" alt="서명">' : "") + "</div>";
       }).join("") + "</div>";
     }).join("");
   }
@@ -111,6 +111,7 @@
   // ---------- 이미지·PDF ----------
   function pagesOf(Ls) { var o = []; arr(Ls).forEach(function (L) { L.pages.forEach(function (pg, n) { o.push({ L: L, n: n }); }); }); return o; }
   function crop(p, w, h, pos) { var k = Math.max(w / p.w, h / p.h), cw = w / k, ch = h / k; return { x: (p.w - cw) * pos, y: (p.h - ch) * pos, w: cw, h: ch }; }   // 칸 비율에 맞춰 남길 부분(원본 픽셀)
+  function sigSize(p, w, h) { var k = Math.min((w - 2) / p.w, (h - 0.8) / p.h); return { w: p.w * k, h: p.h * k }; }   // 서명은 칸 안에 맞춘다
   function draw(q, photos) {
       var L = q.L, n = q.n, pg = L.pages[n];
       var cv = document.createElement("canvas"), g = cv.getContext("2d"); cv.width = L.W * S; cv.height = L.H * S;
@@ -125,6 +126,7 @@
         if (c.p != null || o.img !== undefined) { var p = c.p != null ? photos[c.p] : o.img; if (p && o.fill) { var q = crop(p, c.w, c.h, o.pos); g.imageSmoothingQuality = "high"; g.drawImage(p.im, q.x, q.y, q.w, q.h, c.x * S, c.y * S, c.w * S, c.h * S); g.strokeRect(c.x * S, c.y * S, c.w * S, c.h * S); } else if (p) { var k = Math.min((c.w - 4) / p.w, (c.h - 4) / p.h), w = p.w * k, h = p.h * k; g.imageSmoothingQuality = "high"; g.drawImage(p.im, (c.x + (c.w - w) / 2) * S, (c.y + (c.h - h) / 2) * S, w * S, h * S); } return; }
         g.fillStyle = "#111"; font(g, o.fs || L.fs, o.th || o.b); var lh = L.lh * (o.fs || L.fs) / L.fs; var mid = o.th || o.c; g.textAlign = mid ? "center" : "left";
         if (o.x) { g.beginPath(); g.moveTo(c.x * S, (c.y + c.h) * S); g.lineTo((c.x + c.w) * S, c.y * S); g.stroke(); }
+        if (o.sig) { var sz = sigSize(o.sig, c.w, c.h); g.imageSmoothingQuality = "high"; g.drawImage(o.sig.im, (c.x + (c.w - sz.w) / 2) * S, (c.y + (c.h - sz.h) / 2) * S, sz.w * S, sz.h * S); }
         var h2 = o.t2 ? 2 + mm(o.fs2) * 1.35 : 0, y0 = c.y + (c.h - c.l.length * lh - h2) / 2 + lh / 2;
         c.l.forEach(function (t, i) { g.fillText(t, (mid ? c.x + c.w / 2 : c.x + L.px) * S, (y0 + i * lh) * S); });
         if (o.t2) { font(g, o.fs2, 0); g.fillText(o.t2, (mid ? c.x + c.w / 2 : c.x + L.px) * S, (y0 + (c.l.length - 0.5) * lh + 2 + (h2 - 2) / 2) * S); }
@@ -186,8 +188,9 @@
       if (!p) return para("");
       var k = Math.min((cw - 5) / p.w, (h - 2 * L.py - 1) / p.h), cx = emu(p.w * k), cy = emu(p.h * k), src = "", n = ++F2.n, bin = atob(p.data.split(",")[1]), u = new Uint8Array(bin.length); for (var q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q);
       if (o && o.fill) { var z = crop(p, cw, h, o.pos), pc = function (v, all) { return Math.max(0, Math.round(v / all * 100000)); }; cx = emu(cw); cy = emu(h); src = '<a:srcRect l="' + pc(z.x, p.w) + '" t="' + pc(z.y, p.h) + '" r="' + pc(p.w - z.x - z.w, p.w) + '" b="' + pc(p.h - z.y - z.h, p.h) + '"/>'; }
-      F2.files.push(["word/media/p" + n + ".jpg", u]); F2.rels += '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/p' + n + '.jpg"/>';
-      return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="사진 ' + n + '"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + n + '" name="p' + n + '.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId' + (n + 1) + '"/>' + src + '<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+      var png = o && o.png, ext = png ? ".png" : ".jpg"; if (png) { var gs = sigSize(p, cw, h); cx = emu(gs.w); cy = emu(gs.h); }
+      F2.files.push(["word/media/p" + n + ext, u]); F2.rels += '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/p' + n + ext + '"/>';
+      return '<w:p><w:pPr>' + (o && o.kn ? "<w:keepNext/>" : "") + '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>' + (png ? '<w:rPr><w:sz w:val="2"/></w:rPr>' : "") + '</w:pPr><w:r>' + (png ? '<w:rPr><w:sz w:val="2"/></w:rPr>' : "") + '<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="' + (png ? "서명 " : "사진 ") + n + '"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + n + '" name="p' + n + ext + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId' + (n + 1) + '"/>' + src + '<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
     }
     var body = !L.title ? "" : para(L.title, { fs: L.tfs, b: 1, c: !m.tl, ln: tw(L.th * (m.th ? 0.8 : 1)) });
     m.blocks.forEach(function (b, bi) {
@@ -206,7 +209,7 @@
           gapCells(); var w = 0; for (var k = 0; k < (c.s || 1); k++) w += b.cols[ci + k];
           if (c.rs > 1) down[ci] = { n: c.rs - 1, w: w, s: c.s || 1, th: c.th, bd: c.bd };
           var ih = 0; if (c.img !== undefined) for (k = 0; k < (c.rs || 1); k++) ih += b.rh[ri + k];
-          out.push(cell(w, c, c.img !== undefined ? pic(c.img, w, c.fill ? laid(c0) - 0.6 : ih - 1, c) : null, c.rs > 1 ? '<w:vMerge w:val="restart"/>' : "")); ci += c.s || 1;
+          out.push(cell(w, c, c.img !== undefined ? pic(c.img, w, c.fill ? laid(c0) - 0.6 : ih - 1, c) : c.sig ? pic(c.sig, w - 2 * L.px + 1.5, laid(c0) - 2 * L.py - 0.4, { png: 1, kn: c.kn }) : null, c.rs > 1 ? '<w:vMerge w:val="restart"/>' : "")); ci += c.s || 1;
         });
         gapCells();
         return tr(out, b.rh ? b.rh[ri] - 0.35 : 0, ri < (b.head || 0), 1);
@@ -218,7 +221,7 @@
   function pack(body, F2) {
     var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', F = '<w:rFonts w:ascii="맑은 고딕" w:eastAsia="맑은 고딕" w:hAnsi="맑은 고딕" w:cs="맑은 고딕"/>', R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     return zip([
-      ["[Content_Types].xml", X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+      ["[Content_Types].xml", X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
       ["_rels/.rels", X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="word/document.xml"/></Relationships>'],
       ["word/document.xml", X + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + R + '" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '</w:body></w:document>'],
       ["word/styles.xml", X + '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>' + F + '<w:sz w:val="22"/><w:lang w:val="en-US" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="a"><w:name w:val="Normal"/></w:style></w:styles>'],
@@ -263,6 +266,37 @@
     return P;
   }
 
+  // ---------- 서명(2026-12-30) — 문서 id 별로 이 기기에만. 키는 사람 이름·직책이라 줄이 바뀌어도 남의 칸에 들어가지 않는다 ----------
+  // o: { pre, id() → 지금 문서 id, changed() }
+  function Signs(o) {
+    var G = { map: {} }, no = 0, OK = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;
+    function open(data) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok({ data: data, im: im, w: im.naturalWidth, h: im.naturalHeight }); }; im.onerror = bad; im.src = data; }); }
+    function doc(id) { return o.pre + ":" + id + ":sig"; }
+    G.count = function () { return Object.keys(G.map).length; };
+    G.load = function () {
+      var my = ++no, id = o.id(), m = {}; G.map = {}; if (!A) return Promise.resolve();
+      return A.listPhotos(doc(id)).then(function (a) { return Promise.all(a.map(function (p) { return p.rel && OK.test(p.data || "") ? open(p.data).then(function (x) { m[p.rel] = x; }, function () {}) : null; })); }).then(function () { if (my === no) { G.map = m; o.changed(); } }).catch(function () {});
+    };
+    G.drop = function (id) { if (A) A.listPhotos(doc(id)).then(function (a) { return Promise.all(a.map(function (p) { return A.delPhoto(p.id); })); }).catch(function () {}); };
+    G.clear = function () { G.map = {}; G.drop(o.id()); o.changed(); };
+    // 서명 창. 저장하면 then(true), 지우면 then(false), 취소하면 부르지 않는다
+    G.ask = function (key, title, then) {
+      if (!A || !A.signPad) { toast("서명 기능을 불러오지 못했습니다. 새로고침해 주세요."); return; }
+      var id = o.id();
+      A.signPad({ title: title, has: !!G.map[key], name: "", lw: 5 }, function (v) {
+        if (o.id() !== id) return;
+        var pid = doc(id) + ":" + key;
+        if (v === null) { delete G.map[key]; A.delPhoto(pid).catch(function () {}); o.changed(); if (then) then(false); return; }
+        if (!OK.test(v || "")) return;
+        open(v).then(function (x) {
+          G.map[key] = x; A.putPhoto({ id: pid, doc: doc(id), data: v, caption: "서명", rel: key, taken: "", ord: 1, added: ymd() }).catch(function () { toast("서명을 기기에 보관하지 못했습니다. 화면을 닫기 전에 파일로 저장하세요."); });
+          o.changed(); if (then) then(true);
+        });
+      });
+    };
+    return G;
+  }
+
   // 줄마다 칸 너비(w)가 다른 표를 한 표로 묶는다 — 모든 세로선을 모아 열을 만들고 가로 합침(s)을 계산. rs 로 내려오는 칸은 다음 줄에서 {skip:너비}로 비워 둔다
   function grid(rows) {
     var ed = [0], r1 = function (x) { return Math.round(x * 100) / 100; };
@@ -279,12 +313,12 @@
     return ap.map(function (x, i) { return '<div class="tl-ap"><input type="text" data-k="ap.' + i + '" maxlength="12" aria-label="결재란 ' + (i + 1) + '번째 직책"><button type="button" class="v" data-apv="' + i + '" aria-pressed="' + !!apv[i] + '" aria-label="결재란 ' + (i + 1) + '번째 칸 공석(사선 표시)">공석</button><button type="button" data-apdel="' + i + '" aria-label="결재란 ' + (i + 1) + '번째 칸 삭제">삭제</button></div>'; }).join("") +
       '<div class="tl-2">' + (ap.length < AP_MAX ? '<button type="button" class="btn btn-ghost" data-apadd>' + (ap.length ? "칸 추가" : "결재란 넣기") + "</button>" : "") + (ap.length ? '<button type="button" class="btn btn-ghost" data-apoff>결재란 모두 삭제</button>' : "") + "</div>";
   }
-  function headBlock(title, sub, ap, apv) {   // 왼쪽 제목·날짜(테두리 없음), 오른쪽 결재란 — 직책 줄은 낮게, 서명칸은 높게. 공석은 서명칸에 사선
+  function headBlock(title, sub, ap, apv, sg) {   // sg(순서) → {sig, sk, sl} 결재란 서명(쓰는 작성기만)   // 왼쪽 제목·날짜(테두리 없음), 오른쪽 결재란 — 직책 줄은 낮게, 서명칸은 높게. 공석은 서명칸에 사선
     var n = ap.length, w = n ? Math.min(24, 82 / n) : 0, lw = 182 - (n ? 8 + w * n : 0);
     if (!n) return Object.assign(grid([[{ t: title, w: lw, bd: "", fs: 18, b: 1, c: 1 }], [{ t: sub, w: lw, bd: "", fs: 11, c: 1 }]]), { keep: 1, rh: [9, 7] });
     return Object.assign(grid([
       [{ t: title, w: lw, bd: "", fs: 18, b: 1, rs: 2, t2: sub, fs2: 11 }, { t: "결\n재", w: 8, th: 1, rs: 2 }].concat(ap.map(function (x, k) { return { t: x, w: w, c: 1, e: "ap." + k, fs: 8 }; })),
-      [{ skip: lw }, { skip: 8 }].concat(ap.map(function (x, k) { return { t: "", w: w, x: !!(apv && apv[k]) }; }))]), { keep: 1, tight: 1, rh: [5, 18] });
+      [{ skip: lw }, { skip: 8 }].concat(ap.map(function (x, k) { return Object.assign({ t: "", w: w, x: !!(apv && apv[k]) }, sg && !(apv && apv[k]) ? sg(k) : null); }))]), { keep: 1, tight: 1, rh: [5, 18] });
   }
 
   // ---------- 화면 공통 틀(교육·훈련 간단버전) ----------
@@ -360,5 +394,5 @@
   }
   function fit(stage, el) { var pg = el.querySelector(".ld-page"); if (!pg) return; var k = stage.clientWidth / pg.offsetWidth; el.style.transform = "scale(" + k + ")"; stage.style.height = Math.ceil(el.offsetHeight * k) + "px"; }
 
-  window.SPLite = { nameOf: nameOf, rename: rename, esc: esc, p2: p2, ymd: ymd, shuffle: shuffle, str: str, toast: toast, layout: layout, layouts: layouts, fonts: fonts, paper: paper, fit: fit, make: make, safe: safe, Photos: Photos, buttons: buttons, grid: grid, page: page, headBlock: headBlock };
+  window.SPLite = { nameOf: nameOf, rename: rename, esc: esc, p2: p2, ymd: ymd, shuffle: shuffle, str: str, toast: toast, layout: layout, layouts: layouts, fonts: fonts, paper: paper, fit: fit, make: make, safe: safe, Photos: Photos, buttons: buttons, grid: grid, page: page, headBlock: headBlock, Signs: Signs };
 })();
