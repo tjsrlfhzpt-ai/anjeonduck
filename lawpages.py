@@ -344,7 +344,7 @@ LAW_JS = r"""
   var tm;
   if(q)q.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(run,160);});
   function run(){
-    clearMarks();var v=q.value.trim(),ws=v.toLowerCase().split(/\s+/).filter(Boolean),n=0;
+    clearMarks();var v=q.value.trim(),ws=v.toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\s+/).filter(Boolean),n=0;
     arts.forEach(function(a){var t=norm(a.textContent);var ok=!ws.length||ws.every(function(w){return t.indexOf(norm(w))>=0;});a.hidden=!ok;if(ok)n++;
       if(ok&&ws.length)ws.forEach(function(w){if(w.length>1)mark(a.querySelector('.lart-b')||a,w);});});
     heads.forEach(function(h){h.hidden=!!ws.length;});
@@ -634,7 +634,7 @@ HUB_JS = r"""
   function snip(t,w){var i=t.indexOf(w);if(i<0)return esc(t.slice(0,90))+(t.length>90?'…':'');var s=Math.max(0,i-36);
     return (s?'…':'')+esc(t.slice(s,i))+'<mark>'+esc(t.substr(i,w.length))+'</mark>'+esc(t.slice(i+w.length,i+w.length+60))+'…';}
   function run(){var v=inp.value.trim();if(!v){out.hidden=true;out.innerHTML='';return;}
-    load(function(){var ws=v.split(/\s+/).filter(Boolean),res=[];
+    load(function(){var ws=v.replace(/산보위|산안위/g, "산업안전보건위원회").split(/\s+/).filter(Boolean),res=[];
       var jm=v.match(/^(?:(법|영|시행령|시행규칙|규칙|안전보건규칙|기준규칙|중처법)\s*)?제?\s*(\d+)\s*조?(?:의\s*(\d+))?$/);
       IDX.rows.forEach(function(r){var hay=r[1]+' '+r[2]+' '+r[3],score=0;
         if(jm){var jo='제'+jm[2]+'조'+(jm[3]?'의'+jm[3]:'');if(r[1]!==jo)return;var lk={'법':'act','영':'yeong','시행령':'yeong','시행규칙':'rule','규칙':'rule','안전보건규칙':'krule','기준규칙':'krule','중처법':'sapa'}[jm[1]||''];if(lk&&r[0]!==lk)return;score=10;}

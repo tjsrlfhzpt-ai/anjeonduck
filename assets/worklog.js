@@ -222,7 +222,7 @@
       }
       function importMeet() {
         var st = api.get(), date = docDate(st, "") || ymd(new Date()), mr = meetRows(date);
-        if (!mr.length) { api.say(md(date) + "에 저장된 위원회·협의체 회의록이 없습니다 — 산보위 회의록·협의체 회의록 작성기에서 같은 날짜로 쓰면 가져올 수 있습니다"); return; }
+        if (!mr.length) { api.say(md(date) + "에 저장된 위원회·협의체 회의록이 없습니다 — 산업안전보건위원회 회의록·협의체 회의록 작성기에서 같은 날짜로 쓰면 가져올 수 있습니다"); return; }
         var have = rowsOf(st, "meet").map(function (r) { return [r[0], r[1], r[2], r[3]]; }).filter(function (r) { return r.some(function (c) { return S(c).trim(); }); }), seen = {};
         have.forEach(function (r) { seen[norm(r[0])] = 1; });
         var fresh = mr.filter(function (r) { return !seen[norm(r[0])]; });

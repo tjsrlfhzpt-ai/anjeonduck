@@ -264,7 +264,7 @@
 
   function apply() {
     if (!list) return;
-    var terms = (q && q.value ? q.value : "").toLowerCase().split(/\s+/).filter(Boolean);
+    var terms = (q && q.value ? q.value : "").toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\s+/).filter(Boolean);
     var sel = selected(), shown = 0;
     list.querySelectorAll("[data-item]").forEach(function (it) {
       var text = (it.getAttribute("data-text") || "").toLowerCase();

@@ -96,6 +96,9 @@ def load(name):
         if name.startswith("data/lawtext/"):   # 시행일이 된 개정 조문은 현행 본문으로(2026-12-27)
             import lawpages
             lawpages.roll(d)
+        if name == "data/gov_qa.json":   # 제목의 줄임말만 풀어 쓴다(2026-12-30). 질의·회신 본문은 정부 원문이라 고치지 않는다
+            for x in d.get("items", []):
+                x["t"] = x["t"].replace("산보위", "산업안전보건위원회")
         return d
     except (ValueError, OSError) as ex:
         if name in AUTO_DATA or name.startswith("data/auto/"):
@@ -2712,7 +2715,7 @@ SEARCH_BODY = """
       '<button type="button" class="sx-f" data-f="' + i + '" aria-pressed="' + isFav(h) + '" aria-label="' + (isFav(h) ? "즐겨찾기 해제" : "즐겨찾기") + '">' + (isFav(h) ? "★" : "☆") + "</button></li>";
   }
   function find(v) {
-    var ws = v.toLowerCase().split(/\\s+/).filter(Boolean), res = {}; if (!ws.length || !IDX) return res;
+    var ws = v.toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean), res = {}; if (!ws.length || !IDX) return res;
     IDX.forEach(function (r) {
       var t = r[1].toLowerCase(), all = t + " " + r[3].toLowerCase() + " " + r[0].toLowerCase();
       if (r._c == null) r._c = all.replace(/\\s+/g, "");   // 띄어쓰기를 무시하고도 찾게(작업전안전점검회의 = 작업 전 안전점검회의)
@@ -2752,7 +2755,7 @@ SEARCH_BODY = """
     return html;
   }
   function render() {
-    var v = q.value.trim(), ws = v.toLowerCase().split(/\\s+/).filter(Boolean);
+    var v = q.value.trim(), ws = v.toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean);
     shown = []; chips(v);
     try { history.replaceState(null, "", v ? "?q=" + encodeURIComponent(v) + (kind ? "&k=" + encodeURIComponent(kind) : "") : location.pathname); } catch (e) {}
     if (!v) { K.innerHTML = ""; R.innerHTML = ""; T.innerHTML = ""; X.hidden = true; M.innerHTML = mine(); N.textContent = IDX ? "찾을 낱말을 넣거나 위 추천 검색어를 눌러 보세요. 낱말을 여러 개 넣으면 모두 들어간 결과만 보여 줍니다." : "검색 자료를 불러오는 중…"; return; }
@@ -2909,7 +2912,7 @@ au=document.getElementById("flAuto"),spb=document.getElementById("flSp"),ov=docu
 tb=[].slice.call(document.querySelectorAll(".fl-tab")),tot=cnt.textContent,T="",A=false,S=false,pop=null,LEG={json.dumps(legacy, ensure_ascii=False)},SPC={json.dumps(SP_CAT, ensure_ascii=False)};
 function order(){{var v=so.value;rs=v==="pop"&&pop?rs0.slice().sort(function(x,y){{return (pop[y.dataset.f]||0)-(pop[x.dataset.f]||0)||rs0.indexOf(x)-rs0.indexOf(y)}}):v==="new"?rs0.slice().sort(function(x,y){{return x.dataset.d<y.dataset.d?1:x.dataset.d>y.dataset.d?-1:rs0.indexOf(x)-rs0.indexOf(y)}}):v==="name"?rs0.slice().sort(function(x,y){{return x.dataset.n.localeCompare(y.dataset.n,"ko")}}):rs0.slice();var pn=rs.filter(function(r){{return r.dataset.p}});if(pn.length){{pn.sort(function(x,y){{return x.dataset.p-y.dataset.p}});rs=pn.concat(rs.filter(function(r){{return !r.dataset.p}}))}}rs.forEach(function(r){{L.appendChild(r)}})}}
 function sync(){{try{{var u=new URL(location.href),p=u.searchParams;[["t",T],["q",q.value.trim()],["s",so.value],["k",ks.value],["auto",A?"1":""],["sp",S?"1":""]].forEach(function(kv){{if(kv[1])p.set(kv[0],kv[1]);else p.delete(kv[0])}});p.delete("c");history.replaceState(null,"",u.pathname+(p.toString()?"?"+p.toString():"")+(u.hash==="#safeplum"?"":u.hash))}}catch(e){{}}}}
-function run(){{var s=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean),k=ks.value,n=0,flt=!!(T||k||A||S||s.length||so.value);
+function run(){{var s=q.value.trim().toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean),k=ks.value,n=0,flt=!!(T||k||A||S||s.length||so.value);
 tb.forEach(function(b){{b.setAttribute("aria-selected",b.dataset.tab===T?"true":"false")}});ov.hidden=flt;all.hidden=!flt;
 rs.forEach(function(r){{var ok=(!T||r.dataset.t===T)&&(!k||r.dataset.k===k)&&(!A||r.dataset.a==="1")&&(!S||r.dataset.s==="1")&&s.every(function(w){{return r.dataset.q.indexOf(w)>=0}});r.hidden=!ok;if(ok)n++}});
 em.hidden=n>0;cnt.textContent=flt?(T?T+" ":"")+"파일 "+n+"개"+(s.length&&T?" — 다른 탭은 '전체'에서 찾기":""):tot;sync()}}
@@ -2991,7 +2994,7 @@ def dl_card(x, rel):
 # 작성기 화면 아래 '다른 무료 작성기' 묶음. 작성기 링크로 바로 들어온 사람이 다른 도구가 있는 줄 모르는 문제 → 화면 아래에 대표 작성기 바로가기를 둔다(인쇄 제외)
 MORE_TOOLS = [("onestop", "tools/onestop/", "process", "안전 원스톱"), ("os-accident", "tools/os-accident/", "aid", "사고 대응 원스톱"), ("os-contractor", "tools/os-contractor/", "vest", "협력업체 작업 원스톱"), ("os-newhire", "tools/os-newhire/", "helmet", "신규 근로자 배치 원스톱"), ("os-drill", "tools/os-drill/", "alarm", "훈련 원스톱"), ("risk", "tools/risk/", "warning", "위험성평가서"), ("tbm", "tools/tbm/", "tbm", "TBM 일지"), ("tbm-lite", "tools/tbm-lite/", "tbm", "TBM 간단버전"), ("risk-lite", "tools/risk-lite/", "warning", "위험성평가 간단버전"), ("hazard-lite", "tools/hazard-lite/", "warning", "유해위험요인 발굴"), ("edu-lite", "tools/edu-lite/", "book", "교육일지 간단버전"), ("drill-lite", "tools/drill-lite/", "alarm", "훈련일지 간단버전"), ("kyt-lite", "tools/kyt-lite/", "idea", "위험예지훈련(KYT)"), ("place-lite", "tools/place-lite/", "ok", "장소별 점검표"), ("permit", "tools/permit/", "fire", "안전작업허가서"),
               ("edu-log", "tools/edu-log/", "idea", "교육일지·서명부"), ("edu-monthly", "tools/edu-monthly/", "book", "월별 정기교육 자료"), ("edu-special", "tools/edu-special/", "helmet", "특별교육 자료"), ("patrol", "tools/patrol/", "vest", "순회점검 일지"),
-              ("committee", "tools/committee/", "chat", "산보위 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
+              ("committee", "tools/committee/", "chat", "산업안전보건위원회 회의록"), ("council", "tools/council/", "flag", "협의체 회의록"), ("joint", "tools/joint/", "ok", "합동 안전·보건점검"),
               ("workplan", "tools/forms/workplan/", "process", "작업계획서"), ("pre", "tools/forms/#pre", "audit", "작업시작 전 점검표"), ("msds", "tools/msds/", "msds", "MSDS·경고표지"),
               ("accident", "tools/forms/accident/", "alarm", "재해·아차사고 조사"), ("first-job", "tools/first-job/", "helmet", "첫 출근 가이드")]
 MORE_CSS = ('<style>.spmt{max-width:1000px;margin:24px auto 16px;padding:18px 16px 20px;border-top:1px solid var(--line,#E2E8F0);color:var(--text,#0F172A);font-family:inherit}'
@@ -3375,7 +3378,7 @@ def build(out, today):
     popular += [by_id[i] for i in HOME_FORMS if i in by_id and by_id[i] not in popular]
     popular = popular[:8]
     tools_cta = ('<aside class="cta-banner"><div><strong>실무 문서는 무료 도구에서 바로 작성하세요</strong>'
-                 '<p>법정 서식이 아닌 실무용 문서(TBM 일지, 위험성평가서, 산보위 회의록, 점검표 등)는 무료 도구에서 직접 작성하고 결재·서명·사진까지 넣어 인쇄할 수 있습니다.</p></div>'
+                 '<p>법정 서식이 아닌 실무용 문서(TBM 일지, 위험성평가서, 산업안전보건위원회 회의록, 점검표 등)는 무료 도구에서 직접 작성하고 결재·서명·사진까지 넣어 인쇄할 수 있습니다.</p></div>'
                  '<a class="btn" href="{rel}tools/">무료 도구로 가기 <span aria-hidden="true">→</span></a></aside>')
     def board(title, href, rows, more="더보기", badge=""):
         return (f'<section class="bd"><div class="bd-h"><h2>{e(title)}{badge}</h2><a class="more" href="{href}">{e(more)} <span aria-hidden="true">→</span></a></div>'
@@ -3520,7 +3523,7 @@ def build(out, today):
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var q = document.getElementById("uq"), box = document.getElementById("uqOut"), sel = -1;
   function find(v) {
-    var ws = v.toLowerCase().split(/\\s+/).filter(Boolean); if (!ws.length) return [];
+    var ws = v.toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean); if (!ws.length) return [];
     var out = [];
     var L = FULL || IDX, KW = { "도구": 0, "작성기": 0, "웹 서식": 0, "서식": 0.3, "서식·자료": 0.3, "양식·파일": 0.3, "법령": 0.35, "판례": 0.5, "질의회시": 0.6, "법령 조문": 0.7, "KOSHA GUIDE": 0.75, "소식": 0.8, "사고사례": 0.9, "채용": 0.95 };
     for (var i = 0; i < L.length && out.length < 400; i++) {
@@ -3688,7 +3691,7 @@ def build(out, today):
 <p class="empty" id="nbE" hidden>조건에 맞는 소식이 없습니다.</p>
 <p class="src-note">고용노동부·정책브리핑·국가법령정보센터 등 공식 발표를 SafePlum이 요약한 참고 콘텐츠입니다. '언론보도'는 기사 문장·사진을 옮기지 않고 SafePlum이 직접 쓴 요약과 원문 링크만 싣습니다. 자동으로 작성·게시되는 글이 있어 사실 확인이 끝나지 않은 내용이 있을 수 있습니다. 숫자·기간·대상은 공식 출처 원문이 우선합니다. 확인 {e(BOARD_CHECKED)}</p></div>
 <script>(function(){{var f=document.getElementById("nbF"),l=document.getElementById("nbL"),q=document.getElementById("nbQ"),n=document.getElementById("nbN"),em=document.getElementById("nbE"),c="";
-function run(){{var t=(q.value||"").toLowerCase().split(/\\s+/).filter(Boolean),k=0;[].forEach.call(l.children,function(r){{var ok=(!c||r.dataset.cat===c)&&t.every(function(w){{return r.dataset.q.indexOf(w)>=0;}});r.hidden=!ok;if(ok)k++;}});n.textContent=k;em.hidden=k>0;l.hidden=k===0;}}
+function run(){{var t=(q.value||"").toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean),k=0;[].forEach.call(l.children,function(r){{var ok=(!c||r.dataset.cat===c)&&t.every(function(w){{return r.dataset.q.indexOf(w)>=0;}});r.hidden=!ok;if(ok)k++;}});n.textContent=k;em.hidden=k>0;l.hidden=k===0;}}
 f.addEventListener("click",function(ev){{var b=ev.target.closest("button");if(!b)return;c=b.dataset.c;[].forEach.call(f.children,function(x){{x.setAttribute("aria-pressed",String(x===b));}});run();}});q.addEventListener("input",run);
 try{{var p=new URLSearchParams(location.search);if(p.get("q")){{q.value=p.get("q");}}var pc=p.get("c");if(pc){{var bb=[].filter.call(f.children,function(x){{return x.dataset.c===pc;}})[0];if(bb){{bb.click();}}}}run();}}catch(e){{}}
 var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="DETAILS"){{r.open=true;}}}})();</script>"""
@@ -3841,7 +3844,7 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
             q = re.sub(r"\s+", " ", q).strip()
             if not q or re.sub(r"\W", "", q)[:30] == re.sub(r"\W", "", x["t"])[:30]:
                 return ""
-            return q[:120]
+            return q.replace("산보위", "산업안전보건위원회")[:120]
 
         GQ_FIRST = 30  # 처음 그리는 줄 수. 나머지는 list.json 으로 받는다(목록 페이지가 1MB를 넘지 않게)
         def gq_row(x, pre=""):
@@ -3883,7 +3886,7 @@ function h(s){{return String(s).replace(/[&<>"]/g,function(m){{return {{"&":"&am
 function mark(s,t){{s=h(s);if(!t.length)return s;var re=new RegExp("("+t.map(function(w){{return h(w).replace(/[.*+?^${{}}()|[\\]\\\\]/g,"\\\\$&");}}).join("|")+")","gi");return s.replace(re,"<mark>$1</mark>");}}
 function row(r,t){{var old=r[2]&&r[2]<OLD;return '<li class="gq-row"><a href="'+r[0]+'/"><strong class="gq-t">'+mark(r[1],t)+'</strong>'+(r[4]?'<span class="gq-s">'+mark(r[4],t)+'</span>':'')+'<span class="gq-m"><span class="gq-cat">'+h(r[3])+'</span><time datetime="'+r[2]+'">'+(r[2]?r[2].replace(/-/g,"."):"회신일 미상")+'</time>'+(old?'<span class="gq-old">구법 기준</span>':'')+'</span></a></li>';}}
 function sync(){{try{{var p=new URLSearchParams();if(q.value.trim())p.set("q",q.value.trim());if(c)p.set("c",c);if(y.value)p.set("y",y.value);if(so.value==="old")p.set("s","old");if(cb.checked)p.set("cur","1");var s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname);}}catch(e){{}}}}
-function run(){{x.hidden=!q.value;if(!D)return;var t=(q.value||"").toLowerCase().split(/\\s+/).filter(Boolean),yy=y.value,out=[];
+function run(){{x.hidden=!q.value;if(!D)return;var t=(q.value||"").toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean),yy=y.value,out=[];
 for(var i=0;i<D.length;i++){{var r=D[i];if(c&&r[3]!==c)continue;if(yy&&r[2].slice(0,4)!==yy)continue;if(cb.checked&&(!r[2]||r[2]<OLD))continue;var hay=(r[1]+" "+r[4]+" "+r[3]).toLowerCase();if(!t.every(function(w){{return hay.indexOf(w)>=0;}}))continue;out.push(r);}}
 if(so.value==="old")out.reverse();n.textContent=out.length.toLocaleString();em.hidden=out.length>0;L.innerHTML=out.slice(0,lim).map(function(r){{return row(r,t);}}).join("");
 mb.hidden=out.length<=lim;mn.textContent="("+Math.min(lim,out.length).toLocaleString()+" / "+out.length.toLocaleString()+")";sync();}}
@@ -4678,7 +4681,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         sx("판례", x["title"], f"tools/precedents/#c-{x['id']}", x["k"] + " " + x["what"] + " " + " ".join(c["label"] for c in x["cases"]))
     for x in load("data/gov_qa.json").get("items", []):
         if (out / f"laws/qa/{x['id']}/index.html").exists():
-            sx("질의회시", x["t"], f"laws/qa/{x['id']}/", (x.get("c") or "") + " " + (x.get("d") or "") + " " + (x.get("q") or "")[:60])
+            sx("질의회시", x["t"], f"laws/qa/{x['id']}/", (x.get("c") or "") + " " + (x.get("d") or "") + " " + (x.get("q") or "").replace("산보위", "산업안전보건위원회")[:60])
     for x in load("data/fatal_cases.json").get("items", []):
         sx("사고사례", x["t"], "tools/fatal-cases/?q=" + " ".join(x["t"].split()[:4]).replace("&", "").replace('"', ""), f'{x["g"]} {x["k"]} {x.get("s", "")} {x["d"][:7]}')
     for x in BOARD:
@@ -4825,7 +4828,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 <script>(function(){{var q=document.getElementById("wQ"),x=document.getElementById("wX"),E=document.getElementById("wE"),cards=[].slice.call(document.querySelectorAll(".ftools-page .ftool")),secs=[].slice.call(document.querySelectorAll(".ftools-page"));
 cards.forEach(function(c){{c._t=c.textContent.toLowerCase().replace(/\\s+/g," ");}});
 var SYN={{"비계":"고소","사다리":"고소","작업발판":"고소","발판":"고소","추락":"고소","포크레인":"굴착","굴삭기":"굴착","백호":"굴착","호이스트":"크레인","양중":"크레인","인양":"크레인","질식":"밀폐","산소":"밀폐","불티":"화기","용접":"화기","용단":"화기","정전":"전기","감전":"전기","tbm":"tbm","툴박스":"tbm","작업전":"tbm"}};
-function run(){{var t=q.value.toLowerCase().split(/\\s+/).filter(Boolean),n=0;x.hidden=!q.value;var es=document.getElementById("wEs");if(es)es.href="../../search/"+(q.value?"?q="+encodeURIComponent(q.value):"");cards.forEach(function(c){{var ok=t.every(function(w){{return c._t.indexOf(w)>=0||(SYN[w]&&c._t.indexOf(SYN[w])>=0);}});c.hidden=!ok;if(ok)n++;}});secs.forEach(function(s){{s.hidden=!s.querySelector(".ftool:not([hidden])");}});E.hidden=n>0;}}
+function run(){{var t=q.value.toLowerCase().replace(/산보위|산안위/g, "산업안전보건위원회").split(/\\s+/).filter(Boolean),n=0;x.hidden=!q.value;var es=document.getElementById("wEs");if(es)es.href="../../search/"+(q.value?"?q="+encodeURIComponent(q.value):"");cards.forEach(function(c){{var ok=t.every(function(w){{return c._t.indexOf(w)>=0||(SYN[w]&&c._t.indexOf(SYN[w])>=0);}});c.hidden=!ok;if(ok)n++;}});secs.forEach(function(s){{s.hidden=!s.querySelector(".ftool:not([hidden])");}});E.hidden=n>0;}}
 q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="";q.focus();run();}});try{{var v=new URLSearchParams(location.search).get("q");if(v){{q.value=v;run();}}}}catch(e){{}}}})();</script>"""
     write("tools/forms/index.html", page(site, "../../", "tools/forms/", "작성기", forms_body,
                                          desc=f"교육일지, 협의체 회의록, 순회점검표, 작업계획서, 작업시작 전 점검표 등 안전보건 서식 {len(forms)}종을 무료로 작성·인쇄.", active="tools/"))

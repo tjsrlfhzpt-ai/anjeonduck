@@ -1064,7 +1064,7 @@ def committee():
                ("제24조제2항제4호", "그 밖에 근로자의 안전 및 보건을 유지·증진시키기 위하여 필요한 사항")]
     wb = new_book()
     W = [12, 12, 13, 12, 12, 12, 12, 13]
-    ws = sheet(wb, "산보위 회의록", W, tab=NAVY, one_page=True)
+    ws = sheet(wb, "산업안전보건위원회 회의록", W, tab=NAVY, one_page=True)
     title(ws, "산업안전보건위원회 회의록", 4, sub="산업안전보건법 제24조 · 시행령 제37조 — 정기회의 분기마다, 회의록 작성·보존(2년, 법 제164조제1항)")
     approval(ws, 1, 5, labels=("작성", "검토", "위원장"), sign_h=30)
     hd = lambda ref, v: box(ws, ref, v, f(9.5, True, NAVY), CENTER, HEAD)
@@ -1206,7 +1206,7 @@ def eduplan():
     dv_whole(ws, f"C{r}", 2020, 2100, prompt="연도 4자리"); example(ws, r, [None, None, 2027, None, "○○식품㈜ 본사·공장", None, None, None, None, None, "2026-12-15"]); ws.row_dimensions[r].height = 24
     Y = f"C{r}"; r += 1
     hd(f"A{r}:B{r}", "업종"); box(ws, f"C{r}", None, f(10), LEFT); hd(f"D{r}", "상시근로자"); box(ws, f"E{r}", None, f(10), CENTER)
-    hd(f"F{r}:G{r}", "산보위 심의·의결일"); box(ws, f"H{r}", None, f(10), CENTER, fmt="yyyy-mm-dd")
+    hd(f"F{r}:G{r}", "산업안전보건위원회 심의·의결일"); box(ws, f"H{r}", None, f(10), CENTER, fmt="yyyy-mm-dd")
     hd(f"I{r}:J{r}", "작성자"); box(ws, f"K{r}:L{r}", None, f(10), CENTER)
     example(ws, r, [None, None, "식품 제조업", None, 120, None, None, "2026-12-20", None, None, "안전관리자 ○○○"]); ws.row_dimensions[r].height = 24; r += 1
     hd(f"A{r}:B{r}", "교육 대상 인원"); hd(f"C{r}", "사무직·판매 직접 종사"); box(ws, f"D{r}", None, f(10), CENTER); hd(f"E{r}:F{r}", "그 밖의 근로자"); box(ws, f"G{r}", None, f(10), CENTER)

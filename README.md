@@ -36,8 +36,8 @@ templates/*.csv       구글 시트 머리글 서식
 | `/tools/edu-lite/` 교육일지 간단버전 | `apps/edu-lite.body.html` | `data/edu_lite.json`(세부 내용 예시·업종별 특별교육 순서) + 빌드 때 `edu_contents`(별표 5)·`edu_special`·`edu_monthly`·`msds`·`tbm_lite` 에서 모음(`EDU_LITE`). 화면 틀·결재란은 `litedoc.js` 의 `page`·`headBlock` |
 | `/tools/drill-lite/` 훈련일지 간단버전 | `apps/drill-lite.body.html` | `data/drill_lite.json`(업종별 상황) + 단계·확인 항목은 빌드 때 `apps/os-drill.html` 의 `DR`(`DRILL_CORE`) |
 | `/tools/risk/` 위험성평가서 | `apps/risk.html` | `data/hazards.json` |
-| `/tools/committee/` 산보위 회의록·공고·결과보고 | `apps/committee.html` | `apps/committee.tailwind.css` |
-| `/tools/council/` 협의체 회의록·개최 통보·결과보고 | `apps/council.html` | `apps/committee.tailwind.css` (산보위와 같이 씀 — 없는 모양은 파일 안 `<style>`에 일반 CSS로) |
+| `/tools/committee/` 산업안전보건위원회 회의록·공고·결과보고 | `apps/committee.html` | `apps/committee.tailwind.css` |
+| `/tools/council/` 협의체 회의록·개최 통보·결과보고 | `apps/council.html` | `apps/committee.tailwind.css` (산업안전보건위원회와 같이 씀 — 없는 모양은 파일 안 `<style>`에 일반 CSS로) |
 | `/tools/safety-cost/` 산업안전보건관리비 계산기 | `apps/safety-cost.body.html` | 사이트 공통 틀(헤더·푸터) |
 | `/tools/penalty/` 과태료 부과기준 조회 | `apps/penalty.body.html` | `data/penalties.json` + 공통 틀 |
 | `/tools/headcount/` 상시근로자 수 계산기 | `apps/headcount.body.html` | 공통 틀 |
@@ -244,7 +244,7 @@ python3 build.py --local --out _preview  # 더블클릭으로 여는 미리보�
 | 조문별 시행일 | `scripts/parse_lawtext.py` 가 본문의 `[시행일: …]` 표기를 읽어 현행 문언과 시행 예정 문언(`pending`)을 분리. 법령 페이지에서 기준일을 고르면 적용 문언이 바뀜 |
 | 판정 | 적용범위 판정은 적용·조건부·확인 필요·적용 제외 4단계 + 시행령 별표 1(일부 적용 제외) 반영 |
 | 표기 | 도구·서식 하단에 법적 근거 확인일·적용 법령 버전·원문 링크(`build.py` `lawver_html`), 홈 최상단에 법령 데이터 기준일 |
-| 양식 지위 | 웹 서식·TBM·산보위·위험성평가·LOTO 는 "SafePlum 실무용 보조양식"(법령 별지 서식과는 별개라는 뜻. 감사 스크립트가 이 문구를 확인) |
+| 양식 지위 | 웹 서식·TBM·산업안전보건위원회·위험성평가·LOTO 는 "SafePlum 실무용 보조양식"(법령 별지 서식과는 별개라는 뜻. 감사 스크립트가 이 문구를 확인) |
 | MSDS | 자동 추출 → 원문 대조 → 확인 체크 후에만 경고표지 인쇄 |
 | 브리핑 | 공식 1차 출처가 없는 항목은 빌드에서 제외. 예약 작업은 초안을 PR로만 올리고 사람이 확인 후 병합 |
 | 안내 | `/legal/` 법령정보·면책 안내, 푸터 운영·신고 채널(`config/site.json` 의 `operator`, `contact_email`) |

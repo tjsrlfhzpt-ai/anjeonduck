@@ -210,7 +210,7 @@
     if (hmRequired && N == null) add("산업보건의", need, "", "상시근로자 수를 넣으세요. " + esc(D.doc.law) + " — " + esc(D.doc.text));
     else add("산업보건의", hmRequired && N != null && N >= 50 ? '<span class="sv sv-cnd">조건부 · 원칙적 대상</span>' : no, hmRequired && N >= 50 ? "1명" : "", esc(D.doc.law) + " — " + esc(D.doc.text));
     grp("위원회 · 규정 · 이사회 보고 · 공시");
-    // 산보위
+    // 산업안전보건위원회
     var r9 = row("b9");
     if (!r9) { var nr9 = noRow("b9", "9"); add("산업안전보건위원회", nr9[0], "", nr9[1], "ch2s1"); }
     else { var g9 = D.b9.groups[r9.g]; var ok9 = r9.g === "con" ? (A == null ? null : A >= (civil ? g9.amount_civil : g9.amount)) : (N == null ? null : N >= g9.min);
