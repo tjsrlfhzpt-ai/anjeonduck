@@ -124,6 +124,15 @@ def judge(row, d):
     return None
 
 
+def debug(row, d, j):
+    """--debug: 싣지 않은 공고 가운데 '안전·보건·위생' 글자가 있는 줄을 로그에만 남긴다(판정 기준 점검용)."""
+    if j:
+        return
+    L = [f"U:{u}" for u in d["units"] if re.search("안전|보건|위생", u)]
+    L += [f"E:{l.strip()[:110]}" for l in d["elig"].split("\n") if CERT_RE.search(l) or re.search(r"안전.{0,12}(기사|관리|자격)|보건관리|위생", l)]
+    print(f"    ? {row['org']} | {row['title'][:50]} | 응시자격 {len(d['elig'])}자 | {' / '.join(L)[:330]}") if L else None
+
+
 def main():
     rows, total = list_open()
     if not rows:
@@ -147,6 +156,8 @@ def main():
             if not d["ok"]:
                 return k, None
             j = judge(rows[k], d)
+            if "--debug" in sys.argv:
+                debug(rows[k], d, j)
             c = d["cells"]
             return k, ({"job": j[0], "by": j[1], "units": j[2], "url": d["url"], "career": c.get("채용구분", ""), "edu": c.get("학력정보", ""),
                         "field": c.get("근무분야", ""), "etype": c.get("고용형태", ""), "region": c.get("근무지", ""), "n": c.get("채용인원", ""), "sub": c.get("대체인력여부", "")} if j else {})
