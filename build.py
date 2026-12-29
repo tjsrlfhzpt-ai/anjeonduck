@@ -4418,7 +4418,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
         dl = str(j.get("deadline", "") or "")
         rows = [("기업 구분", j.get("company_type")), ("계열", j.get("group")), ("업종", j.get("industry")), ("직무", " · ".join(j["jobs_list"])),
                 ("근무지", j.get("region")), ("근무지 주소", j.get("address")), ("경력", career_txt(j)), ("학력", j.get("education")), ("고용형태", j.get("employment")), ("근무기간", j.get("term") or ("원문 확인" if j.get("employment") == "계약직" else "")),
-                ("채용인원", f'{j["headcount"]:g}명' if isinstance(j.get("headcount"), (int, float)) and j["headcount"] else ""),
+                ("채용인원", f'{j["headcount"]:g}명' if isinstance(j.get("headcount"), (int, float)) and j["headcount"] else (f'공고 전체 {j["headcount"]}' if j.get("origin") == "alio" and j.get("headcount") else "")),
                 ("NCS 직무", j.get("ncs")),
                 ("등록일", fmt_date(j.get("posted")) if j.get("posted") else "")]
         table = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in rows if v)
@@ -4445,7 +4445,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
     {f'<section class="block"><h2>자격 요건</h2><ul class="bul">{reqs}</ul></section>' if reqs else ''}
     {'<p class="src-note">이 공고는 채용 기업이 SafePlum에 직접 등록했고 운영자가 확인한 뒤 게시했습니다. 내용의 정확성은 등록 기업에 책임이 있습니다.</p>' if j.get('origin') == 'user' else ''}
     {'<p class="src-note">' + e(j.get('source_name') or '채용 사이트') + '에 게시된 공고 중 안전·보건 직무를 SafePlum 운영자가 골라 기본 정보(회사·근무지·경력·마감일)만 옮기고 원문으로 연결했습니다. 담당 업무·자격요건·급여·지원 방법은 원문에서 확인하세요. SafePlum은 채용을 알선하지 않습니다.</p>' if j.get('origin') == 'curated' else ''}
-    <p class="src-note">출처: {e(j.get('source_name') or '공고 원문')}{' — 재정경제부 공공기관 채용정보 API(공공데이터포털, 이용허락범위 제한 없음)로 자동 수집' if j.get('origin') == 'alio' else ''}{' — 회사가 직접 운영하는 채용 홈페이지에서 제목·근무지·경력·마감일만 자동으로 가져와 원문으로 연결했습니다. 운영자가 하나씩 확인한 공고가 아니므로 담당 업무·자격요건은 원문에서 꼭 확인하세요' if j.get('origin') == 'company' else ''}{' — 고용24(한국고용정보원) 채용정보 Open API로 자동 수집. 운영자가 하나씩 확인한 공고가 아니므로 회사·직무·조건을 원문에서 꼭 확인하세요' if j.get('origin') == 'work24' else ''} · 조건과 일정은 원문이 우선합니다.</p>
+    <p class="src-note">출처: {e(j.get('source_name') or '공고 원문')}{' — 정부가 운영하는 공공기관 채용정보시스템(JOB-ALIO)에서 제목·모집 분야·근무지·마감일만 자동으로 가져와 원문으로 연결했습니다. 운영자가 하나씩 확인한 공고가 아니므로 담당 업무·자격요건은 원문에서 꼭 확인하세요' if j.get('origin') == 'alio' else ''}{' — 회사가 직접 운영하는 채용 홈페이지에서 제목·근무지·경력·마감일만 자동으로 가져와 원문으로 연결했습니다. 운영자가 하나씩 확인한 공고가 아니므로 담당 업무·자격요건은 원문에서 꼭 확인하세요' if j.get('origin') == 'company' else ''}{' — 고용24(한국고용정보원) 채용정보 Open API로 자동 수집. 운영자가 하나씩 확인한 공고가 아니므로 회사·직무·조건을 원문에서 꼭 확인하세요' if j.get('origin') == 'work24' else ''} · 조건과 일정은 원문이 우선합니다.</p>
   </article>
   <aside class="col-side">
     <div class="apply-card" data-deadline="{e(dl)}">

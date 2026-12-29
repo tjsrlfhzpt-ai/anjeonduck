@@ -37,12 +37,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@23.11.1 > /dev/null
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" python3 -u scripts/fetch_recruiter.py || echo "리크루터 수집 실패 — 기존 파일 유지"
-      - name: 공공기관 채용(ALIO, 공공데이터포털 Open API) → data/pubjobs.json
-        timeout-minutes: 10
+      - name: 공공기관 채용정보시스템(JOB-ALIO) 공개 화면 → data/pubjobs.json
+        # 공공데이터포털 API(fetch_public.py --jobs-only)는 활용승인이 없어 0건 → 2026-12-30 공개 화면으로 바꿈
+        timeout-minutes: 25   # 처음 한 번만 전체(약 380건, 6분), 다음부터는 새 공고만
         continue-on-error: true
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 scripts/fetch_public.py --jobs-only
+        run: python3 -u scripts/fetch_alio_web.py
       - name: 경기 잡아바(경기데이터드림 Open API) → data/ggjobs.json
         if: ${{ !inputs.skip_jobaba }}
         timeout-minutes: 40   # 넘으면 이 단계만 멈추고 기존 ggjobs.json 유지, 다른 출처 결과는 저장
@@ -56,7 +55,7 @@ jobs:
         run: |
           git config user.name "safeplum-bot"
           git config user.email "actions@users.noreply.github.com"
-          FILES="data/cojobs.json data/rcjobs.json cache/rc_titles.json data/pubjobs.json data/ggjobs.json"
+          FILES="data/cojobs.json data/rcjobs.json cache/rc_titles.json data/pubjobs.json cache/alio_seen.json data/ggjobs.json"
           # 같은 시간에 다른 수집·브리핑이 main 에 올리면 rebase 가 충돌함(2026-12-02 실패) →
           # 이번 결과 파일을 따로 두고, 최신 main 위에 덮어써서 올린다(최대 3번)
           mkdir -p /tmp/out; for f in $FILES; do [ -f "$f" ] && cp "$f" /tmp/out/; done
