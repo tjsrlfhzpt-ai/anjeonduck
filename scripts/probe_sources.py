@@ -1,16 +1,16 @@
 import urllib.request,re,urllib.parse,time
 UA={"User-Agent":"Mozilla/5.0 (compatible; safeplum-jobs/1.0; +https://safeplum.com)"}
-def g(u):
+def g(u,d=None):
     t=time.time()
     try:
-        r=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=30);b=r.read().decode('utf-8','replace');print('##',u,r.status,len(b),round(time.time()-t,1),r.headers.get('Content-Type'));return b
-    except Exception as e: print('##',u,repr(e),getattr(e,'code',''));return ''
-print(g('https://job.alio.go.kr/robots.txt')[:500])
+        r=urllib.request.urlopen(urllib.request.Request(u,data=d,headers=UA),timeout=30);b=r.read().decode('utf-8','replace');print('##',u,d,r.status,len(b),round(time.time()-t,1));return b
+    except Exception as e: print('##',u,repr(e));return ''
 b=g('https://job.alio.go.kr/recruit.do')
-f=re.search(r'<form.*?</form>',b,re.S)
-print(re.sub(r'\n\s*\n+','\n',f[0])[:9000] if f else b[:2000])
-i=b.find('<tbody'); print('TBODY',b[i:i+3500])
-i=b.find('goPage'); print('PAGE',re.findall(r'.{0,80}goPage.{0,120}',b)[:6])
-for q in ({"title":"안전"},{"title":"안전","search_yn":"Y","pageNo":1},{"title":"보건","search_yn":"Y","pageNo":1},{"org_name":"한국전력","search_yn":"Y","pageNo":1}):
-    c=g('https://job.alio.go.kr/recruit.do?'+urllib.parse.urlencode(q)); print(re.findall(r'recruitview\.do\?[^"\']*["\'][^>]*>\s*([^<]{3,80})',c)[:12]); print(re.findall(r'총[^<]{0,20}<[^>]*>[^<]*',c)[:3])
-v=g('https://job.alio.go.kr/recruitview.do?idx=308400'); i=v.find('표준직무'); print(re.sub(r'\n\s*\n+','\n',v[max(0,i-3000):i+4500]))
+i=b.find('근무분야</th>'); s=re.sub(r'\s+',' ',b[i:]); 
+print('INPUTS',re.findall(r'<(?:input|select|option)[^>]*>[^<]{0,30}(?:</?label[^>]*>[^<]{0,20})?',s)[:80])
+print('JS',re.sub(r'\s+',' ',' '.join(re.findall(r'function (?:fn_search|goPage|search\w*)\b.*?\n\s*\}',b,re.S)))[:2500])
+j=b.rfind('<tbody'); print('ROWS',re.sub(r'\s+',' ',b[j-1200:j+3500]))
+def rows(c):
+    k=c.rfind('<tbody'); t=c[k:]; return re.findall(r'idx=(\d+)',t), re.findall(r'goPage\((\d+)\)',c)
+for q in ("ongoing=Y","ing=2","ing=1&pageNo=2","pageNo=30","pageNo=100","detail_code=R600023&pageNo=1"):
+    c=g('https://job.alio.go.kr/recruit.do?'+q); r,p=rows(c); print(r,p[-4:]); print(re.findall(r'<td[^>]*>\s*(\d{1,5})\s*</td>',c[c.rfind('<tbody'):])[:3])
