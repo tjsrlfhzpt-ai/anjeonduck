@@ -196,7 +196,7 @@ def main():
         items.append({"id": f"alio-{k}", "title": r["title"] + (f" — {', '.join(v['units'][:3])}" if v["by"] == "모집단위" else ""), "company": re.sub(r"\(주\)|㈜|주식회사", "", r["org"]).strip(), "region": (v["region"] or r["region"]).replace(",", "·").replace(" ", "") or "원문 확인",
                       "address": "", "job": v["job"], "career": {"신입+경력": "신입·경력"}.get(v["career"], v["career"]) or "원문 확인", "career_detail": {"신입+경력": "신입·경력"}.get(v["career"], v["career"]) or "원문 확인",
                       "education": edu, "employment": emp, "company_type": "공공기관", **({"group": "한국전력공사 계열"} if KEPCO_RE.search(r["org"]) else {}), "industry": "에너지·공공", "deadline": r["deadline"], "posted": r["posted"],
-                      "headcount": v["n"], "match": v["by"], **({"term": "대체인력"} if v["sub"].startswith("예") else {}),
+                      "headcount": v["n"], "match": v["by"], **({"term": "대체인력"} if v["sub"].startswith("예") and v["by"] == "제목" else {}),
                       "source_url": f"{BASE}/recruitview.do?idx={k}", "source_name": "공공기관 채용정보시스템(ALIO)", "origin": "alio"})
     items.sort(key=lambda j: j["posted"], reverse=True)
     for i in items:
