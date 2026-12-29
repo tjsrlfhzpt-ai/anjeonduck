@@ -40,7 +40,7 @@
     POST_NOT_FOUND: "삭제되었거나 없는 글입니다.", NICKNAME_INVALID: "닉네임은 한글·영문·숫자·밑줄 2~12자이며 운영자를 연상시키는 이름은 쓸 수 없습니다.",
     NICKNAME_TAKEN: "이미 쓰고 있는 닉네임입니다.", NICKNAME_COOLDOWN: "닉네임은 7일에 한 번만 바꿀 수 있습니다.",
     JOB_PAUSED: JOB_PAUSED,
-    JOB_META_INVALID: "회사명(2~60자)과 지원 방법(5~300자)을 적고, 마감일은 날짜로 고르거나 비워 두세요.", IMAGES_INVALID: "사진은 3장까지, 이 화면에서 올린 사진만 붙일 수 있습니다.", JOB_DAILY_LIMIT: "채용공고는 하루 5건까지 등록할 수 있습니다.", JOB_BIZNO_INVALID: "사업자등록번호 10자리를 정확히 적어 주세요(직업안정법 시행령 제28조 — 구인자 확인).", JOB_CONTACT_INVALID: "채용 담당 연락처를 회사 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다.", JOB_PAY_REQUIRED: "급여를 적어 주세요. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다.",
+    JOB_META_INVALID: "회사명(2~60자)을 적고, 마감일은 날짜로 고르거나 비워 두세요.", IMAGES_INVALID: "사진은 3장까지, 이 화면에서 올린 사진만 붙일 수 있습니다.", JOB_DAILY_LIMIT: "채용공고는 하루 5건까지 등록할 수 있습니다.", JOB_BIZNO_INVALID: "사업자등록번호 10자리를 확인해 주세요. 한 번 적으면 다음 공고부터 자동으로 채워집니다.", JOB_CONTACT_INVALID: "연락처를 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다.", JOB_PAY_LOW: "적은 시급이 최저임금보다 낮습니다. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다.",
     "Invalid login credentials": "이메일 또는 비밀번호가 맞지 않습니다.", "Email not confirmed": "이메일 인증이 끝나지 않았습니다. 받은 메일의 인증 링크를 눌러 주세요.",
     "email rate limit": "인증 메일 발송이 잠시 막혔습니다. 10분쯤 뒤 다시 눌러 주세요.",
     "over_email_send_rate_limit": "인증 메일 발송이 잠시 막혔습니다. 10분쯤 뒤 다시 눌러 주세요.",
@@ -271,7 +271,9 @@
   function bizFmt(v) { var d = String(v || "").replace(/\D/g, ""); return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5) : String(v || "").trim(); }
   function bizOk(v) { var d = String(v || "").replace(/\D/g, ""); if (!/^\d{10}$/.test(d)) return false; var w = [1, 3, 7, 1, 3, 7, 1, 3, 5], sum = 0; for (var i = 0; i < 9; i++) sum += +d[i] * w[i]; sum += Math.floor(+d[8] * 5 / 10); return (10 - sum % 10) % 10 === +d[9]; }
   // 최저임금(고용노동부 고시): 2026년 시간급 10,320원, 2027년 10,700원
-  function minWageLabel() { return new Date() >= new Date("2027-01-01T00:00:00+09:00") ? "2027년 시간급 10,700원" : "2026년 시간급 10,320원"; }
+  function minWage() { return new Date() >= new Date("2027-01-01T00:00:00+09:00") ? 10700 : 10320; }
+  // '시급 9,000원'·'시급 1만원'처럼 시급으로 적은 금액만 최저임금과 비교한다(월급·연봉은 근로시간을 몰라 비교하지 않음)
+  function payLow(v) { var m = /(?:시급|시간급|시간당)\s*[:：]?\s*(\d[\d,]*(?:\.\d+)?)\s*(만)?/.exec(String(v || "")); if (!m) return false; var n = parseFloat(m[1].replace(/,/g, "")) * (m[2] ? 10000 : 1); return n >= 1000 && n < minWage(); }
   function jobState(m) {
     var d = m && /^\d{4}-\d{2}-\d{2}$/.test(m.deadline || "") ? m.deadline : "";
     if (!d) return { cls: "cm-st-ans", text: "상시", closed: false };
@@ -577,7 +579,7 @@
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fin, function () { window.prompt("아래 내용을 복사하세요", t); });
             else window.prompt("아래 내용을 복사하세요", t);
           } }, "제목·링크 복사")) : null,
-        job ? h("div", { class: "cm-apply" }, h("b", null, "지원 방법"), /^https:\/\/\S+$/.test(jm.apply || "") ? h("a", { class: "btn" + (jst.closed ? " btn-ghost" : ""), href: jm.apply, target: "_blank", rel: "nofollow ugc noopener" }, "지원 페이지 열기") : h("span", null, rich(jm.apply || ""))) : null,
+        job ? h("div", { class: "cm-apply" }, h("b", null, "지원 방법"), /^https:\/\/\S+$/.test(jm.apply || "") ? h("a", { class: "btn" + (jst.closed ? " btn-ghost" : ""), href: jm.apply, target: "_blank", rel: "nofollow ugc noopener" }, "지원 페이지 열기") : h("span", null, rich(jm.apply || (jm.contact ? jm.contact + " 로 문의·지원" : "")))) : null,
         TALK ? h("p", { class: "cm-post-like" }, (LB["post:" + post.id] = likeBtn("post", post.id, post.like_count, false, mine))) : null);
       // 답글: 한 단계만 — 답글의 답글은 같은 댓글 아래에 '@닉네임'을 붙여 이어 쓴다
       var byId = {}, kids = {};
@@ -718,24 +720,41 @@
       var pm = (post && post.meta) || {}, sm = saved.meta || {};
       function jv(k) { return sm[k] != null ? sm[k] : (pm[k] || ""); }
       var J = {
-        company: h("input", { type: "text", maxlength: "60", placeholder: "회사명 (필수)", "aria-label": "회사명", value: jv("company") }),
-        region: h("input", { type: "text", maxlength: "40", placeholder: "근무지 (예: 경기 화성)", "aria-label": "근무지", value: jv("region") }),
-        career: h("input", { type: "text", maxlength: "40", placeholder: "경력 (예: 신입·경력 3년 이상)", "aria-label": "경력", value: jv("career") }),
-        employment: h("select", { "aria-label": "고용형태" }, ["", "정규직", "계약직", "파견·도급", "인턴", "기타"].map(function (v) { return h("option", { value: v }, v || "고용형태 선택"); })),
+        company: h("input", { type: "text", maxlength: "60", autocomplete: "organization", "aria-label": "회사명", value: jv("company") }),
+        contact: h("input", { type: "text", maxlength: "60", placeholder: "전화 또는 이메일", "aria-label": "연락처", value: jv("contact") }),
+        // 직업안정법 제25조(2026-12-10 시행): 구인자를 확인할 수 없는 구인광고 게재 금지 → 사업자등록번호는 남기고, 지난 공고에서 자동으로 채운다
+        bizno: h("input", { type: "text", inputmode: "numeric", maxlength: "12", placeholder: "숫자 10자리", "aria-label": "사업자등록번호", value: jv("bizno") }),
+        region: h("input", { type: "text", maxlength: "40", placeholder: "예: 경기 화성", "aria-label": "근무지", value: jv("region") }),
+        pay: h("input", { type: "text", maxlength: "60", placeholder: "예: 연봉 4,000만원, 회사 내규", "aria-label": "급여", value: jv("pay") }),
+        career: h("input", { type: "text", maxlength: "40", placeholder: "예: 신입, 경력 3년 이상", "aria-label": "경력", value: jv("career") }),
+        employment: h("select", { "aria-label": "고용형태" }, ["", "정규직", "계약직", "파견·도급", "인턴", "기타"].map(function (v) { return h("option", { value: v }, v || "선택 안 함"); })),
         deadline: h("input", { type: "date", "aria-label": "마감일" }),
-        apply: h("input", { type: "text", maxlength: "300", placeholder: "지원 방법 (필수) — 채용 페이지 주소(https://…) 또는 접수 방법", "aria-label": "지원 방법", value: jv("apply") }),
-        // 직업안정법 시행령 제28조: 구인자 신원(업체명·사업자등록번호·연락처) 확인, 최저임금 미달 구인정보 게재 금지
-        bizno: h("input", { type: "text", inputmode: "numeric", maxlength: "12", placeholder: "사업자등록번호 (필수, 10자리)", "aria-label": "사업자등록번호", value: jv("bizno") }),
-        contact: h("input", { type: "text", maxlength: "60", placeholder: "채용 담당 연락처 (필수) — 회사 전화 또는 이메일", "aria-label": "채용 담당 연락처", value: jv("contact") }),
-        pay: h("input", { type: "text", maxlength: "60", placeholder: "급여 (필수) — 예: 연봉 4,000만원 / 월 300만원 / 회사 내규", "aria-label": "급여", value: jv("pay") })
+        apply: h("input", { type: "text", maxlength: "300", placeholder: "비워 두면 위 연락처로 안내", "aria-label": "지원 방법", value: jv("apply") })
       };
-      var payOk = h("input", { type: "checkbox", "aria-label": "최저임금 이상 확인" }); payOk.checked = !!(pm.pay || sm.pay);
+      // 비워 둔 채 저장한 지원 방법(=연락처)·급여(=문의)는 수정 화면에서 다시 빈칸으로 보인다
+      if (J.apply.value && J.apply.value === J.contact.value) J.apply.value = "";
+      if (J.pay.value === "문의") J.pay.value = "";
       J.employment.value = jv("employment"); J.deadline.value = jv("deadline");
       function jmeta() { var o = {}; Object.keys(J).forEach(function (k) { o[k] = J[k].value.trim(); }); o.bizno = bizFmt(o.bizno); return o; }
-      var jbox = h("div", { class: "cm-jobf" }, h("div", { class: "cm-row2 cm-row2e" }, J.company, J.region), h("div", { class: "cm-row3" }, J.career, J.employment, h("label", { class: "cm-dl" }, h("span", null, "마감일"), J.deadline)),
-        J.apply, h("div", { class: "cm-row2 cm-row2e" }, J.bizno, J.contact), J.pay,
-        h("label", { class: "cm-chk" }, payOk, " 이 공고의 임금은 최저임금(" + minWageLabel() + ") 이상입니다"),
-        h("p", { class: "hint" }, "마감일을 비워 두면 '상시 채용'으로 표시됩니다. 직업안정법 시행령 제28조에 따라 업체명·사업자등록번호·연락처로 구인자를 확인할 수 없거나 연락처가 사서함 등인 공고, 최저임금에 못 미치는 공고는 올릴 수 없습니다."));
+      var jhint = h("small", { class: "hint" }, "구인자 확인용(직업안정법 제25조). 처음 한 번만 적으면 다음 공고부터 자동으로 채워집니다.");
+      var jmore = h("details", { class: "cm-jmore" }, h("summary", null, "근무지·급여·마감일 더 적기 (선택)"),
+        h("div", { class: "cm-row2e" }, field("근무지", J.region), field("급여", J.pay), field("경력", J.career), field("고용형태", J.employment), field("마감일", J.deadline, "비워 두면 상시 채용"), field("지원 방법", J.apply)));
+      jmore.open = ["region", "pay", "career", "employment", "deadline", "apply"].some(function (k) { return !!J[k].value; });
+      var jbox = h("div", { class: "cm-jobf" }, h("div", { class: "cm-row2e" }, field("회사명", J.company), field("연락처", J.contact)),
+        h("label", { class: "cm-f" }, h("span", null, "사업자등록번호"), J.bizno, jhint), jmore,
+        h("p", { class: "hint" }, "최저임금(시간급 " + minWage().toLocaleString() + "원)에 못 미치는 공고는 올릴 수 없습니다."));
+      // 지난 공고의 회사명·연락처·사업자등록번호를 빈칸에만 채운다(다른 기기에서도 되도록 서버의 본인 글에서 읽는다)
+      var jfilled = false;
+      function fillLast() {
+        if (jfilled || post || !ME) return; jfilled = true;
+        sb.from("posts").select("meta").eq("board", "job").eq("author_id", ME.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).then(function (r) {
+          var m = r.data && r.data[0] && r.data[0].meta; if (!m) return;
+          var same = !J.company.value.trim() || J.company.value.trim() === m.company, n = 0;   // 다른 회사 공고를 쓰는 중이면 채우지 않는다
+          if (!same) return;
+          ["company", "contact", "bizno"].forEach(function (k) { if (!J[k].value.trim() && m[k]) { J[k].value = m[k]; n++; } });
+          if (n) { jhint.textContent = "지난 공고에서 불러왔습니다. 다른 회사면 고쳐 주세요."; tick(); }
+        }, function () {});
+      }
       // 사진 첨부(모든 게시판)
       var imgs = imgList(saved.meta && saved.meta.images ? saved.meta : pm), imgs0 = imgList(pm);
       var pick = h("input", { type: "file", accept: "image/*", multiple: true, class: "cm-file", "aria-label": "사진 선택" });
@@ -760,16 +779,19 @@
                 function (e) { console.error("[게시판] 사진", e); out.textContent = imgErr(e); out.hidden = false; })
           .then(function () { btn.disabled = false; drawImgs(); tick(); });
       });
+      var imgHint = h("p", { class: "hint" });
       var imgBox = h("div", { class: "cm-imgf" }, h("p", { class: "cm-imgf-h" }, pickBtn, pst, pick), thumbs,
-        h("p", { class: "hint" }, "최대 3장 · 얼굴·명찰·차량번호·사업장명이 보이면 가리고 올립니다."));
+        imgHint);
       // 수정할 때 제목 앞 [업종]은 떼어 업종 칸으로
       (function () { var m0 = SHARE_RE.exec(title.value); if (m0 && SHARE_INDS.indexOf(m0[1]) >= 0) { indSel.value = m0[1]; title.value = title.value.slice(m0[0].length); } })();
       function syncShare() { var on = selB.value === "free" && selC.value === SHARE_CAT; indSel.hidden = !on; shareNote.hidden = !on; }
       selB.addEventListener("change", syncShare); selC.addEventListener("change", syncShare);
+      var privHint = h("span", { class: "hint" }, "실명·연락처·사업장명은 쓰지 않습니다.");
       function syncJob() {
-        var on = selB.value === "job"; jbox.hidden = !on;
-        title.placeholder = on ? "예) 안전관리자 경력직 채용" : "2~80자";
-        body.placeholder = on ? "담당 업무, 자격 요건, 근무 조건, 전형 절차" : greetNew ? "예) 경기 남부 제조업 안전관리자 2년차입니다." : selB.value === "qna" ? "예) 50인 미만 제조업인데 안전보건관리담당자를 따로 둬야 하나요? 지금은 공장장이 겸직합니다." : "예) 야간 정비 때 LOTO 어떻게 하세요? 저희는 개인 자물쇠만 쓰는데 교대 때 열쇠 인계가 문제입니다.";
+        var on = selB.value === "job"; jbox.hidden = !on; if (on) fillLast();
+        title.required = body.required = !on; privHint.hidden = on; imgHint.textContent = on ? "최대 3장 · 공고 이미지를 올릴 수 있습니다." : "최대 3장 · 얼굴·명찰·차량번호·사업장명이 보이면 가리고 올립니다.";
+        title.placeholder = on ? "비워 두면 자동으로 만듭니다 (예: ○○건설 안전관리자 채용)" : "2~80자";
+        body.placeholder = on ? "가지고 있는 공고문을 그대로 붙여 넣으세요. 공고 이미지만 올려도 됩니다." : greetNew ? "예) 경기 남부 제조업 안전관리자 2년차입니다." : selB.value === "qna" ? "예) 50인 미만 제조업인데 안전보건관리담당자를 따로 둬야 하나요? 지금은 공장장이 겸직합니다." : "예) 야간 정비 때 LOTO 어떻게 하세요? 저희는 개인 자물쇠만 쓰는데 교대 때 열쇠 인계가 문제입니다.";
       }
       selB.addEventListener("change", syncJob); syncJob(); syncShare(); navJob(selB.value === "job"); selB.addEventListener("change", function () { navJob(selB.value === "job"); });
       function tick() { cnt.textContent = body.value.length.toLocaleString() + " / 5,000자"; var dm = jmeta(); dm.images = imgs.slice(); draft(key, { title: title.value, body: body.value, category: selC.value, meta: dm }); }
@@ -783,15 +805,20 @@
           t = "[" + indSel.value + "] " + t.replace(SHARE_RE, "");
           if (t.length > 80) { out.textContent = "업종 표시를 포함해 제목이 80자를 넘습니다. 제목을 조금 줄여 주세요."; out.hidden = false; title.focus(); return; }
         }
+        var isJob = selB.value === "job", mt = isJob ? jmeta() : null;
+        if (isJob) {   // 비워 둔 제목·내용·지원 방법은 적어 준 내용으로 채운다
+          if (mt.company.length < 2) { out.textContent = "회사명을 적어 주세요."; out.hidden = false; J.company.focus(); return; }
+          if (!t) t = (mt.company + " " + (selC.value && selC.value !== "기타" ? selC.value : "안전·보건 담당자") + " 채용").slice(0, 80);
+          if (bd.length < 5) bd = (bd ? bd + "\n" : "") + (imgs.length ? "자세한 내용은 첨부한 공고 이미지를 확인해 주세요." : "자세한 내용은 연락처로 문의해 주세요.");
+        }
         if (t.length < 2) { out.textContent = ERR.posts_title_check; out.hidden = false; title.focus(); return; }
         if (bd.length < 5) { out.textContent = ERR.posts_body_check; out.hidden = false; body.focus(); return; }
-        var isJob = selB.value === "job", mt = isJob ? jmeta() : null;
         if (isJob && !post && !JOB_POST) { out.textContent = JOB_PAUSED; out.hidden = false; return; }
-        if (isJob && (mt.company.length < 2 || mt.apply.length < 5)) { out.textContent = ERR.JOB_META_INVALID; out.hidden = false; (mt.company.length < 2 ? J.company : J.apply).focus(); return; }
-        if (isJob && !post && !bizOk(mt.bizno)) { out.textContent = "사업자등록번호 10자리를 정확히 적어 주세요(직업안정법 시행령 제28조 — 구인자 확인)."; out.hidden = false; J.bizno.focus(); return; }
-        if (isJob && !post && (mt.contact.length < 7 || /사서함|P\.?\s*O\.?\s*Box/i.test(mt.contact) || !(/@/.test(mt.contact) || /\d{2,4}-?\d{3,4}-?\d{4}/.test(mt.contact)))) { out.textContent = "채용 담당 연락처를 회사 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다."; out.hidden = false; J.contact.focus(); return; }
-        if (isJob && !post && (mt.pay.length < 2 || !payOk.checked)) { out.textContent = "급여를 적고, 최저임금 이상인지 확인란에 체크해 주세요. 최저임금에 못 미치는 구인정보는 올릴 수 없습니다."; out.hidden = false; (mt.pay.length < 2 ? J.pay : payOk).focus(); return; }
-        if (isJob && /^http:\/\//i.test(mt.apply)) { out.textContent = "지원 페이지 주소는 https:// 로 시작해야 합니다."; out.hidden = false; J.apply.focus(); return; }
+        if (isJob && !bizOk(mt.bizno) && !(post && !pm.bizno)) { out.textContent = "사업자등록번호 10자리를 확인해 주세요. 한 번 적으면 다음 공고부터 자동으로 채워집니다."; out.hidden = false; J.bizno.focus(); return; }
+        if (isJob && (mt.contact.length < 7 || /사서함|P\.?\s*O\.?\s*Box/i.test(mt.contact) || !(/@/.test(mt.contact) || /\d{2,4}-?\d{3,4}-?\d{4}/.test(mt.contact)))) { out.textContent = "연락처를 전화번호나 이메일로 적어 주세요. 사서함 주소는 쓸 수 없습니다."; out.hidden = false; J.contact.focus(); return; }
+        if (isJob && payLow(mt.pay)) { out.textContent = ERR.JOB_PAY_LOW; out.hidden = false; jmore.open = true; J.pay.focus(); return; }
+        if (isJob && /^http:\/\//i.test(mt.apply)) { out.textContent = "지원 페이지 주소는 https:// 로 시작해야 합니다."; out.hidden = false; jmore.open = true; J.apply.focus(); return; }
+        if (isJob) { mt.apply = mt.apply || mt.contact; mt.pay = mt.pay || "문의"; }   // 비워 두면 연락처로 안내
         function askVerify() {
           vslot.textContent = "";
           add(vslot, verifyBox(function () { vslot.textContent = ""; var f = btn.form; if (f.requestSubmit) f.requestSubmit(); else btn.click(); }, true));
@@ -819,7 +846,7 @@
         }, function (e) { out.textContent = msg(e) + " 작성하던 내용은 이 브라우저에 임시 저장되어 있습니다."; out.hidden = false; busy(btn, false, post ? "수정 저장" : "등록"); });
       } },
         h("div", { class: "cm-row2" }, field("게시판", selB), field("분류", selC)), indSel, shareNote, jbox, field("제목", title), field("내용", body),
-        h("p", { class: "cm-cnt" }, h("span", { class: "hint" }, "실명·연락처·사업장명은 쓰지 않습니다."), cnt), imgBox, out, vslot,
+        h("p", { class: "cm-cnt" }, privHint, cnt), imgBox, out, vslot,
         h("p", { class: "hint cm-wfoot" }, "게시 닉네임 ", h("b", null, ME.nickname), " · ", h("a", { href: REL + "board/rules/", target: "_blank" }, "이용수칙"), " · 작성 중인 내용은 이 브라우저에 임시 저장"),
         h("p", { class: "btns cm-wbtns" }, btn, h("a", { class: "btn btn-ghost", href: post ? url("view", { id: post.id }) : url("", { b: b }) }, "취소"))));
     }
