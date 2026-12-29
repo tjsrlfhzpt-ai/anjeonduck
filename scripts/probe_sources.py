@@ -1,16 +1,14 @@
-import urllib.request,re,urllib.parse,time
+import urllib.request,re,sys,json
+sys.argv=['x']
 UA={"User-Agent":"Mozilla/5.0 (compatible; safeplum-jobs/1.0; +https://safeplum.com)"}
-def g(u,d=None):
-    t=time.time()
+for u in("https://job.alio.go.kr/recruit.do","https://job.cleaneye.go.kr/robots.txt","https://job.cleaneye.go.kr/","https://job.cleaneye.go.kr/user/recruitment.do","https://www.cleaneye.go.kr/robots.txt"):
     try:
-        r=urllib.request.urlopen(urllib.request.Request(u,data=d,headers=UA),timeout=30);b=r.read().decode('utf-8','replace');print('##',u,d,r.status,len(b),round(time.time()-t,1));return b
-    except Exception as e: print('##',u,repr(e));return ''
-b=g('https://job.alio.go.kr/recruit.do')
-i=b.find('근무분야</th>'); s=re.sub(r'\s+',' ',b[i:]); 
-print('INPUTS',re.findall(r'<(?:input|select|option)[^>]*>[^<]{0,30}(?:</?label[^>]*>[^<]{0,20})?',s)[:80])
-print('JS',re.sub(r'\s+',' ',' '.join(re.findall(r'function (?:fn_search|goPage|search\w*)\b.*?\n\s*\}',b,re.S)))[:2500])
-j=b.rfind('<tbody'); print('ROWS',re.sub(r'\s+',' ',b[j-1200:j+3500]))
-def rows(c):
-    k=c.rfind('<tbody'); t=c[k:]; return re.findall(r'idx=(\d+)',t), re.findall(r'goPage\((\d+)\)',c)
-for q in ("ongoing=Y","ing=2","ing=1&pageNo=2","pageNo=30","pageNo=100","detail_code=R600023&pageNo=1"):
-    c=g('https://job.alio.go.kr/recruit.do?'+q); r,p=rows(c); print(r,p[-4:]); print(re.findall(r'<td[^>]*>\s*(\d{1,5})\s*</td>',c[c.rfind('<tbody'):])[:3])
+        b=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=25).read().decode('utf-8','replace'); print('##',u,len(b)); 
+        if 'alio' in u: print('SEL',re.findall(r'<select[^>]*>\s*<option value="10"[^>]*>',b), re.findall(r'[^\n]*(?:pageSet|setPage|rowCnt|pageSize)[^\n]*',b)[:8])
+        else: print(re.sub(r'\s+',' ',b)[:1500]); print(sorted(set(re.findall(r'(?:href|action)="([^"#]+\.do[^"]*)"',b)))[:40])
+    except Exception as e: print('##',u,repr(e))
+import fetch_alio_web as f
+try: f.main()
+finally:
+    import os
+    print('NEARMISS'); s=json.load(open('cache/alio_seen.json'))['items'] if os.path.exists('cache/alio_seen.json') else {}
