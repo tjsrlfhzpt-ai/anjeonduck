@@ -179,7 +179,7 @@
       if (u.any) { row(3, "해당 인원", H(8 * k2)); row(4, "해당 인원", H(2 * k2)); }
       var full = sec("legal").defaults.map(function (d, r) { return d.map(function (v, c) { var x = st["t.legal." + r + "." + c]; return x !== undefined ? x : v; }); });
       api.setTable("legal", full);
-      try { localStorage.setItem(UI, JSON.stringify(ui)); } catch (e) {}
+      delete ui.draft; try { localStorage.setItem(UI, JSON.stringify(ui)); } catch (e) {}
       api.commit(p.g.name + " " + u.year + "년 계획 " + p.rows.length + "건을 넣었습니다 — 강사·일정·주제를 사업장에 맞게 고치세요");
       var t = document.getElementById("paper"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -286,7 +286,7 @@
     }
 
     // ---------- 화면
-    function num0(k) { var n = count(k); return n == null ? "" : S(n); }
+    function num0(k) { var n = count(k), d = (ui.draft || {})[k]; return d != null ? S(d) : n == null ? "" : S(n); }   // 계획을 만들기 전에 적던 인원은 draft 에
     var now = new Date(), y0 = (/\d{4}/.exec(api.val("f.year")) || [String(now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0))])[0];
     var gi = D.ind.map(function (g) { return g.name; }).indexOf(api.val("f.ind")); if (gi < 0) gi = ui.ind != null && D.ind[+ui.ind] ? +ui.ind : 0;
     function sel(id, l, opts, v) { return '<label class="field"><span class="label">' + l + '</span><select class="sort" id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (S(v) === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>"; }
@@ -340,6 +340,12 @@
     document.getElementById("epSpGo").addEventListener("click", addSpecial);
     document.getElementById("epInd").addEventListener("change", drawSp);
     document.getElementById("epSp").addEventListener("change", spCount);
+    // 적던 값은 새로 고쳐도 남는다. 계획을 만들면 인원은 문서의 기본 정보 칸으로 옮겨 간다
+    box.addEventListener("input", function (ev) {
+      var k = { epNf: "n_other", epNo: "n_office", epNs: "n_sup" }[ev.target.id]; if (!ev.target.id || ev.target.dataset.sp) return;
+      read(); if (k) { ui.draft = ui.draft || {}; ui.draft[k] = ev.target.value.slice(0, 6); }
+      try { localStorage.setItem(UI, JSON.stringify(ui)); } catch (e) {}
+    });
     box.hidden = false; drawSp();
     window.SPFormLive = live; live();
   }
