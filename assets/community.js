@@ -19,6 +19,7 @@
   var CAT_OLD = { "현장 이야기": "현장·일상", "잡담": "현장·일상", "자격·교육": "진로·자격", "이직·진로": "진로·자격" };
   // 운영자 정리([정리] 글·묻고 답한 FAQ): 기본 목록에서 빼고 칩 하나로 모은다. 열이 없으면(SQL 실행 전) 거르지 않는다
   var DG = "digest,";
+  var HD = "hidden_at,";   // 2026-12-31 숨긴 글(운영자·작성자만 조회됨 — 서버 읽기 정책 supabase/hide_post_2026-12-31.sql)
   var DG_NAME = { free: "운영자 정리", qna: "자주 묻는 질문" };
   function noDig(e) { return /digest/.test(String((e && e.message) || "")); }
   // 제목 규칙은 분류가 생기기 전(12/16 이전) 글에만 — 그 뒤 "산재보험 가입했는데…" 같은 실무 글이 빠지지 않게(레드팀 D-19)
@@ -411,7 +412,7 @@
     navJob(b === "job");
     loading();
     var job = b === "job";
-    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + (b === "qna" ? AX : "") + (b !== "job" ? DG : "") + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
+    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + HD + (b === "qna" ? AX : "") + (b !== "job" ? DG : "") + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
       .eq("board", b).order("notice", { ascending: false }).order("created_at", { ascending: false }).range((p - 1) * PER, p * PER - 1);
     var home = b === "free" && !cat && !kw;
     if (cat === GREET_CAT && b === "free") q = q.or(GREET_OR);
@@ -428,6 +429,7 @@
     Promise.all([q, hot.then(function (r) { return r; }, function () { return { data: [] }; })]).then(function (res) {
       var r = res[0], hotRows = (res[1] && res[1].data) || [];
       if (r.error && NICKCOL && /author_nick/.test(String(r.error.message || ""))) { NICKCOL = ""; return pageList(); }
+      if (r.error && HD && /hidden_at/.test(String(r.error.message || ""))) { HD = ""; return pageList(); }
       if (r.error && DG && noDig(r.error)) { DG = ""; return pageList(); }
       if (r.error && AX && noAns(r.error)) { AX = ""; return pageList(); }
       if (r.error && PX && noCols(r.error)) { PX = ""; CX = ""; return pageList(); }
@@ -451,7 +453,7 @@
         var qs_ = qna && !x.notice ? (x.accepted_comment_id ? h("span", { class: "cm-qs cm-qs-ok" }, "채택") : !(x.answer_count != null ? x.answer_count : x.comment_count) ? h("span", { class: "cm-qs" }, "답변 대기") : null) : null;
         return h("li", { class: x.notice ? "is-notice" : hotRow ? "is-hot" : null }, h("a", { href: url("view", { id: x.id }) },
           h("span", { class: "cm-r-c" }, c),
-          h("span", { class: "cm-r-t" }, qs_, h("span", { class: "cm-r-tt" }, x.title), x.comment_count ? h("em", { class: "cm-r-n", "aria-label": (qna ? "답변 " : "댓글 ") + x.comment_count + "개" }, "[" + x.comment_count + "]") : null),
+          h("span", { class: "cm-r-t" }, x.hidden_at ? h("span", { class: "cm-qs cm-qs-hid" }, "숨김") : null, qs_, h("span", { class: "cm-r-tt" }, x.title), x.comment_count ? h("em", { class: "cm-r-n", "aria-label": (qna ? "답변 " : "댓글 ") + x.comment_count + "개" }, "[" + x.comment_count + "]") : null),
           h("span", { class: "cm-r-a" }, nick(x)),
           h("time", { class: "cm-r-d", datetime: x.created_at }, when(x.created_at)),
           h("span", { class: "cm-r-l", "aria-label": x.like_count ? "공감 " + x.like_count : null }, x.like_count ? "공감 " + (x.like_count > 999 ? "999+" : x.like_count) : "")));
@@ -556,9 +558,11 @@
         !mine ? h("button", { type: "button", onclick: report("post", post.id) }, "신고") : null,
         admin ? h("button", { type: "button", onclick: rpc("admin_set_notice", { p_id: post.id, p_on: !post.notice }, post.notice ? "공지를 해제할까요?" : "이 글을 공지로 올릴까요?", pageView) }, post.notice ? "공지 해제" : "공지 지정") : null,
         admin && post.board !== "job" && "digest" in post ? h("button", { type: "button", onclick: rpc("admin_set_digest", { p_id: post.id, p_on: !post.digest }, post.digest ? "이 글을 기본 목록으로 되돌릴까요?" : "이 글을 '" + DG_NAME[post.board] + "'으로 옮길까요? 기본 목록에서 빠지고 검색에는 나옵니다.", pageView) }, post.digest ? DG_NAME[post.board] + "에서 빼기" : DG_NAME[post.board] + "로 옮기기") : null,
+        admin && "hidden_at" in post ? h("button", { type: "button", onclick: rpc("admin_set_hidden", { p_id: post.id, p_on: !post.hidden_at }, post.hidden_at ? "숨김을 해제할까요? 모든 방문자가 다시 볼 수 있습니다." : "이 글을 숨길까요? 운영자와 작성자만 볼 수 있고, 다른 방문자에게는 목록·검색·주소 어디에서도 보이지 않습니다. 언제든 해제할 수 있습니다.", pageView) }, post.hidden_at ? "숨김 해제" : "숨기기") : null,
         admin && !mine && post.author ? h("a", { href: url("admin", { tab: "members", q: post.author.nickname }) }, "작성자 관리") : null]);
       var art = h("article", { class: "cm-post" },
         h("p", { class: "cm-post-cat" }, h("a", { href: url("", { b: post.board }) }, BOARDS[post.board]), post.category ? [" › ", h("a", { href: url("", { b: post.board, c: post.category }) }, post.category)] : null, post.notice ? " › 공지" : ""),
+        post.hidden_at ? h("p", { class: "cm-hid", role: "note" }, h("b", null, "숨긴 글"), " 운영자와 작성자만 볼 수 있습니다.") : null,
         h("h1", { class: "cm-post-t" }, post.title),
         h("div", { class: "cm-post-meta" }, h("span", null, nick(post), " · ", h("time", { datetime: post.created_at }, when(post.created_at, true)), post.updated_at ? " · 수정됨" : "",
           job ? "" : " · " + word + " " + cms.length, TALK && post.like_count ? " · 공감 " + post.like_count : ""), postMenu),
@@ -1037,7 +1041,7 @@
     document.title = "운영 관리 | " + document.title.split(" | ").pop();
     if (!ME) { location.href = url("account", { next: location.pathname + location.search }); return; }
     if (ME.role !== "admin") return show(note("운영자만 볼 수 있는 화면입니다.", "err"), h("p", { class: "btns" }, h("a", { class: "btn btn-ghost", href: url("") }, "게시판으로")));
-    var TABS = [["stats", "현황"], ["reports", "신고"], ["members", "회원"], ["deleted", "삭제한 글"], ["log", "처리 기록"], ["access", "접속 기록"], ["backup", "백업"]];
+    var TABS = [["stats", "현황"], ["reports", "신고"], ["members", "회원"], ["deleted", "숨김·삭제"], ["log", "처리 기록"], ["access", "접속 기록"], ["backup", "백업"]];
     var tab = TABS.some(function (t) { return t[0] === qs("tab"); }) ? qs("tab") : "stats", box = h("div", { class: "cm-adm-body" });
     function go(t, extra) { var p = { tab: t }; for (var k in extra || {}) p[k] = extra[k]; history.replaceState(null, "", url("admin", p)); tab = t; draw(); }
     function head() {
@@ -1173,6 +1177,19 @@
           h("p", { class: "src-note" }, "정지된 회원은 글·댓글을 새로 쓰거나 고칠 수 없고, 읽기·자기 글 삭제·신고는 할 수 있습니다. 강제 탈퇴는 계정을 바로 삭제하며 되돌릴 수 없습니다.")];
       });
     }
+    // 숨긴 글 모아 보기(삭제와 달리 기한 없이 남고, 해제하면 바로 다시 보인다)
+    function hiddenBox() {
+      var box = h("div", { class: "cm-adm-hid" });
+      sb.from("posts").select("id,board,title,created_at,hidden_at," + NICKCOL + "author:profiles(nickname)").is("deleted_at", null).not("hidden_at", "is", null).order("hidden_at", { ascending: false }).limit(100).then(function (r) {
+        if (r.error) return;
+        add(box, [h("h3", { class: "h-sm" }, "숨긴 글 " + r.data.length), table(["게시판", "제목", "작성자", "숨긴 때", "조치"], r.data.map(function (x) {
+          return h("tr", null, h("td", null, h("span", { class: "cm-cat" }, BOARDS[x.board])), h("td", null, h("a", { href: url("view", { id: x.id }) }, x.title)), h("td", null, nick(x)),
+            h("td", { class: "cm-meta" }, h("time", { datetime: x.hidden_at }, when(x.hidden_at, true))),
+            h("td", { class: "cm-adm-acts" }, h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: function () { call("admin_set_hidden", { p_id: x.id, p_on: false }, "이 글을 모든 방문자에게 다시 보이게 할까요?"); } }, "숨김 해제")));
+        }), "숨긴 글이 없습니다.")]);
+      });
+      return box;
+    }
     function drawDeleted() {
       load("admin_deleted", {}, function (rows) {
         return [table(["종류", "내용", "작성자", "삭제", "조치"], rows.map(function (r) {
@@ -1181,6 +1198,7 @@
             h("td", { class: "cm-meta" }, h("time", { datetime: r.deleted_at }, when(r.deleted_at, true)), " · " + (r.by_self ? "본인" : "운영자")),
             h("td", { class: "cm-adm-acts" }, h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: function () { call("admin_restore", { p_kind: r.kind, p_id: r.id }, "이 " + (r.kind === "post" ? "글" : "댓글") + "을 다시 보이게 할까요?"); } }, "복구")));
         }), "삭제한 글·댓글이 없습니다."),
+        hiddenBox(),
         h("p", { class: "src-note" }, "삭제한 글은 3개월 동안 운영자만 볼 수 있게 보관한 뒤 완전히 지워집니다. 본인이 지운 글을 복구할 때는 신중하게 판단하세요.")];
       });
     }

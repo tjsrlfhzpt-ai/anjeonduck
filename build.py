@@ -4111,7 +4111,16 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
   {f'<nav class="bdn" aria-label="이전·다음 글">{nav}</nav>' if nav else ''}
   {f'<section class="bdr"><h2 class="h-sm">{e(BOARD_NAMES[bk])}의 다른 글</h2><ul>{rel_list}</ul></section>' if rel_list else ''}
 </article></section><aside class="col-side stack"><div class="side-box"><h2 class="h-sm">게시판 안내</h2><ul class="bul hint"><li>읽기는 누구나, 쓰기는 회원만 할 수 있습니다.</li><li>개인·사업장을 알아볼 수 있는 정보는 적지 마세요.</li></ul><p class="btns" style="margin-top:12px"><a class="btn btn-sm btn-ghost" href="../../rules/">이용수칙</a><a class="btn btn-sm btn-ghost" href="../../write/">글쓰기</a></p></div></aside></div>
-<script type="application/ld+json">{ld_json}</script>"""
+<script type="application/ld+json">{ld_json}</script>
+<script>(function(){{ /* 2026-12-31 빌드 뒤에 숨기거나 지운 글: 이 정적 페이지가 다음 빌드까지 남으므로 공개 여부를 확인해 가린다 */
+  fetch({ld_safe(cm_url.rstrip("/") + "/rest/v1/posts?select=id&deleted_at=is.null&id=eq." + str(pid))},{{headers:{{apikey:{ld_safe(cm_key)}}}}}).then(function(r){{return r.ok?r.json():null}}).then(function(d){{
+    if(!Array.isArray(d)||d.length)return;
+    document.title="볼 수 없는 글 | SafePlum";document.querySelectorAll('script[type="application/ld+json"]').forEach(function(x){{x.remove()}});
+    var h=document.querySelector(".bp-head h1"),m=document.querySelector(".bp-head .bp-m"),b=document.querySelector("article.bp");if(h)h.textContent="볼 수 없는 글입니다";if(m)m.remove();
+    if(b)b.innerHTML='<p>숨겨졌거나 삭제된 글입니다.</p><p class="btns"><a class="btn btn-ghost" href="../../">게시판으로</a></p>';
+    var n=document.createElement("meta");n.name="robots";n.content="noindex";document.head.appendChild(n);
+  }}).catch(function(){{}});
+}})();</script>"""
                 gr = bp_greet(p)
                 write(f"board/post/{pid}/index.html", page(site, "../../../", f"board/post/{pid}/", f'{p["title"]} — {BOARD_NAMES[bk]}', body, desc=desc_txt or p["title"], active="board/"), noindex=gr)
                 if not gr:
