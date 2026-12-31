@@ -3810,6 +3810,7 @@ var h=location.hash.slice(1),r=h&&document.getElementById(h);if(r&&r.tagName==="
                 QA_REFS[_x["id"]] = _r
     if GQ:
         gm, gitems = GQ["meta"], GQ["items"]
+        _QDESC = set()
         OLD = "2020-01-16"  # 산업안전보건법 전부개정 시행일. 그 전 해석은 조문 번호가 현행과 다를 수 있다
 
         def gq_paras(t):
@@ -3992,8 +3993,12 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 <script>(function(){{var b=document.querySelector("[data-copy]");if(!b)return;b.addEventListener("click",function(){{var u=location.href.split("#")[0];(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){{b.textContent="복사했습니다";setTimeout(function(){{b.textContent="링크 복사";}},1600);}},function(){{prompt("아래 주소를 복사하세요",u);}});}});}})();</script>"""
             if re.match(r"^\d{4}-\d{2}-\d{2}$", str(x.get("d") or "")):
                 LM_EXTRA[f"laws/qa/{x['id']}/"] = x["d"]
+            _qdesc = (f'[{x["c"]}] ' + re.sub(r"\s+", " ", x["q"]))[:150]
+            if _qdesc in _QDESC:   # 질의 문장이 같은 회신이 따로 있음 → 설명이 겹치지 않게 회신일·회답 앞부분을 쓴다(색인 점검 2027-01-01)
+                _qdesc = (f'[{x["c"]}] {dd} 회신: ' + re.sub(r"\s+", " ", x["a"]))[:150]
+            _QDESC.add(_qdesc)
             write(f"laws/qa/{x['id']}/index.html", page(site, "../../../", f"laws/qa/{x['id']}/", f'{gq_title(x)} — 고용노동부 질의회시', body,
-                  desc=(f'[{x["c"]}] ' + re.sub(r"\s+", " ", x["q"]))[:150], active="laws/"))
+                  desc=_qdesc, active="laws/"))
         # 주제별 전체 목록(정적 HTML, 한 쪽 GQ_PER건). 자바스크립트 없이도 모든 회시에 링크가 닿는다
         for t in topics:
             lst = by_topic[t]
@@ -4052,7 +4057,11 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 {f'<script src="{rel}assets/vendor/supabase.js?v={ASSET_VER}"></script>' if cm_on else ''}
 <script src="{rel}assets/community.js?v={ASSET_VER}"></script>"""
         write(f"board/{sub}index.html", page(site, rel, f"board/{sub}", title, body, desc=desc, active="board/"),
-              noindex=sub in ("write/", "admin/", "account/"))   # 2026-11-27: 로그인·글쓰기·운영 화면은 검색 결과에 낼 필요 없음
+              noindex=sub in ("write/", "admin/", "account/"))
+        if sub == "view/":   # 글 화면은 ?id= 마다 다른 글이라 고정 canonical 을 두지 않는다 — community.js 가 글별 정적 페이지를 대표 주소로 넣는다(색인 점검 2027-01-01)
+            _vp = out / "board/view/index.html"
+            _vp.write_text(re.sub(r'<link rel="canonical"[^>]*>\n?', "", _vp.read_text(encoding="utf-8")), encoding="utf-8")
+        # 2026-11-27: 로그인·글쓰기·운영 화면은 검색 결과에 낼 필요 없음
 
     cm_page("", "list", "게시판", "", "../",
             "안전관리자·보건관리자가 현장 이야기와 실무 질문을 나누는 SafePlum 자유게시판·Q&A.")
@@ -4909,7 +4918,8 @@ q.addEventListener("input",run);x.addEventListener("click",function(){{q.value="
     <p>대신 여러 PC 사이 자동 동기화는 되지 않습니다. 옮길 때는 백업 파일이나 구글 스프레드시트 연동을 씁니다.</p>
   </section></aside>
 </div>"""
-    write("tools/index.html", page(site, "../", "tools/", "도구", tools_body, active="tools/"))
+    write("tools/index.html", page(site, "../", "tools/", "도구", tools_body, active="tools/",
+                                    desc="안전관리자·보건관리자가 쓰는 무료 도구 모음. 상시근로자 수·산업안전보건관리비 계산, 산안법·중대재해처벌법 적용범위 판정, 법정교육 시간 조회, 주기업무 달력과 TBM·위험성평가 작성기를 제공합니다."))
 
     # ---- 무료 작성 도구 (각각 한 파일로 완결)
     for t in site.get("free_tools", []):
