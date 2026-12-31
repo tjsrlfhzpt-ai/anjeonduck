@@ -19,7 +19,7 @@
   var CAT_OLD = { "현장 이야기": "현장·일상", "잡담": "현장·일상", "자격·교육": "진로·자격", "이직·진로": "진로·자격" };
   // 운영자 정리([정리] 글·묻고 답한 FAQ): 기본 목록에서 빼고 칩 하나로 모은다. 열이 없으면(SQL 실행 전) 거르지 않는다
   var DG = "digest,";
-  var HD = "hidden_at,";   // 2026-12-31 숨긴 글(운영자·작성자만 조회됨 — 서버 읽기 정책 supabase/hide_post_2026-12-31.sql)
+  var HD = "hidden_at,";   // 2026-12-31 숨긴 글(운영자·작성자만 조회됨 — 서버 읽기 정책 supabase/hide_post_2026-12-31.sql). 숨김 표시는 운영자에게만 보인다(운영자 결정 2026-12-31)
   var DG_NAME = { free: "운영자 정리", qna: "자주 묻는 질문" };
   function noDig(e) { return /digest/.test(String((e && e.message) || "")); }
   // 제목 규칙은 분류가 생기기 전(12/16 이전) 글에만 — 그 뒤 "산재보험 가입했는데…" 같은 실무 글이 빠지지 않게(레드팀 D-19)
@@ -412,7 +412,7 @@
     navJob(b === "job");
     loading();
     var job = b === "job";
-    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + HD + (b === "qna" ? AX : "") + (b !== "job" ? DG : "") + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
+    var q = sb.from("posts").select("id,board,category,title,created_at,comment_count,accepted_comment_id,notice," + (ME && ME.role === "admin" ? HD : "") + (b === "qna" ? AX : "") + (b !== "job" ? DG : "") + PX + NICKCOL + (job ? "meta," : "") + "author:profiles(nickname)", { count: "exact" }).is("deleted_at", null)
       .eq("board", b).order("notice", { ascending: false }).order("created_at", { ascending: false }).range((p - 1) * PER, p * PER - 1);
     var home = b === "free" && !cat && !kw;
     if (cat === GREET_CAT && b === "free") q = q.or(GREET_OR);
@@ -562,7 +562,7 @@
         admin && !mine && post.author ? h("a", { href: url("admin", { tab: "members", q: post.author.nickname }) }, "작성자 관리") : null]);
       var art = h("article", { class: "cm-post" },
         h("p", { class: "cm-post-cat" }, h("a", { href: url("", { b: post.board }) }, BOARDS[post.board]), post.category ? [" › ", h("a", { href: url("", { b: post.board, c: post.category }) }, post.category)] : null, post.notice ? " › 공지" : ""),
-        post.hidden_at ? h("p", { class: "cm-hid", role: "note" }, h("b", null, "숨긴 글"), " 운영자와 작성자만 볼 수 있습니다.") : null,
+        admin && post.hidden_at ? h("p", { class: "cm-hid", role: "note" }, h("b", null, "숨긴 글"), " 운영자와 작성자만 볼 수 있습니다.") : null,
         h("h1", { class: "cm-post-t" }, post.title),
         h("div", { class: "cm-post-meta" }, h("span", null, nick(post), " · ", h("time", { datetime: post.created_at }, when(post.created_at, true)), post.updated_at ? " · 수정됨" : "",
           job ? "" : " · " + word + " " + cms.length, TALK && post.like_count ? " · 공감 " + post.like_count : ""), postMenu),
