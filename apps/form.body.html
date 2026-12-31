@@ -327,6 +327,8 @@ tr.q-hide{display:none}
   // 화면에 그릴 순서: [{id, si}] (si 는 원래 구역 번호 — 이름표 저장 키가 번호 기준이라 순서를 바꿔도 번호는 그대로 쓴다) 또는 [{id, extra}]
   function layItems() {
     var base = F.sections.map(function (s, si) { return { id: sid(s, si), si: si, s: s }; });
+    // after: 나중에 더한 구역의 자리. 이름표 저장 키가 구역 번호라 목록 끝에 더하고 보이는 자리만 옮긴다(2026-12-31)
+    base.filter(function (x) { return x.s.after; }).forEach(function (x) { base.splice(base.indexOf(x), 1); var at = base.map(function (y) { return y.id; }).indexOf(x.s.after); base.splice(at < 0 ? base.length : at + 1, 0, x); });
     var extra = (LY.extra || []).map(function (x) { return { id: "u_" + x.id, extra: x }; });
     var all = base.concat(extra), by = {}; all.forEach(function (x) { by[x.id] = x; });
     var out = []; (LY.order || []).forEach(function (id) { if (by[id]) { out.push(by[id]); delete by[id]; } });
@@ -434,6 +436,7 @@ tr.q-hide{display:none}
       if (s.type === "fields") h += t + secFields(s, si);
       else if (s.type === "text") h += t + ed("x." + s.k, s.default, "multi box" + (s.tall ? " tall" : ""), s.ph);
       else if (s.type === "table") h += t + secTable(s);
+      else if (s.type === "live") h += t + '<div class="live" id="live-' + esc(s.k) + '"></div>';   // 적은 내용으로 계산해 보여 주는 표 — 저장하지 않는다(window.SPFormLive 가 채움)
       else if (s.type === "check") h += t + secCheck(s);
       else if (s.type === "signs") h += t + secSigns(s);
       else if (s.type === "note") h += '<p class="paper-note lbl multi' + (s.doc ? "" : " guide") + '" contenteditable="' + CE + '" role="textbox" aria-multiline="true" spellcheck="false" data-l="n.' + si + '" data-d="' + esc(s.text) + '" data-ph="안내 문구 — 눌러서 입력(비우면 인쇄되지 않음)" title="눌러서 고치거나 지울 수 있습니다">' + esc(lb("n." + si, s.text)) + "</p>";
@@ -543,6 +546,8 @@ tr.q-hide{display:none}
             if (last) while (addM(first, 24 * k - 6) <= last) k++;
             var base = addM(first, 24 * k), end = addM(base, 6);
             txt = (end < today ? "기한 경과 " : "") + ymd(base) + " (" + ymd(addM(base, -6)) + "~" + ymd(end) + ")";
+          } else if (appt && (cell(c.table, r3, 2) || (state["nx." + c.table] ? "" : ((s.defaults || [])[r3] || [])[2])) === "안전보건관리담당자") {
+            txt = "신규교육 시간 기준 없음 · 보수 8시간";   // 별표 4 제2호 바목: 신규교육 '-'
           } else if (appt) {
             var due3 = addM(appt, 3);
             txt = (due3 < today ? "기한 경과 " : "") + "신규교육 기한 " + ymd(due3);
@@ -562,6 +567,7 @@ tr.q-hide{display:none}
       if (nx.fill) putAuto(nx.fill, ymd(due));  // 서식 안의 '다음 예정일' 칸도 같이 채운다(직접 고치면 그 값을 둔다)
     });
     if (A.judge === "accident") judgeAccident();
+    if (window.SPFormLive) try { window.SPFormLive(); } catch (e) { if (window.console) console.error("live", e); }
     var ab = document.getElementById("fAutoBack");
     if (ab) { ab.hidden = !manualKeys.length; ab.textContent = "직접 고친 자동 계산 칸 " + manualKeys.length + "개 · 자동 계산으로 되돌리기"; }
     if (typeof qaRun === "function") try { qaRun(); } catch (e) { if (window.console) console.warn("qa", e); }
@@ -814,7 +820,7 @@ tr.q-hide{display:none}
   })();
   // ---------- 구성 바꾸기 패널
   var lyb = document.getElementById("fLayoutBtn"), lyp = document.getElementById("fLayout"), lyl = document.getElementById("fLayList");
-  var TYPE_KO = { fields: "입력 칸", table: "표", check: "점검표", text: "기재 칸", note: "안내", signs: "서명", list: "목록" };
+  var TYPE_KO = { fields: "입력 칸", table: "표", check: "점검표", text: "기재 칸", note: "안내", signs: "서명", list: "목록", live: "자동" };
   function layDraw() {
     var its = layItems();
     lyl.innerHTML = its.map(function (x, i) {

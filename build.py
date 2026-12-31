@@ -1584,6 +1584,25 @@ def sido_of(region):
 
 
 
+def edu_plan_data():
+    """연간 교육계획 작성기 자료: data/edu_plan.json(주제) + 별표 5 항목 이름 + 특별교육 39개 작업 이름.
+    주제의 항목 번호가 별표 5 를 빠짐없이 덮는지 확인한다(근로자 1~8은 반기마다, 관리감독자 1~13은 연간)."""
+    d, c = load("data/edu_plan.json"), load("data/edu_contents.json")
+    short = lambda t: re.sub(r"\([^)]*\)", "", t).replace("에 관한 사항", "").replace("그 밖의 ", "그 밖에 ").strip()
+    w, s = c["worker_regular"], c["sup_regular"]
+    full = set(range(1, len(w) + 1))
+    for g in d["ind"]:
+        assert len(g["m"]) == 12, f"edu_plan: {g['name']} 12개월이 아님"
+        for h in (0, 6):
+            assert {i for x in g["m"][h:h + 6] for i in x["i"]} == full, f"edu_plan: {g['name']} {'상' if h == 0 else '하'}반기 별표 5 항목 누락"
+    assert all({i for x in d["office"] if lo <= x["m"] <= lo + 5 for i in x["i"]} == full for lo in (1, 7)), "edu_plan: 사무직 별표 5 항목 누락"
+    assert {i for x in d["sup"] for i in x["i"]} == set(range(1, len(s) + 1)), "edu_plan: 관리감독자 별표 5 항목 누락"
+    h = {x["id"]: x["rows"] for x in load("data/edu_hours.json")["sections"]}
+    assert h["worker"][0]["hours"] == h["worker"][1]["hours"] == "매반기 6시간 이상" and h["worker"][2]["hours"] == "매반기 12시간 이상" and h["supervisor"][0]["hours"] == "연간 16시간 이상", "edu_plan: 별표 4 시간이 바뀜 → assets/eduplan.js 기준 확인"
+    return {"ind": d["ind"], "office": d["office"], "sup": d["sup"], "wi": [short(x) for x in w], "si": [short(x) for x in s],
+            "sp": [[x["no"], x["short"]] for x in load("data/edu_special.json")["items"]]}
+
+
 def form_static(f):
     """서식 구성을 HTML로(2026-11-30). 화면은 자바스크립트가 그리지만, 검색엔진·느린 기기에서도 이 서식에
     어떤 칸이 있는지 읽히도록 구역·항목·근거를 접힌 목록으로 넣는다(사용자에게는 '미리 보기'로 쓰임)."""
@@ -1602,7 +1621,7 @@ def form_static(f):
         elif t == "table":
             cols = [c.get("label") for c in sec.get("cols", []) if isinstance(c, dict) and c.get("label")]
             body = "<p>표 — " + " · ".join(e(x) for x in cols) + "</p>" if cols else ""
-        elif t == "text":
+        elif t in ("text", "live"):
             body = f'<p class="muted">{e(sec.get("ph") or "자유 기재")}</p>' if sec.get("ph") else ""
         else:
             body = ""
@@ -2823,7 +2842,7 @@ def build_filelib(site, write):
     # SafePlum이 만든 엑셀·PPT 양식(data/downloads.json)도 같은 목록에 — 2026-12-06부터 따로 모으지 않고 주제 탭에 섞음
     sp = [{"id": "sp-" + d["id"], "title": d["title"], "cat": SP_CAT, "tab": FL_SP_TAB.get(d["id"], "참고자료"), "sp": True, "ext": d["ext"], "file": d["file"], "dl": d["dl"], "size": d["size"],
            "source": "SafePlum 제작 — 자동 계산·예시 포함", "added": d.get("added", ""), "desc": d.get("desc", "") + (" 들어 있는 것: " + " · ".join(d["parts"]) if d.get("parts") else ""),
-           "preview": d.get("preview")} for d in downloads()]
+           "preview": d.get("preview"), "pick": d.get("pick")} for d in downloads()]
     for d in downloads():
         if d["id"] not in FL_SP_TAB:
             warn(f"파일 자료실: SafePlum 제작 양식 '{d['id']}' 의 탭이 정해지지 않음 → '참고자료'로(FL_SP_TAB 에 추가)")
@@ -2833,7 +2852,7 @@ def build_filelib(site, write):
     if [x["pin"] for x in pins] != list(range(1, len(pins) + 1)):
         warn(f"파일 자료실: pin 번호가 1부터 이어지지 않음 → {[(x['id'], x['pin']) for x in pins]}")
     rest = [x for x in items if not x.get("pin")]
-    items = pins + sorted([x for x in rest if x.get("pick")], key=lambda x: x["pick"]) + [x for x in rest if not x.get("pick")] + sp
+    items = pins + sorted([x for x in rest + sp if x.get("pick")], key=lambda x: x["pick"]) + [x for x in rest + sp if not x.get("pick")]   # 2026-12-31: SafePlum 제작 양식도 pick 이 있으면 앞으로
     for x in lib.get("items", []):
         if not (ROOT / x["file"]).exists():
             warn(f"파일 자료실: 파일 없음 → 목록에서 뺌 ({x['file']})")
@@ -4778,6 +4797,9 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
                .replace('<p id="fDesc"></p>', f'<p id="fDesc">{e(f.get("desc") or "")}</p>', 1)
                .replace('<span id="fCrumb"></span>', f'<span id="fCrumb">{e(f.get("short") or f["title"])}</span>', 1))
         _wl = f'<script src="../../../assets/worklog.js?v={ASSET_VER}" defer></script>' if (f.get("family") or {}).get("name") == "worklog" else ""   # 업무일지: 이어 쓰기·주간/월간 집계·TBM 가져오기
+        if f["id"] == "edu-plan":   # 연간 교육계획: 계획 만들기·법정 시간·교육내용 확인(2026-12-31)
+            _wl = (f'<script>window.SP_EDUPLAN={json.dumps(edu_plan_data(), ensure_ascii=False).replace("</", "<" + chr(92) + "/")}</script>'
+                   f'<script src="../../../assets/xlsx-lite.js?v={ASSET_VER}" defer></script><script src="../../../assets/eduplan.js?v={ASSET_VER}" defer></script>')
         body = _fs.replace("/*@DATA@*/null", json.dumps(f, ensure_ascii=False).replace("</", "<\\/")) + _wl + form_static(f) + dl_section("../../../", form=f["id"]) + more_tools("../../../", f["id"]) + lawver_html("forms", "../../../")
         _html = page(site, "../../../", f"tools/forms/{f['id']}/", f["title"], body, desc=f.get("desc"), active="tools/")
         if f.get("moved"):   # 2026-11-27: 전용 작성기가 생긴 예전 서식 — 저장값 때문에 화면은 남기되 검색에는 전용 작성기만(중복 문서 방지)
@@ -4822,7 +4844,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
             return (f'<a class="ftool" href="../{e(x["id"])}/"><strong>{e(x["name"].replace(" 작성기", ""))}</strong><span class="ftool-desc">{e(x.get("desc", ""))}</span>'
                     f'<span class="ftool-law">{e(x.get("law", ""))}</span><span class="ftool-go">바로 작성 →</span></a>')
         f = x
-        tag = '<span class="ftool-tag">자동 채우기</span>' if f.get("auto", {}).get("pickers") else ('<span class="ftool-tag">자동 계산</span>' if f.get("auto", {}).get("calc") or f.get("auto", {}).get("next") else '')
+        tag = '<span class="ftool-tag">자동 채우기</span>' if f.get("auto", {}).get("pickers") or f["id"] == "edu-plan" else ('<span class="ftool-tag">자동 계산</span>' if f.get("auto", {}).get("calc") or f.get("auto", {}).get("next") else '')
         return (f'<a class="ftool" href="{e(f["id"])}/">{tag}<strong>{e(f["title"].replace("작업시작 전 점검표 — ", ""))}</strong><span class="ftool-desc">{e(f.get("desc",""))}</span>'
                 f'<span class="ftool-law">{e(f.get("law",""))}</span><span class="ftool-go">바로 작성 →</span></a>')
     wg = writer_groups(site, groups, forms)
