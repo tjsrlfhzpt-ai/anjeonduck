@@ -1119,18 +1119,23 @@ def _openchat():
     u = str(c.get("url") or "")
     if not u.startswith("https://open.kakao.com/"):
         return None
-    return {"url": u, "title": str(c.get("title") or "오픈채팅방"), "desc": str(c.get("desc") or "")}
+    qr = str(c.get("qr") or "")
+    if qr and (c.get("qr_url") != u or not (ROOT / qr).exists()):   # 방 주소만 바꾸고 QR을 안 바꾸면 옛 방으로 가는 사고 방지
+        print("  경고: 오픈채팅 QR의 주소(qr_url)가 방 주소와 다르거나 그림 파일이 없음 → QR 숨김")
+        qr = ""
+    return {"url": u, "title": str(c.get("title") or "오픈채팅방"), "desc": str(c.get("desc") or ""), "qr": qr}
 
 
 OPENCHAT = _openchat()  # 홍보용 카카오톡 오픈채팅방. 주소가 없으면 배너·메뉴에서 모두 빠진다
 
 
-def chat_banner(cls=""):
+def chat_banner(cls="", rel=""):
     if not OPENCHAT:
         return ""
     return (f'<a class="cm-chat {cls}" href="{html.escape(OPENCHAT["url"])}" target="_blank" rel="noopener">'
             f'<span class="cm-chat-t">{html.escape(OPENCHAT["title"])}</span><span class="cm-chat-d">{html.escape(OPENCHAT["desc"])}</span>'
-            f'<span class="cm-chat-go">카카오톡으로 참여 ↗</span></a>')
+            f'<span class="cm-chat-go">카카오톡으로 참여 ↗</span>'
+            + (f'<span class="cm-chat-qr"><img src="{rel}{html.escape(OPENCHAT["qr"])}" alt="오픈채팅방 참여 QR 코드" width="104" height="104" loading="lazy" decoding="async"><span>휴대폰 카메라로<br>찍으면 바로 참여</span></span>' if OPENCHAT["qr"] else "") + '</a>')
 
 
 def _blog():
@@ -4387,7 +4392,7 @@ st.textContent="풀이를 만들었습니다.";}}).catch(function(e){{st.textCon
 </div></section>
 <div class="wrap layout-list{' no-side' if not side else ''}">
   {f'<aside class="col-filter">{side}</aside>' if side else ''}
-  <section class="col-list">{job_info_html(site, "job-no")}<div class="job-intro"><a class="job-today" href="today/"><b>오늘의 채용 모음</b> 대기업·공공기관·외국계·중견기업 등 마감 전 주요 공고를 업종별로 보기 →</a>{chat_banner()}
+  <section class="col-list">{job_info_html(site, "job-no")}<div class="job-intro"><a class="job-today" href="today/"><b>오늘의 채용 모음</b> 대기업·공공기관·외국계·중견기업 등 마감 전 주요 공고를 업종별로 보기 →</a>{chat_banner(rel="../")}
     {'<p class="job-member"><b>우리 회사 공고를 직접 올릴 수 있습니다.</b> 회원이면 누구나 무료로 등록합니다. <a class="btn btn-sm" href="../board/?b=job">회원 채용공고 보기 · 등록</a></p>' if JOB_POST else '<p class="job-member"><b>회원 채용공고 등록은 현재 준비 중입니다.</b> 준비가 끝나면 다시 열겠습니다. <a class="btn btn-sm btn-ghost" href="../board/?b=job">회원 채용공고 보기</a></p>'}</div>
     {main}
     {f'<div class="more-box"><p>다른 채용 사이트에서 더 찾기</p><div class="jchips">{job_chips}</div></div>' if jobs else ''}

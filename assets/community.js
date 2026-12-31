@@ -296,7 +296,7 @@
   }
   function chatBox() {
     var c = CFG.chat; if (!c || !/^https:\/\/open\.kakao\.com\//.test(c.url || "")) return null;
-    return h("a", { class: "cm-chat", href: c.url, target: "_blank", rel: "noopener" }, h("span", { class: "cm-chat-t" }, c.title || "오픈채팅방"), h("span", { class: "cm-chat-d" }, c.desc || ""), h("span", { class: "cm-chat-go" }, "카카오톡으로 참여 ↗"));
+    return h("a", { class: "cm-chat", href: c.url, target: "_blank", rel: "noopener" }, h("span", { class: "cm-chat-t" }, c.title || "오픈채팅방"), h("span", { class: "cm-chat-d" }, c.desc || ""), h("span", { class: "cm-chat-go" }, "카카오톡으로 참여 ↗"), c.qr ? h("span", { class: "cm-chat-qr" }, h("img", { src: (CFG.root || "") + c.qr, alt: "오픈채팅방 참여 QR 코드", width: "104", height: "104", loading: "lazy" }), h("span", {}, "휴대폰 카메라로 찍으면 바로 참여")) : null);
   }
   // ---- 사진 첨부: 브라우저에서 JPEG로 줄여(긴 변 1600px, 1MB 이하) 자기 폴더에 올린다. 다시 인코딩하므로 촬영 위치 등 EXIF 정보는 빠진다.
   var IMG_BUCKET = "post-images", IMG_MAX = 3, IMG_RE = /^[0-9a-f-]{36}\/[0-9a-z]{6,40}\.jpg$/;

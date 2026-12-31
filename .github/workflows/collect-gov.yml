@@ -1,0 +1,95 @@
+name: 채용 수집 — 공공기관·경기 잡아바
+
+# 두 곳은 해외 실행 서버(GitHub)에서 접속이 자주 시간 초과된다(2026-12-28~31). 막히는 것은 실행 서버마다 달라서,
+# 오늘 자료를 못 받은 출처만 새 실행(다른 서버)에서 최대 5번까지 다시 시도한다. '채용 수집(요청 시)'이 함께 부른다.
+on:
+  workflow_dispatch:
+    inputs:
+      skip_jobaba:
+        description: "경기 잡아바 건너뛰기"
+        type: boolean
+        default: false
+      attempt:
+        description: "몇 번째 시도(자동으로 채움)"
+        type: string
+        default: "1"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: collect-gov
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Seoul
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: 공공기관 채용정보시스템(JOB-ALIO) 공개 화면 → data/pubjobs.json
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          grep -q "\"fetched\": \"$(date +%F)\"" data/pubjobs.json && [ "$ATTEMPT" != "1" ] && { echo "오늘 자료 있음 — 건너뜀"; exit 0; }
+          python3 -u scripts/fetch_alio_web.py
+        env:
+          ATTEMPT: ${{ inputs.attempt }}
+      - name: 경기 잡아바(경기데이터드림 Open API) → data/ggjobs.json
+        if: ${{ !inputs.skip_jobaba }}
+        timeout-minutes: 40
+        continue-on-error: true
+        run: |
+          grep -q "\"fetched\": \"$(date +%F)\"" data/ggjobs.json && [ "$ATTEMPT" != "1" ] && { echo "오늘 자료 있음 — 건너뜀"; exit 0; }
+          python3 -u scripts/fetch_jobaba.py
+        env:
+          GG_DATA_KEY: ${{ secrets.GG_DATA_KEY }}
+          ATTEMPT: ${{ inputs.attempt }}
+      - name: 바뀐 내용 저장
+        id: save
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "safeplum-bot"
+          git config user.email "actions@users.noreply.github.com"
+          FILES="data/pubjobs.json cache/alio_seen.json data/ggjobs.json"
+          # 같은 시간에 다른 수집·브리핑이 main 에 올리면 rebase 가 충돌함(2026-12-02 실패) →
+          # 이번 결과 파일을 따로 두고, 최신 main 위에 덮어써서 올린다(최대 3번)
+          mkdir -p /tmp/out; for f in $FILES; do [ -f "$f" ] && cp "$f" /tmp/out/; done
+          for try in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            for f in $FILES; do b=$(basename "$f"); [ -f "/tmp/out/$b" ] && mkdir -p "$(dirname "$f")" && cp "/tmp/out/$b" "$f" && git add "$f"; done
+            if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; echo "바뀐 공고 없음"; exit 0; fi
+            git commit -q -m "채용 수집(요청): 공공기관(ALIO)·경기 잡아바 공고 갱신"
+            if git push -q origin HEAD:main; then break; fi
+            [ "$try" = 3 ] && { echo "저장 실패(3번 시도)"; exit 1; }
+            sleep $((try * 10))
+          done
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - name: 빌드·배포 부르기
+        if: steps.save.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
+      - name: 못 받은 출처가 있으면 다른 서버에서 다시 시도
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SKIP_GG: ${{ inputs.skip_jobaba }}
+        run: |
+          D="\"fetched\": \"$(date +%F)\""; MISS=""
+          grep -q "$D" data/pubjobs.json || MISS="공공기관"
+          [ "$SKIP_GG" = "true" ] || grep -q "$D" data/ggjobs.json || MISS="$MISS 경기잡아바"
+          [ -z "$MISS" ] && { echo "모두 오늘 자료"; exit 0; }
+          case "$ATTEMPT" in 1|2|3|4) ;; *) echo "::warning::$MISS 수집을 ${ATTEMPT}번 시도했지만 실패 — 지난 자료 유지"; exit 0;; esac
+          echo "$MISS 다시 시도($((ATTEMPT + 1))번째)"
+          gh workflow run collect-gov.yml --ref main -f attempt=$((ATTEMPT + 1)) -f skip_jobaba=$SKIP_GG

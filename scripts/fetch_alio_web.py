@@ -142,7 +142,11 @@ def debug(row, d, j):
 
 
 def main():
-    rows, total = list_open()
+    try:
+        rows, total = list_open()
+    except Exception as e:
+        warn(f"ALIO 접속 실패: {str(e)[:120]}")
+        rows, total = {}, 0
     if not rows:
         warn("ALIO 진행 중 목록을 못 읽음 — 기존 파일 유지")
         return 1

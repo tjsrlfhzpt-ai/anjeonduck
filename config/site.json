@@ -1016,9 +1016,11 @@
     },
     "openchat": {
       "url": "https://open.kakao.com/o/glnqB5Qi",
+      "qr": "assets/img/openchat-qr.png",
+      "qr_url": "https://open.kakao.com/o/glnqB5Qi",
       "title": "안전·보건관리자 실무·취업 오픈채팅방",
       "desc": "안전·보건 채용정보와 빠른 소식이 올라옵니다. 이직 이야기, 세이프플럼 수정·기능 요청도 편하게 남겨 주세요. 두고두고 찾아볼 실무 질문은 게시판 Q&A에 올리면 답이 쌓입니다.",
-      "_comment": "홍보용 오픈채팅방(문의 창구 operator.contact_url 과 다름). url 을 비우면 배너가 사라집니다."
+      "_comment": "홍보용 오픈채팅방(문의 창구 operator.contact_url 과 다름). url 을 비우면 배너가 사라집니다. qr 은 PC 화면에서만 보이는 QR 그림이고, qr_url(그 QR이 여는 주소)이 url 과 다르면 QR을 숨깁니다 — 방을 바꾸면 QR 그림과 qr_url 도 함께 바꾸세요."
     },
     "blog": {
       "url": "https://blog.naver.com/safeplum",
