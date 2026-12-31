@@ -1067,6 +1067,15 @@
       box.textContent = ""; add(box, h("p", { class: "cm-load", role: "status" }, "불러오는 중…"));
       sb.rpc(name, args || {}).then(function (r) { if (r.error) return fail(r.error); box.textContent = ""; add(box, render(r.data || [])); }, fail);
     }
+    // 유입 사이트를 경로별로 묶는다
+    function refGroups(refs) {
+      var o = { "네이버 검색": 0, "네이버 블로그": 0, "구글 검색": 0, "빙·다음 검색": 0, "그 밖": 0 };
+      (refs || []).forEach(function (x) {
+        var r = x.ref || "", k = /blog\.naver\.com$/.test(r) ? "네이버 블로그" : /search\.naver\.com$/.test(r) ? "네이버 검색" : /^(www\.)?google\./.test(r) ? "구글 검색" : /bing\.com$|search\.daum\.net$/.test(r) ? "빙·다음 검색" : "그 밖";
+        o[k] += +x.n || 0;
+      });
+      return o;
+    }
     function drawStats() {
       load("admin_stats", {}, function (s) {
         function tile(label, v, sub, to) {
@@ -1088,10 +1097,24 @@
             add(dbox, [h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "많이 받은 파일 (최근 30일)"),
               table(["파일", "받기"], rows.map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), d.error ? "집계를 불러오지 못했습니다(pagestats.sql 최신본 실행 필요)." : "기록이 없습니다.")]);
           }, function () { dbox.textContent = "내려받기 집계를 불러오지 못했습니다."; });
+          // 2027-01-01: 검색·블로그 유입을 직전 7일과 비교 — 한 곳이 절반 넘게 줄면 표시(12/17 구글 유입 급감을 2주 뒤에야 알았음)
+          var cbox = h("div", null, h("p", { class: "hint" }, "유입 비교를 불러오는 중…"));
+          sb.rpc("admin_page_stats", { p_days: 14 }).then(function (r2) {
+            cbox.textContent = "";
+            if (r2.error || !r2.data) { add(cbox, h("p", { class: "hint" }, "유입 비교를 불러오지 못했습니다.")); return; }
+            var now = refGroups(p.refs), all = refGroups(r2.data.refs);
+            add(cbox, [h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "어디서 왔나 — 직전 7일과 비교"),
+              table(["경로", "최근 7일", "직전 7일", "변화"], Object.keys(all).map(function (k) {
+                var a = now[k] || 0, b = Math.max(0, all[k] - a), pct = b ? Math.round((a - b) / b * 100) : null, drop = b >= 30 && a < b / 2;
+                return h("tr", null, h("td", null, k), h("td", null, String(a)), h("td", null, String(b)), h("td", null, pct == null ? "–" : (pct > 0 ? "+" : "") + pct + "%" + (drop ? " · 확인 필요" : "")));
+              }), "기록이 없습니다."),
+              h("p", { class: "src-note" }, "최근 7일에는 오늘(집계 중)이 들어갑니다. 연휴가 낀 주는 줄어 보입니다. 구글이나 네이버가 '확인 필요'면 서치콘솔·서치어드바이저에서 색인과 알림을 확인하세요.")]);
+          }, function () { cbox.textContent = "유입 비교를 불러오지 못했습니다."; });
           var sum = (p.days || []).reduce(function (a, d) { return [a[0] + (+d.views || 0), a[1] + (+d.prints || 0)]; }, [0, 0]);
           add(pbox, [
             h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "화면별 이용 (최근 7일 · 화면 열림 " + sum[0] + " · 인쇄 " + sum[1] + ")"),
             table(["많이 본 화면", "열림"], (p.pages || []).map(function (x) { return h("tr", null, h("td", null, lnk(x.path)), h("td", null, String(x.n))); }), "기록이 없습니다."),
+            cbox,
             h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "유입 사이트"),
             table(["사이트", "열림"], (p.refs || []).map(function (x) { return h("tr", null, h("td", null, x.ref), h("td", null, String(x.n))); }), "기록이 없습니다(직접 방문·즐겨찾기는 빠짐)."),
             h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "많이 인쇄한 화면"),
@@ -1108,7 +1131,7 @@
             tile("처리할 신고", s.open_reports, "정지 중 " + s.suspended + "명", function () { go("reports"); })),
           h("h3", { class: "h-sm", style: "margin:18px 0 8px" }, "최근 14일"),
           table(["날짜", "방문자", "가입", "글", "댓글"], days.map(function (d) {
-            return h("tr", null, h("td", { class: "cm-meta" }, d.day + (d.day === s.today ? " (오늘)" : "")), h("td", null, String(d.visitors)), h("td", null, String(d.joins)), h("td", null, String(d.posts)), h("td", null, String(d.comments)));
+            return h("tr", null, h("td", { class: "cm-meta" }, d.day + (d.day === s.today ? " (오늘)" : "")), h("td", null, String(d.visitors) + (d.day < "2026-12-27" ? " (로봇 포함)" : "")), h("td", null, String(d.joins)), h("td", null, String(d.posts)), h("td", null, String(d.comments)));
           }), "기록이 없습니다."),
           h("p", { class: "src-note" }, "2026-12-27부터 검색 로봇을 빼고, 화면을 만지거나 8초 넘게 본 방문만 셉니다(그 전 숫자는 로봇이 섞여 실제보다 큽니다). 방문자는 하루에 한 번, 그날만 쓰는 임의 번호로 셉니다(같은 사람이 PC와 휴대폰으로 오면 2명). 누가 방문했는지는 기록하지 않습니다. 날짜는 한국 시간 기준이며, 이 기능을 켠 날부터 집계됩니다."), pbox];
       });
