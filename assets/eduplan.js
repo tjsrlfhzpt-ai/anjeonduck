@@ -85,7 +85,7 @@
       return {
         judge: gs.map(function (g) {
           var x = a.g[g], s = g === "sup";
-          return [(s ? "" : "근로자 정기교육 · ") + NAME[g] + (s ? " 정기교육" : ""), (s ? "연간 " : "매반기 ") + H(x.need) + " 이상", H(x.plan[0]), H(x.plan[1]), H(x.plan[0] + x.plan[1]), H(x.done[0] + x.done[1]), x.txt];
+          return [s ? "관리감독자 정기교육" : "근로자 정기교육(" + NAME[g] + ")", (s ? "연간 " : "매반기 ") + H(x.need) + " 이상", H(x.plan[0]), H(x.plan[1]), H(x.plan[0] + x.plan[1]), H(x.done[0] + x.done[1]), x.txt];
         }),
         cal: a.cal.map(function (c) { var r = [c.c + (c.w ? " (" + c.w + ")" : "")]; for (var m = 1; m <= 12; m++) r.push(c.m[m] != null ? S(r1(c.m[m]) || "●") : ""); return r.concat([c.any ? "○" : "", c.sum ? S(r1(c.sum)) : ""]); }),
         cover: gs
@@ -102,7 +102,7 @@
       }
       if ((el = document.getElementById("live-cal"))) {
         var hd = [["교육 종류", 24]]; for (var m = 1; m <= 12; m++) hd.push([m + "월", 0]);
-        el.innerHTML = d.cal.length ? tbl(hd.concat([["수시", 6], ["계", 6]]), d.cal.map(function (r) { return "<tr>" + r.map(function (v, j) { return "<td" + (j ? ' class="c' + (v && j < 13 ? " on" : "") + '"' : "") + ">" + esc(v) + "</td>"; }).join("") + "</tr>"; }).join(""), "ep-cal") + '<p class="ep-n">숫자는 교육시간(1인 기준), ○는 채용·배치 등 사유가 생길 때 실시</p>' : "";
+        el.innerHTML = d.cal.length ? tbl(hd.concat([["수시", 6], ["계", 6]]), d.cal.map(function (r) { return "<tr>" + r.map(function (v, j) { return "<td" + (j ? ' class="c' + (v && j < 13 ? " on" : "") + '"' : "") + ">" + esc(v) + "</td>"; }).join("") + "</tr>"; }).join(""), "ep-cal") + '<p class="ep-n">※ 1인 기준 교육시간, ○: 사유 발생 시 실시</p>' : "";
       }
       if ((el = document.getElementById("live-cover"))) {
         var wk = d.cover.filter(function (g) { return g !== "sup"; }), h = "";
@@ -146,8 +146,8 @@
       out = out.map(function (r) { r[0] = r[0] + "월"; return r; });
       if (u.any) {
         var k2 = q.half ? 0.5 : 1;
-        out.push(["수시", "근로자 채용 시 교육", "별표 5 채용 시 교육내용 — 기계·기구 위험성, 작업 순서·동선, 작업 개시 전 점검, 긴급조치, MSDS 등", "신규 입사자", H(8 * k2), "안전관리자", "혼합", "예정", ""]);
-        out.push(["수시", "근로자 작업내용 변경 시 교육", "바뀐 작업의 위험과 안전작업방법 — 배치 전에 실시", "작업이 바뀐 근로자", H(2 * k2), "관리감독자", "현장교육", "예정", ""]);
+        out.push(["수시", "근로자 채용 시 교육", "기계·기구의 위험성, 작업 순서 및 동선, 작업 개시 전 점검, 긴급조치, MSDS 등(별표 5)", "신규 입사자", H(8 * k2), "안전관리자", "혼합", "예정", ""]);
+        out.push(["수시", "근로자 작업내용 변경 시 교육", "변경 작업의 유해·위험요인 및 안전작업방법", "작업내용 변경자", H(2 * k2), "관리감독자", "현장교육", "예정", ""]);
         if (g.name === "건설업") out.push(["수시", "건설업 기초안전보건교육", "채용 전 이수증 확인(등록 교육기관)", "건설 일용근로자", "4시간", "위탁기관", "위탁교육", "예정", ""]);
       }
       return { rows: out, g: g, q: q };
@@ -163,11 +163,11 @@
       [["n_other", "nf"], ["n_office", "no"], ["n_sup", "ns"]].forEach(function (x) { if (u[x[1]] !== "") api.setField(x[0], u[x[1]] + "명"); });
       var f = S(api.val("x.focus")).trim();
       if (!f || f === S(ui.focus)) {
-        var L = ["위험성평가에서 위험성이 높게 나온 " + p.g.risk + " 작업을 중심으로 교육한다."];
-        if (+u.field) L.push("현장 근로자 정기교육은 매반기 " + H(p.q.field) + " 이상 실시한다.");
-        if (+u.office) L.push("사무직·판매직 정기교육은 매반기 " + H(p.q.office) + " 이상 실시한다.");
-        if (+u.sup) L.push("관리감독자 정기교육은 연간 " + H(p.q.sup) + " 이상 이수한다.");
-        L.push("신규 입사자와 작업이 바뀐 근로자는 배치 전에 교육하고, 미이수자는 같은 반기 안에 보충교육을 한다.");
+        var L = ["위험성평가 결과 고위험 작업(" + p.g.risk + ") 위주로 교육 실시"];
+        if (+u.field) L.push("현장 근로자 정기교육 매반기 " + H(p.q.field) + " 이상 실시");
+        if (+u.office) L.push("사무직·판매직 정기교육 매반기 " + H(p.q.office) + " 이상 실시");
+        if (+u.sup) L.push("관리감독자 정기교육 연간 " + H(p.q.sup) + " 이상 이수");
+        L.push("신규 입사자 및 작업내용 변경자는 배치 전 교육, 미이수자는 해당 반기 내 보충교육 실시");
         ui.focus = L.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n"); api.setText("focus", ui.focus);
       }
       // 교육 종류별 표: 대상 인원·계획 시간·시기
@@ -180,7 +180,7 @@
       var full = sec("legal").defaults.map(function (d, r) { return d.map(function (v, c) { var x = st["t.legal." + r + "." + c]; return x !== undefined ? x : v; }); });
       api.setTable("legal", full);
       delete ui.draft; try { localStorage.setItem(UI, JSON.stringify(ui)); } catch (e) {}
-      api.commit(p.g.name + " " + u.year + "년 계획 " + p.rows.length + "건을 넣었습니다 — 강사·일정·주제를 사업장에 맞게 고치세요");
+      api.commit(p.g.name + " " + u.year + "년 계획 " + p.rows.length + "건을 넣었습니다");
       var t = document.getElementById("paper"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
@@ -194,7 +194,7 @@
         cur.push([tag + D.sp.filter(function (x) { return x[0] === no; })[0][1], "", "작업 배치 전", H(16 * k), "안전관리자", "최초 작업 전 " + H(4 * k) + " 이상, 나머지는 3개월 이내 나누어 실시 가능. 단기간·간헐적 작업 " + H(2 * k) + " 이상"]); n++;
       });
       if (!n) { api.say("고른 작업은 이미 표에 있습니다"); return; }
-      api.setTable("special", cur); api.commit("특별교육 대상 작업 " + n + "건을 넣었습니다 — 대상자를 적으세요");
+      api.setTable("special", cur); api.commit("특별교육 대상 작업 " + n + "건을 넣었습니다");
       [].forEach.call(box.querySelectorAll("[data-sp]:checked"), function (c) { c.checked = false; }); spCount();
     }
     function spCount() { var b = box.querySelector("#epSpGo"), n = box.querySelectorAll("[data-sp]:checked").length; b.disabled = !n; b.textContent = n ? "고른 " + n + "개 작업 넣기" : "작업을 고르세요"; }
@@ -216,7 +216,7 @@
         if (hit) { hit[7] = "완료"; n++; } else if (!already) left++;
       });
       if (n) api.setTable("monthly", rs);
-      api.commit("교육 일지 " + L.length + "건 확인 — " + n + "건을 완료로 바꿨습니다" + (left ? ". 같은 달 계획이 없는 일지 " + left + "건은 직접 확인하세요" : ""));
+      api.commit("교육 일지 " + L.length + "건 중 " + n + "건을 완료로 바꿨습니다" + (left ? ". 같은 달 계획이 없는 일지 " + left + "건은 직접 확인하세요" : ""));
     }
     // ---------- 직무교육 관리대장 → 이수 기한
     var DH = { "안전보건관리책임자": "신규 6 · 보수 6시간", "안전관리자": "신규 34 · 보수 24시간", "보건관리자": "신규 34 · 보수 24시간", "안전보건관리담당자": "보수 8시간" };
@@ -260,7 +260,7 @@
       d.judge.forEach(function (r) { add(s1, [C(r[0]), C(r[1], "center"), C(r[6], "center"), C(r[2], "center"), C(r[3], "center"), C(r[4], "center"), C(r[5], "center"), C("")]); });
 
       var s2 = sheet("월별 계획", [8, 20, 52, 18, 10, 14, 15, 10, 12]);
-      full(s2, title + " — 월별 실시 계획", "title", 32); table(s2, "monthly", rows("monthly").filter(function (r) { return r[1] || r[2]; }), [2]); s2.titleRows = [2, 2]; s2.freeze = 2;
+      full(s2, title + "(월별 실시 계획)", "title", 32); table(s2, "monthly", rows("monthly").filter(function (r) { return r[1] || r[2]; }), [2]); s2.titleRows = [2, 2]; s2.freeze = 2;
 
       var s3 = sheet("연간 일정표", [38, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8]), hd = ["교육 종류"]; for (var m = 1; m <= 12; m++) hd.push(m + "월");
       full(s3, "연간 교육 일정표 (시간)", "title", 32); add(s3, hd.concat(["수시", "계"]).map(function (v) { return C(v, "head"); }));
@@ -269,7 +269,7 @@
       var s4 = sheet("교육내용 확인", [70, 22, 22]);
       full(s4, "법정 교육내용 반영 확인 (시행규칙 별표 5)", "title", 32);
       d.cover.forEach(function (g) {
-        var it = a.g[g].item, l = g === "sup" ? D.si : D.wi; add(s4, [C((g === "sup" ? "" : "근로자 정기교육 · ") + NAME[g] + (g === "sup" ? " 정기교육" : ""), "head"), C("상반기", "head"), C("하반기", "head")]);
+        var it = a.g[g].item, l = g === "sup" ? D.si : D.wi; add(s4, [C(g === "sup" ? "관리감독자 정기교육" : "근로자 정기교육(" + NAME[g] + ")", "head"), C("상반기", "head"), C("하반기", "head")]);
         l.forEach(function (t, i) { add(s4, [C((i + 1) + ". " + t), C((it[i + 1] || []).filter(function (m) { return m <= 6; }).join("·") || "-", "center"), C((it[i + 1] || []).filter(function (m) { return m > 6; }).join("·") || "-", "center")]); });
       });
 
@@ -307,15 +307,15 @@
       '<label class="ep-ck"><input type="checkbox" id="epAny"' + (ui.any === false ? "" : " checked") + "> 채용 시·작업내용 변경 시 교육도 넣기</label>" +
       '<div class="btns"><button type="button" class="btn" id="epGo">계획 만들기</button><button type="button" class="btn btn-ghost" id="epX">엑셀로 저장</button></div>' +
       '<div id="epChk" aria-live="polite"></div>' +
-      '<details class="ep-d"><summary>특별교육 대상 작업 고르기 (39종)</summary><p class="hint">위쪽은 고른 업종에서 자주 해당하는 작업입니다. 보유 대수·높이 같은 기준은 시행규칙 별표 5 제1호라목에서 확인하세요.</p><div class="ep-sp" id="epSp"></div><button type="button" class="btn btn-sm" id="epSpGo" disabled>작업을 고르세요</button></details>' +
+      '<details class="ep-d"><summary>특별교육 대상 작업 고르기 (39종)</summary><p class="hint">대상 기준(보유 대수, 높이 등)은 시행규칙 별표 5 제1호라목을 확인하세요.</p><div class="ep-sp" id="epSp"></div><button type="button" class="btn btn-sm" id="epSpGo" disabled>작업을 고르세요</button></details>' +
       '<div class="btns ep-im"><button type="button" class="btn btn-sm btn-ghost" id="epLog">교육 일지에서 실시 확인 가져오기</button><button type="button" class="btn btn-sm btn-ghost" id="epLed">직무교육 관리대장 가져오기</button></div>' +
       '<p class="hint">이어서 쓰기: <a href="../../edu-monthly/">월별 정기교육 자료</a> · <a href="../../edu-special/">특별교육 자료 39종</a> · <a href="../../edu-log/">교육 일지·서명부</a></p>';
     var css = document.createElement("style");
     css.textContent = ".ep{margin:0 0 14px}#fLink.ep{padding:16px}.ep>h2{margin:0 0 12px}.ep .field{margin:0}.ep-g,.ep-g3{display:grid;gap:10px;margin-bottom:10px}.ep-g{grid-template-columns:2fr 1fr}.ep-g3{grid-template-columns:repeat(3,minmax(0,1fr))}.ep select,.ep input[type=text]{width:100%;min-width:0}.ep input[type=text]{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:var(--surface);color:var(--text)}" +
       ".ep-ck{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}.ep-ck input,.ep-sp input{width:18px;height:18px;flex:none}.ep-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14.5px;line-height:1.55}.ep-l li{border-left:3px solid var(--green,#079455);padding-left:10px}.ep-l li.no{border-color:var(--red,#D92D20)}.ep-l li.ck{border-color:#C98A00}" +
       ".ep-d{margin:12px 0 0;border-top:1px solid var(--line);padding-top:4px}.ep-d>summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.ep-sp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;max-height:320px;overflow:auto;margin:6px 0 10px}.ep-sp label{display:flex;gap:8px;align-items:center;min-height:38px;font-size:14.5px;line-height:1.35}.ep-im{margin-top:10px}" +
-      ".paper .ep-t td.c{text-align:center}.paper .ep-t td.no{font-weight:700;text-decoration:underline}.paper .ep-t td.ok{font-weight:700}.paper .ep-cal th,.paper .ep-cal td{padding-left:2px;padding-right:2px}.paper .ep-cal td:first-child{padding-left:6px}.paper .ep-cal td.on{background:#EEF2F7;font-weight:700}.paper .ep-n{font-size:11.5px;margin:4px 0 0;color:#333}" +
-      "@media (max-width:640px){.ep-g3{grid-template-columns:1fr}.ep-g3 .field:nth-child(1){order:1}.ep-g3 .field:nth-child(4){order:2}.ep-g3 .field:nth-child(2){order:3}.ep-g3 .field:nth-child(5){order:4}.ep-g3 .field:nth-child(3){order:5}.ep-g3 .field:nth-child(6){order:6}.ep-sp{grid-template-columns:1fr}}@media print{.paper .ep-cal td.on{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+      ".paper .ep-t td.c{text-align:center}.paper .ep-t td.no{font-weight:700;text-decoration:underline}.paper .ep-cal th,.paper .ep-cal td{padding-left:2px;padding-right:2px}.paper .ep-cal td:first-child{padding-left:6px}.paper .ep-n{font-size:11.5px;margin:4px 0 0;color:#333}" +
+      "@media (max-width:640px){.ep-g3{grid-template-columns:1fr}.ep-g3 .field:nth-child(1){order:1}.ep-g3 .field:nth-child(4){order:2}.ep-g3 .field:nth-child(2){order:3}.ep-g3 .field:nth-child(5){order:4}.ep-g3 .field:nth-child(3){order:5}.ep-g3 .field:nth-child(6){order:6}.ep-sp{grid-template-columns:1fr}}";
     document.head.appendChild(css);
     function drawSp() {
       var rec = (D.ind[+document.getElementById("epInd").value] || D.ind[0]).sp;
@@ -327,7 +327,7 @@
       var el = document.getElementById("epChk"), L = []; if (!el) return;
       ["field", "office", "sup"].forEach(function (g) {
         var x = a.g[g]; if (!x.on) return; var nm = NAME[g] + " 정기교육";
-        L.push([x.ok ? "" : "no", "<b>" + nm + "</b> " + (g === "sup" ? "연간 " + H(x.plan[0] + x.plan[1]) : "상반기 " + H(x.plan[0]) + ", 하반기 " + H(x.plan[1])) + " / 기준 " + H(x.need) + " — " + x.txt]);
+        L.push([x.ok ? "" : "no", "<b>" + nm + "</b> " + (g === "sup" ? "연간 " + H(x.plan[0] + x.plan[1]) : "상반기 " + H(x.plan[0]) + ", 하반기 " + H(x.plan[1])) + " / 기준 " + H(x.need) + ", " + x.txt]);
         if (x.n && x.miss.length) L.push(["ck", x.noItem === x.n ? nm + ": '별표 5 항목' 칸에 번호를 적으면 빠진 교육내용을 찾아 드립니다" : nm + " 계획에 없는 교육내용: " + x.miss.map(function (i) { return i + ". " + esc((g === "sup" ? D.si : D.wi)[i - 1]); }).join(", ")]);
       });
       el.innerHTML = L.length ? '<ul class="ep-l">' + L.map(function (x) { return "<li" + (x[0] ? ' class="' + x[0] + '"' : "") + ">" + x[1] + "</li>"; }).join("") + "</ul>" : "";

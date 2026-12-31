@@ -6,12 +6,12 @@ import datetime, json, re
 from pathlib import Path
 from xl_kit import *  # noqa
 from openpyxl.formatting.rule import FormulaRule
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/files/templates"
 YEAR = 2027
-GRAY, RULE = "EDEFF2", "F6F7F9"
+GRAY, RULE = "E7E6E6", "F7F7F7"
 load = lambda n: json.load(open(ROOT / "data" / n, encoding="utf-8"))
 HB = f(9.5, True)
 LEFT = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
@@ -41,7 +41,7 @@ def eduplan():
     s4 = sheet(wb, "교육내용 반영표", [62] + [5.6] * 12, landscape=True, one_page=True)
     s5 = sheet(wb, "특별교육", [5, 34, 44, 18, 14, 9, 12, 12, 9, 13], landscape=True)
     s6 = sheet(wb, "직무교육 기한", [5, 11, 19, 12, 12, 12, 15, 12, 12, 13, 13, 18], landscape=True)
-    s7 = sheet(wb, "개인별 이수현황", [5, 14, 11, 13] + [5] * 12 + [8, 8, 8, 22], landscape=True)
+    s7 = sheet(wb, "개인별 이수현황", [5, 14, 11, 13] + [5] * 12 + [8, 8, 8, 32], landscape=True)
     s8 = sheet(wb, "실시현황", [12, 11, 11, 11, 11, 13, 13, 13])
     s9 = sheet(wb, "법정기준", [30, 60, 46], landscape=True)
     sT = sheet(wb, "주제목록", [26, 40, 60, 14, 13, 14], landscape=True)
@@ -72,12 +72,12 @@ def eduplan():
     ex, hf = f'IF({R["근로자 정기교육 면제"]}="적용",0.5,1)', f'IF({R["교육시간 2분의 1 적용"]}="해당",0.5,1)'
     for j, (g, b, per, k) in enumerate((("현장 근로자", 12, "매반기", "현장 근로자 교육 횟수"), ("사무직·판매직", 6, "매반기", "사무직·판매직 교육 횟수"), ("관리감독자", 16, "연간", "관리감독자 교육 횟수"))):
         x = r + 2 + j; hd(ws, f"A{x}", g + " 정기교육")
-        au(ws, f"B{x}", f"={b}*{hf}" + (f"*{ex}" if j < 2 else ""), f'"{per} "0.##"시간 이상"')
+        au(ws, f"B{x}", f"={b}*{hf}" + (f"*{ex}" if j < 2 else ""), f'"{per} "General"시간 이상"')
         row0 = {0: 2, 1: 14, 2: 20}[j]
         au(ws, f"C{x}", f'=IF(계산!$G${row0}=0,"계획에 넣지 않음","1회 "&계산!$F${row0}&"시간 × 연 "&계산!$G${row0}&"회")')
         BASE[g] = f"기본정보!$B${x}"; ws.row_dimensions[x].height = 22
-    r += 6; sect(ws, f"A{r}", "올해 교육 목표와 중점 사항")
-    GOAL = ["위험성평가에서 위험성이 높게 나온 작업을 중심으로 교육한다.", "근로자 정기교육과 관리감독자 정기교육의 법정 시간을 모두 채운다.", "신규 입사자와 작업이 바뀐 근로자는 배치 전에 교육한다.", "미이수자는 같은 반기 안에 보충교육을 한다."]
+    r += 6; sect(ws, f"A{r}", "교육 목표")
+    GOAL = ["위험성평가 결과 고위험 작업 위주로 교육 실시", "정기교육 법정시간 100% 이수(근로자, 관리감독자)", "신규 입사자 및 작업내용 변경자 배치 전 교육 실시", "미이수자는 해당 반기 내 보충교육 실시"]
     G0 = r + 1
     for i, g in enumerate(GOAL + [None]):
         inp(ws, f"A{G0 + i}:C{G0 + i}", g, LEFT); ws.row_dimensions[G0 + i].height = 22
@@ -138,7 +138,7 @@ def eduplan():
 
     # ================= 월별계획
     ws = s3
-    head(ws, "월별 교육 실시 계획", 15, sub="기본정보에 맞춰 월 순서로 자동으로 채워집니다. 어느 칸이든 바로 고쳐 쓸 수 있고, 빈 줄에 추가하면 됩니다. 교육 후 실시일과 인원을 적으세요.")
+    head(ws, "월별 교육 실시 계획", 15, sub="기본정보에 따라 자동 입력됩니다. 수정·추가할 수 있고, 교육 후 실시일과 인원을 입력하세요.")
     header_row(ws, 4, ["번호", "월", "교육 종류", "대상", "교육 주제", "세부 내용", "시간", "강사", "방법", "별표 5\n항목", "실시일", "대상\n인원", "이수\n인원", "이수율", "상태"], 32, fill_c=GRAY)
     a0, nA, n1 = 5, 22, 40; a1 = a0 + n1 - 1
     hc = lambda k: {"현장 근로자": R["현장 근로자 수"], "사무직·판매직": R["사무직·판매직 수"], "관리감독자": R["관리감독자 수"]}[k]
@@ -157,14 +157,13 @@ def eduplan():
             ws[f"L{x}"] = f'=IF(K{x}="","",IF(D{x}="현장 근로자",{hc("현장 근로자")},IF(D{x}="사무직·판매직",{hc("사무직·판매직")},IF(D{x}="관리감독자",{hc("관리감독자")},""))))'
         elif i < nA + 2:
             v = [("수시", "근로자 채용 시 교육", "신규 입사자", "채용 시 교육", "기계·기구 위험성, 작업 순서·동선, 작업 개시 전 점검, 긴급조치, MSDS 등 별표 5 채용 시 교육내용", 8, "안전관리자", "혼합"),
-                 ("수시", "작업내용 변경 시 교육", "작업 변경자", "바뀐 작업의 안전작업방법", "바뀐 작업의 위험과 작업 순서, 보호구 — 배치 전에 실시", 2, "관리감독자", "현장교육")][i - nA]
+                 ("수시", "작업내용 변경 시 교육", "작업 변경자", "변경 작업의 안전작업방법", "변경 작업의 유해·위험요인, 작업 순서, 보호구 착용", 2, "관리감독자", "현장교육")][i - nA]
             for c, val in zip("BCDEFGHI", v): ws[f"{c}{x}"] = val if not isinstance(val, int) else f"={val}*{hf}"
-        ws[f"B{x}"].number_format = '0"월"'; ws[f"G{x}"].number_format = '0.##"h"'; ws[f"K{x}"].number_format = "m/d"; ws[f"J{x}"].number_format = "@" if i >= nA else "General"
+        ws[f"B{x}"].number_format = '0"월"'; ws[f"G{x}"].number_format = 'General"시간"'; ws[f"K{x}"].number_format = "m/d"; ws[f"J{x}"].number_format = "@" if i >= nA else "General"
         ws[f"N{x}"] = f'=IF(OR(N(L{x})=0,M{x}=""),"",M{x}/L{x})'; ws[f"N{x}"].number_format = "0%"
         ws[f"O{x}"] = f'=IF(C{x}="","",IF(K{x}<>"","완료",IF(NOT(ISNUMBER(B{x})),"수시",IF(DATE({R["계획 연도"]},B{x}+1,0)<TODAY(),"지연","예정"))))'
         for c in "NO": ws[f"{c}{x}"].fill = fill(RULE)
         for c in "EF": ws[f"{c}{x}"].font = f(9)
-        ws[f"E{x}"].font = f(9.5, True)
     KIND = ["근로자 정기교육", "관리감독자 정기교육", "근로자 채용 시 교육", "작업내용 변경 시 교육", "특별교육", "건설업 기초안전보건교육", "직무교육", "기타"]
     dv_list(ws, f"C{a0}:C{a1}", KIND); dv_list(ws, f"D{a0}:D{a1}", ["전 근로자", "현장 근로자", "사무직·판매직", "관리감독자", "신규 입사자", "작업 변경자", "특별교육 대상자"])
     dv_list(ws, f"I{a0}:I{a1}", ["집체교육", "현장교육", "인터넷 원격교육", "위탁교육", "혼합"]); dv_date(ws, f"K{a0}:K{a1}")
@@ -178,27 +177,27 @@ def eduplan():
 
     # ================= 교육계획서(결재용, 1쪽)
     ws = s2
-    ws.merge_cells("A1:J2"); c = ws["A1"]; c.value = f'={R["계획 연도"]}&"년 연간 안전보건교육 계획서"'; c.font = f(17, True); c.alignment = Alignment(vertical="center")
+    ws.merge_cells("A1:J2"); c = ws["A1"]; c.value = f'={R["계획 연도"]}&"년 연간 안전보건교육 계획서"'; c.font = f(18, True); c.alignment = Alignment(horizontal="center", vertical="center")
     approval(ws, 1, 11, labels=("작성", "검토", "승인"), width_cols=2, sign_h=40)
     ws.row_dimensions[3].height = 8
     pair = [("사업장명", f'={R["사업장명"]}&""', "업종", f'={R["업종"]}&""'), ("작성자", f'={R["작성자"]}&""', "작성일", f'={R["작성일"]}'),
-            ("교육 대상", f'="현장 "&N({R["현장 근로자 수"]})&"명 · 사무·판매 "&N({R["사무직·판매직 수"]})&"명 · 관리감독자 "&N({R["관리감독자 수"]})&"명"', "위원회 의결일", f'=IF({R["산업안전보건위원회 의결일"]}="","",{R["산업안전보건위원회 의결일"]})')]
+            ("교육 대상", f'="현장 "&N({R["현장 근로자 수"]})&"명, 사무·판매 "&N({R["사무직·판매직 수"]})&"명, 관리감독자 "&N({R["관리감독자 수"]})&"명"', "위원회 의결일", f'=IF({R["산업안전보건위원회 의결일"]}="","",{R["산업안전보건위원회 의결일"]})')]
     for i, (a, b, c_, d) in enumerate(pair):
         x = 4 + i; hd(ws, f"A{x}", a); box(ws, f"B{x}:I{x}", b, f(10), LEFT); hd(ws, f"J{x}:L{x}", c_); box(ws, f"M{x}:Q{x}", d, f(10), CENTER, fmt="yyyy-mm-dd" if i else None); ws.row_dimensions[x].height = 23
-    sect(ws, "A8", "1. 교육 목표와 중점 사항")
+    sect(ws, "A8", "1. 교육 목표")
     box(ws, "A9:Q9", "=" + "&CHAR(10)&".join(f'IF(기본정보!$A${G0 + i}="","","{i + 1}. "&기본정보!$A${G0 + i})' for i in range(5)), f(9.5), LEFT); ws.row_dimensions[9].height = 72
-    sect(ws, "A11", "2. 법정 교육시간 충족 확인")
+    sect(ws, "A11", "2. 정기교육 법정시간 이수 계획")
     for ref, v in (("A12:B12", "정기교육 대상"), ("C12:F12", "법정 기준(1인)"), ("G12:H12", "상반기"), ("I12:J12", "하반기"), ("K12:L12", "연간 계획"), ("M12:N12", "실시 완료"), ("O12:Q12", "확인")): hd(ws, ref, v)
     ws.row_dimensions[12].height = 22; JR = {}
     for i, g in enumerate(BASE):
         x = 13 + i; JR[g] = x; q = BASE[g]; sup = g == "관리감독자"
-        box(ws, f"A{x}:B{x}", g, f(10), LEFT); au(ws, f"C{x}:F{x}", f"={q}", f'"{"연간" if sup else "매반기"} "0.##"시간 이상"')
-        h = '0.##"h";;"-"'
-        au(ws, f"G{x}:H{x}", "=" + hsum(g, 1, 6), h); au(ws, f"I{x}:J{x}", "=" + hsum(g, 7, 12), h); au(ws, f"K{x}:L{x}", f"=G{x}+I{x}", h); au(ws, f"M{x}:N{x}", "=" + hsum(g, 1, 12, True), '0.##"h"')
-        cond = f'IF(K{x}>={q},"충족",TEXT({q}-K{x},"0.0")&"h 부족")' if sup else f'IF(AND(G{x}>={q},I{x}>={q}),"충족",IF(G{x}<{q},"상반기 "&TEXT({q}-G{x},"0.0")&"h","")&IF(AND(G{x}<{q},I{x}<{q}),", ","")&IF(I{x}<{q},"하반기 "&TEXT({q}-I{x},"0.0")&"h","")&" 부족")'
+        box(ws, f"A{x}:B{x}", g, f(10), LEFT); au(ws, f"C{x}:F{x}", f"={q}", f'"{"연간" if sup else "매반기"} "General"시간 이상"')
+        h = 'General"시간";;"-"'
+        au(ws, f"G{x}:H{x}", "=" + hsum(g, 1, 6), h); au(ws, f"I{x}:J{x}", "=" + hsum(g, 7, 12), h); au(ws, f"K{x}:L{x}", f"=G{x}+I{x}", h); au(ws, f"M{x}:N{x}", "=" + hsum(g, 1, 12, True), 'General"시간"')
+        cond = f'IF(K{x}>={q},"충족",ROUND({q}-K{x},1)&"시간 부족")' if sup else f'IF(AND(G{x}>={q},I{x}>={q}),"충족",IF(G{x}<{q},"상반기 "&ROUND({q}-G{x},1)&"시간","")&IF(AND(G{x}<{q},I{x}<{q}),", ","")&IF(I{x}<{q},"하반기 "&ROUND({q}-I{x},1)&"시간","")&" 부족")'
         au(ws, f"O{x}:Q{x}", f'=IF(AND(N({hc(g)})=0,K{x}=0),"대상 없음",{cond})', font=f(9.5, True)); ws.row_dimensions[x].height = 23
     ws.conditional_formatting.add("O13:Q15", FormulaRule(formula=['ISNUMBER(SEARCH("부족",$O13))'], font=Font(name=FONT, bold=True, color="B42318")))
-    sect(ws, "A17", "3. 연간 교육 일정표 (1인 교육시간)")
+    sect(ws, "A17", "3. 월별 교육 일정(1인 기준, 시간)")
     header_row(ws, 18, ["교육 종류", "대상"] + [f"{m}월" for m in range(1, 13)] + ["수시", "계", "법정 시간"], 24, fill_c=GRAY)
     cal = [("근로자 정기교육", "현장", "현장 근로자", None), ("근로자 정기교육", "사무·판매", "사무직·판매직", None), ("관리감독자 정기교육", "관리\n감독자", "관리감독자", None),
            ("근로자 채용 시 교육", "신규", None, "8h"), ("작업내용 변경 시 교육", "변경자", None, "2h"), ("특별교육", "대상자", None, "16h"), ("직무교육", "선임자", None, "별표 4")]
@@ -206,18 +205,17 @@ def eduplan():
         x = 19 + i; box(ws, f"A{x}", k, f(9.5), LEFT); box(ws, f"B{x}", t, f(8.5))
         for m in range(1, 13):
             c = ws.cell(row=x, column=2 + m)
-            au(ws, c.coordinate, "=" + (hsum(g, m, m) if g else f'SUMIFS({M("G")},{M("C")},"{k}",{M("B")},{m})'), '0.##;;""', f(9.5, True))
+            au(ws, c.coordinate, "=" + (hsum(g, m, m) if g else f'SUMIFS({M("G")},{M("C")},"{k}",{M("B")},{m})'), 'General;;', f(9.5, True))
         kc = course(g) if g else k
         au(ws, f"O{x}", f'=IF(COUNTIFS({M("C")},"{kc}",{M("B")},"수시")' + (f'+(COUNTA(특별교육!$B$5:$B$24)>0)' if k == "특별교육" else f"+(COUNTA('직무교육 기한'!$B$5:$B$24)>0)" if k == "직무교육" else "") + '>0,"○","")') if not g else au(ws, f"O{x}", None)
-        au(ws, f"P{x}", f"=SUM(C{x}:N{x})", '0.##;;""', f(9.5, True))
-        if g: au(ws, f"Q{x}", f"={BASE[g]}", f'"{"연" if g == "관리감독자" else "반기"} "0.##"h"', f(9))
-        elif law[-1] == "h": au(ws, f"Q{x}", f"={law[:-1]}*{hf}", '0.##"h"', f(9))
+        au(ws, f"P{x}", f"=SUM(C{x}:N{x})", 'General;;', f(9.5, True))
+        if g: au(ws, f"Q{x}", f"={BASE[g]}", f'"{"연" if g == "관리감독자" else "반기"} "General"시간"', f(9))
+        elif law[-1] == "h": au(ws, f"Q{x}", f"={law[:-1]}*{hf}", 'General"시간"', f(9))
         else: au(ws, f"Q{x}", law, None, f(9))
         ws.row_dimensions[x].height = 26
-    ws.conditional_formatting.add("C19:N25", FormulaRule(formula=["C19>0"], fill=fill("D9DEE6")))
-    c = ws["A26"]; c.value = "채용 시·변경 시·특별교육 시간은 1개월을 넘겨 계속 일하는 근로자 기준입니다. 일용·단기 기간제는 법정기준 시트를 확인하세요."; c.font = f(8.5, False, MUTED)
-    sect(ws, "A28", "4. 운영 방법")
-    OPS = [("강사", "안전관리자, 보건관리자, 관리감독자 등 시행규칙 제26조제3항에 해당하는 사람 또는 등록 안전보건교육기관"), ("기록", "교육일지, 참석자 서명부, 교육자료를 함께 보관"), ("미이수자", "같은 반기 안에 보충교육 실시, 개인별 이수현황으로 확인"), ("특별교육", '=IF(COUNTA(특별교육!$B$5:$B$24)=0,"대상 작업 없음 또는 확인 전","대상 작업 "&COUNTA(특별교육!$B$5:$B$24)&"건 — 특별교육 시트")')]
+    c = ws["A26"]; c.value = "※ 일용근로자, 단기 기간제근로자의 채용 시·변경 시·특별교육 시간은 별표 4에 따름"; c.font = f(8.5, False, MUTED)
+    sect(ws, "A28", "4. 교육 운영")
+    OPS = [("강사", "안전관리자, 보건관리자, 관리감독자 등 시행규칙 제26조제3항에 해당하는 사람 또는 등록 안전보건교육기관"), ("기록", "교육일지, 참석자 서명부, 교육자료 보관"), ("미이수자", "해당 반기 내 보충교육 실시"), ("특별교육", '=IF(COUNTA(특별교육!$B$5:$B$24)=0,"대상 작업 없음 또는 확인 전","대상 작업 "&COUNTA(특별교육!$B$5:$B$24)&"건(특별교육 시트 참조)")')]
     for i, (a, b) in enumerate(OPS):
         x = 29 + i; hd(ws, f"A{x}", a); box(ws, f"B{x}:Q{x}", b, f(9.5), LEFT); ws.row_dimensions[x].height = 24
     ws.print_area = "A1:Q32"
@@ -227,7 +225,7 @@ def eduplan():
     head(ws, "법정 교육내용 반영표", 13, sub="월별계획의 '별표 5 항목' 번호를 읽어 표시합니다. ●가 없는 항목은 계획에 넣으세요. (시행규칙 별표 5)")
     x = 4
     for g, L in (("현장 근로자", WI), ("사무직·판매직", WI), ("관리감독자", SI)):
-        header_row(ws, x, [("관리감독자" if g == "관리감독자" else "근로자") + " 정기교육 내용" + ("" if g == "관리감독자" else f" — {g}")] + [f"{m}월" for m in range(1, 13)], 21, fill_c=GRAY); x += 1; b0 = x
+        header_row(ws, x, [("관리감독자" if g == "관리감독자" else "근로자") + " 정기교육 내용" + ("" if g == "관리감독자" else f"({g})")] + [f"{m}월" for m in range(1, 13)], 21, fill_c=GRAY); x += 1; b0 = x
         for i, t in enumerate(L, 1):
             box(ws, f"A{x}", f"{i}. {t}", f(9.5), LEFT); ws.row_dimensions[x].height = 18.5
             who_ = "+".join(f'({M("D")}="{d}")' for d in grp(g))
@@ -249,11 +247,11 @@ def eduplan():
         for c_ in "BC": ws[f"{c_}{x}"].alignment = LEFT
         ws[f"C{x}"].font = f(8.5)
         ws[f"C{x}"] = f'=IF(B{x}="","",IFERROR(INDEX(법정기준!$B$SP0:$B$SP1,MATCH(B{x},법정기준!$A$SP0:$A$SP1,0)),"목록에서 작업을 고르세요"))'
-        ws[f"F{x}"] = f'=IF(OR(B{x}="",E{x}=""),"",IF(E{x}="일용·1주 이하",IF(LEFT(B{x},3)="39호",8,2),IF(E{x}="단기간·간헐적",2,16))*{hf})'; ws[f"F{x}"].number_format = '0.##"h"'
+        ws[f"F{x}"] = f'=IF(OR(B{x}="",E{x}=""),"",IF(E{x}="일용·1주 이하",IF(LEFT(B{x},3)="39호",8,2),IF(E{x}="단기간·간헐적",2,16))*{hf})'; ws[f"F{x}"].number_format = 'General"시간"'
         ws[f"H{x}"] = f'=IF(OR(G{x}="",E{x}<>"일반"),"",EDATE(G{x},3))'
         ws[f"J{x}"] = f'=IF(OR(B{x}="",F{x}=""),"",IF(N(I{x})>=F{x},"이수",IF(G{x}="","작업 전 교육",IF(N(I{x})<IF(E{x}="일반",4*{hf},F{x}),"작업 전 시간 부족",IF(H{x}<TODAY(),"기한 경과","분할 교육 중")))))'
         for c_ in "GH": ws[f"{c_}{x}"].number_format = "yyyy-mm-dd"
-        ws[f"I{x}"].number_format = '0.##"h"'
+        ws[f"I{x}"].number_format = 'General"시간"'
         for c_ in "CFHJ": ws[f"{c_}{x}"].fill = fill(RULE)
     dv_list(ws, "E5:E24", ["일반", "단기간·간헐적", "일용·1주 이하"]); dv_date(ws, "G5:G24")
     example(ws, 5, [None, SPN[33], None, "시설팀 2명", "단기간·간헐적"]); example(ws, 6, [None, SPN[12], None, "물류팀 6명", "일반"])
@@ -269,7 +267,7 @@ def eduplan():
     for i in range(20):
         x = 5 + i; grid(ws, x, x, 1, 12, height=21); ws[f"A{x}"] = i + 1
         for c_ in "DEFHIJK": ws[f"{c_}{x}"].number_format = "yyyy-mm-dd"
-        ws[f"G{x}"] = f'=IF(C{x}="","",IF(C{x}="안전보건관리책임자","6h / 6h",IF(C{x}="안전보건관리담당자","- / 8h",IF(OR(C{x}="안전관리자",LEFT(C{x},5)="보건관리자"),"34h / 24h","별표 4 확인"))))'
+        ws[f"G{x}"] = f'=IF(C{x}="","",IF(C{x}="안전보건관리책임자","6시간 / 6시간",IF(C{x}="안전보건관리담당자","- / 8시간",IF(OR(C{x}="안전관리자",LEFT(C{x},5)="보건관리자"),"34시간 / 24시간","별표 4 확인"))))'
         ws[f"H{x}"] = f'=IF(OR(D{x}="",C{x}="안전보건관리담당자"),"",EDATE(D{x},IF(C{x}="보건관리자(의사)",12,3)))'
         k = f'(IF(F{x}="",0,INT((DATEDIF(E{x},MAX(E{x},F{x}),"m")+6)/24))+1)*24'
         for c_, off in (("I", "-6"), ("J", ""), ("K", "+6")): ws[f"{c_}{x}"] = f'=IF(E{x}="","",EDATE(E{x},{k}{off}))'
@@ -291,10 +289,10 @@ def eduplan():
     for i in range(p1 - p0 + 1):
         x = p0 + i; grid(ws, x, x, 1, 20, height=20); ws[f"A{x}"] = i + 1; n_ = nd.format(x=x)
         for c_, fx in (("Q", f"SUM(E{x}:J{x})"), ("R", f"SUM(K{x}:P{x})"), ("S", f"Q{x}+R{x}")): ws[f"{c_}{x}"] = f'=IF(C{x}="","",{fx})'
-        ws[f"T{x}"] = (f'=IF(OR(C{x}="",D{x}=""),"",IF(D{x}="관리감독자",IF(S{x}>={BASE["관리감독자"]},"이수",TEXT({BASE["관리감독자"]}-S{x},"0.0")&"h 남음"),'
-                       f'IF(AND(Q{x}>={n_},R{x}>={n_}),"이수",IF(Q{x}<{n_},"상 "&TEXT({n_}-Q{x},"0.0")&"h ","")&IF(R{x}<{n_},"하 "&TEXT({n_}-R{x},"0.0")&"h ","")&"남음")))')
+        ws[f"T{x}"] = (f'=IF(OR(C{x}="",D{x}=""),"",IF(D{x}="관리감독자",IF(S{x}>={BASE["관리감독자"]},"이수",ROUND({BASE["관리감독자"]}-S{x},1)&"시간 남음"),'
+                       f'IF(AND(Q{x}>={n_},R{x}>={n_}),"이수",IF(Q{x}<{n_},"상반기 "&ROUND({n_}-Q{x},1)&"시간 ","")&IF(R{x}<{n_},"하반기 "&ROUND({n_}-R{x},1)&"시간 ","")&"남음")))')
         for c_ in "QRST": ws[f"{c_}{x}"].fill = fill(RULE)
-        for cc in range(5, 20): ws.cell(row=x, column=cc).number_format = "0.##"
+        for cc in range(5, 20): ws.cell(row=x, column=cc).number_format = "General"
     dv_list(ws, f"D{p0}:D{p1}", ["현장 근로자", "사무직·판매직", "관리감독자"])
     W_ = f'({ST("$D")}="현장 근로자")*({{c}}>={BASE["현장 근로자"]})+({ST("$D")}="사무직·판매직")*({{c}}>={BASE["사무직·판매직"]})'
     # 이름이 없는 줄의 빈 글자는 숫자보다 크다고 비교되므로 이름이 있는 줄만 센다
@@ -343,7 +341,7 @@ def eduplan():
 
     # ================= 시작하기
     ws = s0
-    head(ws, "연간 안전보건교육 계획서", 3, sub="기본정보만 채우면 1년 교육계획과 결재용 계획서가 만들어집니다.")
+    head(ws, "연간 안전보건교육 계획서", 3, sub="기본정보 시트부터 입력하세요.")
     sect(ws, "A4", "쓰는 순서"); header_row(ws, 5, ["", "시트", "할 일"], 22, fill_c=GRAY)
     STEP = [("기본정보", "업종, 인원, 교육 횟수를 고릅니다. 1회 교육시간이 법정 기준에 맞춰 계산됩니다."), ("월별계획", "자동으로 들어간 주제를 사업장에 맞게 고치고 필요한 교육을 추가합니다. 교육 후에는 실시일과 인원을 적습니다."), ("교육계획서", "결재용 A4 한 장입니다. 법정 시간을 채웠는지 확인하고 인쇄합니다."),
             ("교육내용 반영표", "시행규칙 별표 5 교육내용 중 빠진 항목이 있는지 봅니다."), ("특별교육", "39개 대상 작업 중 해당하는 작업을 고르면 교육내용과 시간이 나옵니다."), ("직무교육 기한", "안전보건관리책임자, 안전·보건관리자의 신규·보수교육 기한을 확인합니다."),
@@ -356,4 +354,16 @@ def eduplan():
     for i, (t, u) in enumerate([("SafePlum 무료 도구", None), ("연간 교육계획 웹으로 작성", "tools/forms/edu-plan/"), ("월별 정기교육 자료 12편", "tools/edu-monthly/"), ("특별교육 자료 39종", "tools/edu-special/"), ("교육 일지·서명부 작성기", "tools/edu-log/"), ("양식·파일 자료실", "resources/files/")]):
         c = ws[f"E{5 + i}"]; c.value = t if not u else f'=HYPERLINK("https://safeplum.com/{u}","{t}")'; c.font = f(10, not u, "0563C1" if u else INK)
     ws.print_area = "A1:C20"; wb.active = 0
+    # 회사 서식 톤: 검정 글자·검정 가는 선·회색 머리글. 결재·보고용 두 시트는 자동 칸 바탕색도 뺀다
+    ln = Side(style="thin", color="000000"); bx = Border(left=ln, right=ln, top=ln, bottom=ln)
+    for w in wb:
+        for row in w.iter_rows():
+            for c in row:
+                if c.border.left.style: c.border = bx
+                q = c.font
+                if q.color is not None and q.color.rgb in ("00" + INK, "00" + NAVY): c.font = Font(name=q.name, size=q.size, bold=q.bold, italic=q.italic, color="000000")
+                rgb = c.fill.start_color.rgb if c.fill.fill_type else ""
+                if rgb == "00" + HEAD: c.fill = fill(GRAY)
+                elif rgb == "00" + RULE and w.title in ("교육계획서", "교육내용 반영표"): c.fill = PatternFill()
+    for w in (s3, s4, s5, s6, s7, s8): w["A1"].alignment = Alignment(horizontal="center", vertical="center")
     p = OUT / "SafePlum_edu_plan.xlsx"; wb.save(p); return p
