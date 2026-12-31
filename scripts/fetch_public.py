@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "auto"
 KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
-TODAY = dt.date.today()
+TODAY = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
 
 # 안전·보건 직무로 보는 기준 (제목 또는 NCS 직무명)
 JOB_RE = re.compile(r"산업안전|안전관리|안전보건|보건관리|산업보건|건설안전|안전\s*\(|안전직|안전담당|안전감독|HSE|EHS|환경안전|중대재해|위험물|소방안전|전기안전|가스안전|기계안전|화공안전")

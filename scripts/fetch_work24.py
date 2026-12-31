@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "auto"
 KEY = os.environ.get("WORK24_KEY", "").strip()
 URL = "https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L01.do"
-TODAY = dt.date.today()
+TODAY = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
 
 KEYWORDS = ["안전관리자", "보건관리자", "안전보건", "산업안전", "EHS", "HSE", "환경안전", "안전환경", "총무 안전", "세이프티"]
 CO_TYPES = {"01": "대기업", "04": "공공기관", "05": "외국계"}  # 응답에 기업형태가 없어 조건 검색으로 표시
