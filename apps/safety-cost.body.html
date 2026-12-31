@@ -43,6 +43,7 @@
       <p class="result-big" id="rTotal">—</p>
       <dl class="result-dl" id="rDetail"></dl>
       <button type="button" class="btn btn-block btn-ghost" id="copyBtn" disabled>결과 복사</button>
+      <a class="btn btn-block" href="../cost-log/" style="margin-top:8px">이 금액으로 사용내역서 쓰기</a>
     </div>
     <section class="side-box">
       <h2 class="h-sm">적용 범위</h2>
@@ -155,6 +156,7 @@
     }
     rows.unshift(["공사 종류", state.type + (health ? " · 보건관리자 선임 대상" : "")]);
     $("rTotal").textContent = won(result);
+    try { localStorage.setItem("safetake.safetycost.r", String(Math.floor(result))); } catch (e) {}   // 사용내역서 작성기의 '계산기 결과 가져오기'
     $("rDetail").innerHTML = rows.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("");
     $("copyBtn").disabled = false;
     lastText = "[산업안전보건관리비 계산]\n" + rows.map(function (x) { return x[0] + ": " + x[1]; }).join("\n") + "\n최소 계상액: " + won(result) + "\n(근거: 고용노동부고시 제2025-11호 제4조·별표 1)";

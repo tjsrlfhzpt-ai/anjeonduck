@@ -1,0 +1,271 @@
+<section class="phead no-print"><div class="wrap">
+  <p class="crumbs"><a href="../../">홈</a><span>/</span><a href="../">무료 도구</a><span>/</span>산업안전보건관리비 사용내역서</p>
+  <h1>산업안전보건관리비 사용내역서</h1>
+  <p>품목을 적으면 쓸 수 있는지, 몇 번 항목인지 바로 알려 줍니다. 달마다 적으면 누계·한도·공정률 기준이 계산되고, 고시 별지 제1호서식 순서로 저장됩니다.</p>
+</div></section>
+<link rel="stylesheet" href="../../assets/litedoc.css?v=@@VER@@">
+<style>@page{size:A4 portrait;margin:0;@top-center{content:""}@bottom-center{content:""}}@page:first{margin:0;padding:0}
+.cr{border:1px solid var(--line);border-radius:12px;padding:0 14px}.cr>summary{min-height:52px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:15px;list-style:none}.cr>summary::-webkit-details-marker{display:none}.cr>summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr>summary i{font-style:normal;font-size:14px;color:var(--text-2);white-space:nowrap}
+.cr-b{display:flex;flex-direction:column;gap:12px;padding:4px 0 14px}.tl .cr input[type=date],.tl .cx input[type=date]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;padding:0 10px;min-width:0}
+.cm-mon{display:flex;align-items:center;gap:8px}.cm-mon b{flex:1;text-align:center;font-size:17px}
+.cv{border-left:3px solid var(--line);padding:8px 10px;font-size:14px;line-height:1.55;background:var(--surface-2);border-radius:0 8px 8px 0}.cv.ok{border-color:var(--green)}.cv.no{border-color:var(--red)}.cv.check,.cv.cond{border-color:#C98A00}.cv b{display:block}.cv .btn{margin-top:8px}
+.cs{width:100%;border-collapse:collapse;font-size:14px}.cs th,.cs td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.cs th:first-child,.cs td:first-child{text-align:left;font-weight:500}.cs tr.t td{font-weight:700}
+.cw{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font-size:14px}.cw li{padding-left:12px;border-left:3px solid var(--line)}.cw li.bad{border-color:var(--red)}.cw li.ok{border-color:var(--green)}
+.cx>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.cx>summary{justify-content:space-between;list-style:none}.cx>summary::-webkit-details-marker{display:none}.cx>summary::after{content:"펼치기";font-size:13px;font-weight:500;color:var(--blue)}.cx[open]>summary::after{content:"접기"}.cx .cx-b{display:flex;flex-direction:column;gap:12px;padding-top:6px}</style>
+<div class="wrap tl">
+  <div class="tl-l no-print">
+    <div class="tl-prev" id="tPrev" hidden><span id="tPrevT"></span><button type="button" class="btn btn-sm btn-ghost" id="tPrevB">열기</button></div>
+    <div class="calc tl-c1">
+      <h2>현장</h2>
+      <label class="field"><span class="label">공사명</span><input type="text" maxlength="60" data-k="site"></label>
+      <label class="field"><span class="label">계상된 산업안전보건관리비 (원)</span><input type="text" inputmode="numeric" maxlength="19" data-won data-k="plan" placeholder="계약서의 산업안전보건관리비"></label>
+      <button type="button" class="btn btn-sm btn-ghost" id="cGet" hidden></button>
+      <p class="tl-note">금액을 모르면 <a href="../safety-cost/">산업안전보건관리비 계산기</a>에서 최소 계상액을 먼저 계산하세요.</p>
+      <label class="field"><span class="label">누계공정률 (%)</span><input type="text" inputmode="decimal" maxlength="5" data-k="prog" placeholder="기성 기준"></label>
+      <details class="cx"><summary>업체·공사 정보 더 적기</summary><div class="cx-b">
+        <div class="tl-2"><label class="field"><span class="label">건설업체명</span><input type="text" maxlength="40" data-k="co"></label><label class="field"><span class="label">대표자</span><input type="text" maxlength="20" data-k="ceo"></label></div>
+        <label class="field"><span class="label">소재지</span><input type="text" maxlength="80" data-k="addr"></label>
+        <div class="tl-2"><label class="field"><span class="label">공사금액 (원)</span><input type="text" inputmode="numeric" maxlength="19" data-won data-k="amt"></label><label class="field"><span class="label">발주자</span><input type="text" maxlength="40" data-k="cl"></label></div>
+        <div class="tl-2"><label class="field"><span class="label">착공일</span><input type="date" data-k="ps"></label><label class="field"><span class="label">준공 예정일</span><input type="date" data-k="pe"></label></div>
+      </div></details>
+      <details class="cx"><summary>이 작성기 쓰기 전 사용액 · 항목별 계획액</summary><div class="cx-b"><p class="tl-note">공사 중간부터 쓰면 그 전까지 쓴 금액을 항목별로 한 번만 적으세요. 누계에 더해집니다. 계획액은 비워도 됩니다.</p><div id="cBase" style="display:flex;flex-direction:column;gap:10px"></div></div></details>
+    </div>
+    <div class="calc tl-c2">
+      <h2>사용내역</h2>
+      <div class="cm-mon"><button type="button" class="btn btn-sm btn-ghost" id="mPrev" aria-label="이전 달">← 이전 달</button><b id="mNow" aria-live="polite"></b><button type="button" class="btn btn-sm btn-ghost" id="mNext" aria-label="다음 달">다음 달 →</button></div>
+      <label class="field"><span class="label">품목이나 비용 찾아서 추가</span><input type="search" id="cQ" maxlength="40" placeholder="예: 안전화, 신호수, 에어컨" autocomplete="off"></label>
+      <div id="cHits" style="display:flex;flex-direction:column;gap:8px" aria-live="polite"></div>
+      <div class="tl-2"><label class="field"><span class="label">항목을 알면 바로 추가</span><select id="cCat"></select></label><div class="field"><span class="label" aria-hidden="true">&nbsp;</span><button type="button" class="btn" id="cAdd">추가</button></div></div>
+      <button type="button" class="btn btn-ghost" id="cCopy" hidden>지난달 임금 이어 쓰기</button>
+      <div id="cRows" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="tPh" hidden></div><div id="tAp" hidden></div>
+    </div>
+    <div class="calc tl-c2 cz">
+      <h2>집계</h2>
+      <div id="cSum" style="overflow-x:auto"></div>
+      <ul class="cw" id="cWarn"></ul>
+    </div>
+    <div class="calc tl-c3b">
+      <h2>작성·확인</h2>
+      <label class="field cx"><span class="label">작성일</span><input type="date" data-k="wd"></label>
+      <div class="tl-2"><label class="field"><span class="label">작성자 직책</span><input type="text" maxlength="20" data-k="w1"></label><label class="field"><span class="label">작성자 성명</span><input type="text" maxlength="20" data-k="w2"></label></div>
+      <div class="tl-2"><label class="field"><span class="label">확인자 직책</span><input type="text" maxlength="20" data-k="k1"></label><label class="field"><span class="label">확인자 성명</span><input type="text" maxlength="20" data-k="k2"></label></div>
+      <h2>다른 현장</h2>
+      <button type="button" class="btn btn-ghost" id="cNew">새 현장 시작</button>
+      <p class="tl-note">달이 바뀌어도 이어 쓰고, 지난달 내역은 ‘이전 달’에서 다시 볼 수 있습니다.</p>
+    </div>
+    <div class="calc tl-c4">
+      <h2>저장 (A4 세로)</h2>
+      <label class="field"><span class="label">뒤쪽 항목별 사용내역</span><select data-k="back"><option value="used">쓴 항목만</option><option value="all">9개 항목 모두</option><option value="none">넣지 않음(앞쪽만)</option></select></label>
+      <p class="tl-warn" id="tWarn" role="status" hidden></p>
+      <p class="tl-note" id="tMiss" role="status" hidden></p>
+      <div class="tl-save"><button type="button" class="btn" data-out="jpg">이미지</button><button type="button" class="btn" data-out="pdf">PDF</button><button type="button" class="btn" data-out="docx">워드</button></div>
+      <button type="button" class="btn btn-ghost" id="cXl">엑셀 (전체 기간 내역·월별 집계)</button>
+      <div class="tl-2" data-sharebox hidden><button type="button" class="btn btn-ghost" data-share="jpg">이미지 공유</button><button type="button" class="btn btn-ghost" data-share="pdf">PDF 공유</button></div>
+      <p class="tl-note">영수증·거래명세서·사진 같은 증빙은 따로 모아 두세요. 공사 시작 후 6개월마다 1회 이상 발주자나 감리자의 확인을 받아야 합니다(고시 제9조). 적은 내용은 이 기기에만 저장됩니다.</p>
+    </div>
+  </div>
+  <div class="tl-r"><div class="ld-stage" id="tStage"><article class="ld-paper" id="tPaper" aria-label="문서 미리보기"></article></div></div>
+</div>
+<section class="wrap no-print" style="padding-bottom:56px"><p class="src-note">근거: 고용노동부고시 제2025-11호 「건설업 산업안전보건관리비 계상 및 사용기준」 제7조·제9조·제10조, 별표 3, 별지 제1호서식(<a href="https://www.law.go.kr/행정규칙/건설업산업안전보건관리비계상및사용기준" target="_blank" rel="noopener">원문</a>). 뒤쪽 표의 계획·지급내역 칸 일부는 한 칸으로 합쳤습니다. 품목 판정은 참고용이며, 헷갈리는 품목은 발주자·감리자와 먼저 확인하세요. 품목별 설명은 <a href="../cost-use/">사용 가능 항목 조회</a>에 있습니다.</p></section>
+<script src="../../assets/xlsx-lite.js?v=@@VER@@"></script>
+<script src="../../assets/litedoc.js?v=@@VER@@"></script>
+<script>
+(function () {
+  "use strict";
+  var D = /*@DATA@*/null, X = window.SPLite, esc = X.esc, s = X.str, $ = function (id) { return document.getElementById(id); }, MAX = 1500, P = null, open = "";
+  var N = ["안전·보건관리자 임금 등", "안전시설비 등", "보호구 등", "안전보건진단비 등", "안전보건교육비 등", "근로자 건강장해예방비 등", "건설재해예방전문지도기관 기술지도비", "본사 전담조직 근로자 임금 등", "위험성평가 등에 따른 소요비용"];
+  // 별지 제1호서식 뒤쪽의 항목별 칸: [키, 이름, 폭(mm)] — 합계 182. d 는 그 달을 정하는 날짜
+  var C = [
+    [["t", "구분", 24], ["a", "소속", 24], ["b", "성명", 20], ["d2", "선임일", 20], ["m", "지급금액", 26], ["d", "지급일", 20], ["pay", "지급 내역", 28], ["n", "비고", 20]],
+    [["t", "구분", 40], ["d", "사용일", 20], ["u", "단위", 12], ["q", "수량", 14], ["p", "단가", 24], ["m", "사용금액", 26], ["pay", "지급 내역", 28], ["n", "비고", 18]],
+    [["t", "구분", 42], ["d", "사용일", 20], ["p", "단가", 24], ["q", "수량", 14], ["m", "금액", 28], ["pay", "지급 내역", 32], ["n", "비고", 22]],
+    [["t", "구분", 40], ["a", "진단(검사)기관", 40], ["d", "사용일", 20], ["m", "소요비용", 28], ["pay", "지급 내역", 32], ["n", "비고", 22]],
+    [["t", "교육과목", 46], ["a", "교육주관", 36], ["d", "교육일", 20], ["b", "참가인원", 18], ["m", "소요 경비", 32], ["n", "비고", 30]],
+    [["t", "구분", 46], ["d", "사용일", 20], ["a", "진단병원", 36], ["b", "참가인원", 18], ["m", "소요 경비", 32], ["n", "비고", 30]],
+    [["t", "지도항목", 50], ["a", "지도기관", 46], ["d", "점검일", 22], ["m", "소요 경비", 32], ["n", "비고", 32]],
+    [["t", "구분", 22], ["a", "소속", 26], ["c", "직책", 20], ["b", "성명", 20], ["d2", "보직일", 20], ["m", "지급액", 28], ["d", "지급일", 20], ["n", "비고", 26]],
+    [["t", "품목명", 42], ["d2", "결정일", 20], ["d", "사용일", 20], ["p", "단가", 22], ["q", "수량", 12], ["m", "금액", 26], ["pay", "지급 내역", 22], ["n", "비고", 18]]
+  ];
+  var TXT = { t: 60, a: 40, b: 20, c: 20, u: 10, pay: 60, n: 60 }, V = { ok: "쓸 수 있음", cond: "조건부로 쓸 수 있음", check: "조건 확인 필요", no: "쓸 수 없음" };
+  var RULE = {}; D.rules.forEach(function (r) { RULE[r.id] = r; });
+  function num(v) { v = String(v == null ? "" : v).replace(/[^\d.]/g, ""); var n = parseFloat(v); return isFinite(n) ? n : 0; }
+  function won(n) { return Math.round(n).toLocaleString("ko-KR"); }
+  function fmt(v) { v = String(v || "").replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "").slice(0, 14); return v ? Number(v).toLocaleString("ko-KR") : ""; }
+  function rid() { return Math.random().toString(36).slice(2, 9) + "c"; }
+  function dOk(v) { return /^\d{4}-\d\d-\d\d$/.test(v || "") ? v : ""; }
+  function ymOk(v) { return /^20\d\d-(0[1-9]|1[0-2])$/.test(v || "") ? v : X.ymd().slice(0, 7); }
+  function shift(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(5) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + "-" + X.p2(m + 1); }
+  function ymT(ym) { return ym.slice(0, 4) + "년 " + +ym.slice(5) + "월"; }
+  function dot(d) { return d ? d.slice(2).replace(/-/g, ". ") + "." : ""; }
+  function row(cat, ym, t) { return { id: rid(), cat: cat, ym: ym, t: t || "", a: "", b: "", c: "", u: "", pay: "", n: "", d: "", d2: "", q: "", p: "", m: "", smart: false }; }
+  var F = { site: 60, co: 40, ceo: 20, addr: 80, cl: 40, w1: 20, w2: 20, k1: 20, k2: 20 };
+  function clean(c) {
+    var o = { ym: ymOk(c.ym), prog: s(c.prog, 5), plan: fmt(c.plan), amt: fmt(c.amt), ps: dOk(c.ps), pe: dOk(c.pe), wd: dOk(c.wd), back: ["used", "all", "none"].indexOf(c.back) >= 0 ? c.back : "used" };
+    Object.keys(F).forEach(function (k) { o[k] = s(c[k], F[k]); });
+    ["base", "bud"].forEach(function (k) { o[k] = N.map(function (_, i) { return fmt(Array.isArray(c[k]) ? c[k][i] : ""); }); });
+    o.rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, MAX).filter(function (x) { return x && x.cat >= 0 && x.cat < 9; }).map(function (x) {
+      var r = row(Math.floor(+x.cat), ymOk(x.ym)); if (/^[a-z0-9]{3,16}$/.test(x.id || "")) r.id = x.id;
+      Object.keys(TXT).forEach(function (k) { r[k] = s(x[k], TXT[k]); }); r.d = dOk(x.d); r.d2 = dOk(x.d2); r.p = fmt(x.p); r.m = fmt(x.m); r.q = s(x.q, 9); r.smart = !!x.smart; if (r.d) r.ym = r.d.slice(0, 7); return r;
+    });
+    return o;
+  }
+  function fresh() { return clean({ wd: X.ymd() }); }
+
+  // ---- 계산
+  function calc(c) {
+    var A = N.map(function (_, i) { return num(c.base[i]); }), B = N.map(function () { return 0; }), sm = 0;
+    c.rows.forEach(function (r) { var v = num(r.m); if (r.ym < c.ym) A[r.cat] += v; else if (r.ym === c.ym) B[r.cat] += v; else return; if (r.cat === 1 && r.smart) sm += v; });
+    var add = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, T = A.map(function (x, i) { return x + B[i]; });
+    return { A: A, B: B, T: T, a: add(A), b: add(B), t: add(T), smart: sm, plan: num(c.plan) };
+  }
+  function checks(c, q) {   // [좋고 나쁨, 글]
+    var o = [], pl = q.plan, pr = num(c.prog);
+    if (!pl) return [["", "계상된 산업안전보건관리비를 적으면 사용률과 한도를 확인합니다."]];
+    o.push([q.t > pl ? "bad" : "", "사용률 " + (q.t / pl * 100).toFixed(1) + "% · 남은 금액 " + won(Math.max(0, pl - q.t)) + "원" + (q.t > pl ? " · 계상액보다 " + won(q.t - pl) + "원 많음" : "")]);
+    [[q.smart, 0.2, "스마트 안전장비(2번)", "제7조제1항제2호나목"], [q.T[7], 0.05, "본사 전담조직 임금(8번)", "제7조제1항제8호"], [q.T[8], 0.15, "위험성평가 등 소요비용(9번)", "제7조제1항제9호"]].forEach(function (x) {
+      if (!x[0]) return; var lim = Math.floor(pl * x[1]); o.push([x[0] > lim ? "bad" : "ok", x[2] + " " + won(x[0]) + "원 / 한도 " + won(lim) + "원(" + x[1] * 100 + "%)" + (x[0] > lim ? " — 한도 초과" : "") + " · " + x[3]]);
+    });
+    var g = pr >= 90 ? 0.9 : pr >= 70 ? 0.7 : pr >= 50 ? 0.5 : 0;
+    if (g) o.push([q.t >= pl * g ? "ok" : "bad", "공정률 " + pr + "%면 계상액의 " + g * 100 + "% 이상(" + won(pl * g) + "원)을 써야 합니다" + (q.t >= pl * g ? " — 충족" : " — " + won(pl * g - q.t) + "원 부족") + " · 별표 3"]);
+    else if (pr) o.push(["", "공정률 50%부터 별표 3의 사용기준(50% → 70% → 90%)이 적용됩니다."]);
+    return o;
+  }
+
+  // ---- 품목 찾기(사용 가능 항목 조회와 같은 자료)
+  function nz(v) { return String(v || "").toLowerCase().replace(/\s+/g, ""); }
+  function find(t, n) {
+    var q = nz(t); if (q.length < 2) return [];
+    return D.items.map(function (it) { var b = 0; [it.name].concat(it.q).forEach(function (k) { k = nz(k); if (k.length < 2) return; if (k === q) b = Math.max(b, 100); else if (k.indexOf(q) >= 0) b = Math.max(b, 60 + q.length); else if (q.indexOf(k) >= 0) b = Math.max(b, 40 + k.length); }); return { it: it, b: b }; })
+      .filter(function (x) { return x.b; }).sort(function (a, b) { return b.b - a.b; }).slice(0, n).map(function (x) { return x.it; });
+  }
+  function catOf(it) { for (var i = 0; i < it.basis.length; i++) if (RULE[it.basis[i]]) return parseInt(it.basis[i], 10) - 1; return -1; }
+  function cv(it, btn) { var k = catOf(it), lim = (it.basis || []).map(function (b) { return RULE[b] && RULE[b].limit; }).filter(Boolean)[0]; return '<div class="cv ' + esc(it.v) + '"><b>' + esc(it.name) + " — " + (V[it.v] || "확인 필요") + "</b>" + esc(it.a) + (it.note ? " " + esc(it.note) : "") + (k >= 0 ? "<br>항목: " + (k + 1) + ". " + N[k] + (lim ? " · 한도 " + esc(lim) : "") : "") + (btn ? btn(it, k) : "") + "</div>"; }
+  function hits() {
+    var q = $("cQ").value.trim(), L = find(q, 4);
+    $("cHits").innerHTML = !q ? "" : q.length < 2 ? "" : L.length ? L.map(function (it) { return cv(it, function (x, k) { return x.v === "no" || k < 0 ? "" : '<br><button type="button" class="btn btn-sm" data-put="' + k + '" data-sm="' + (x.basis[0] === "2나" ? 1 : 0) + '" data-t="' + esc(x.name.replace(/\s*\(.*\)$/, "")) + '">' + (k + 1) + "번 항목에 추가</button>"; }); }).join("")
+      : '<p class="tl-note">조회 자료에 없는 품목입니다. 고시 제7조에서 확인하고, 아래에서 항목을 골라 추가하세요.</p>';
+  }
+
+  // ---- 입력 화면
+  function f(nm, el) { return '<label class="field"><span class="label">' + nm + "</span>" + el + "</label>"; }
+  function inp(k, x, i) {
+    var a = 'data-k="rows.' + i + "." + k + '"';
+    if (k === "d" || k === "d2") return f(x, '<input type="date" ' + a + ">");
+    if (k === "p" || k === "m") return f(x + " (원)", '<input type="text" inputmode="numeric" maxlength="19" data-won ' + a + ">");
+    if (k === "q") return f(x, '<input type="text" inputmode="decimal" maxlength="9" ' + a + ">");
+    return f(x, '<input type="text" maxlength="' + TXT[k] + '" ' + a + (k === "pay" ? ' placeholder="예: 세금계산서, 계좌이체"' : k === "b" && x === "참가인원" ? ' inputmode="numeric"' : "") + ">");
+  }
+  function mine(c) { return c.rows.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return x.r.ym === c.ym; }).sort(function (a, b) { return a.r.cat - b.r.cat || (a.r.d || "9") .localeCompare(b.r.d || "9") || a.i - b.i; }); }
+  function form(c) {
+    $("mNow").textContent = ymT(c.ym);
+    if (!$("cCat").options.length) $("cCat").innerHTML = N.map(function (n, i) { return '<option value="' + i + '">' + (i + 1) + ". " + n + "</option>"; }).join("");
+    if (!$("cBase").firstChild) $("cBase").innerHTML = N.map(function (n, i) { return '<div class="tl-2">' + f((i + 1) + ". " + n + " — 전에 쓴 금액", '<input type="text" inputmode="numeric" maxlength="19" data-won data-k="base.' + i + '">') + f("계획액", '<input type="text" inputmode="numeric" maxlength="19" data-won data-k="bud.' + i + '">') + "</div>"; }).join("");
+    var L = mine(c), key = c.ym + L.map(function (x) { return x.r.id + x.r.cat + x.i; }).join();
+    if ($("cRows").dataset.n !== key) {
+      $("cRows").dataset.n = key;
+      $("cRows").innerHTML = L.length ? L.map(function (x) {
+        var r = x.r, i = x.i, k = C[r.cat], one = k.filter(function (y) { return y[0] === "t" || y[0] === "n"; }), rest = k.filter(function (y) { return y[0] !== "t" && y[0] !== "n"; }), h = "";
+        for (var j = 0; j < rest.length; j += 2) h += '<div class="tl-2">' + inp(rest[j][0], rest[j][1], i) + (rest[j + 1] ? inp(rest[j + 1][0], rest[j + 1][1], i) : "<div></div>") + "</div>";
+        return '<details class="cr" data-i="' + i + '" data-id="' + r.id + '"' + (r.id === open ? " open" : "") + "><summary><b></b><i></i></summary><div class=\"cr-b\">" +
+          f("항목", '<select data-cat>' + N.map(function (n, q) { return '<option value="' + q + '"' + (q === r.cat ? " selected" : "") + ">" + (q + 1) + ". " + n + "</option>"; }).join("") + "</select>") + inp("t", one[0][1], i) + '<div data-v></div>' + h +
+          (r.cat === 1 ? '<label class="tl-ck"><input type="checkbox" data-k="rows.' + i + '.smart"> 스마트 안전장비 구입·임대비 (한도 20%)</label>' : "") + inp("n", "비고", i) + '<button type="button" class="btn btn-ghost" data-del>이 내역 삭제</button></div></details>';
+      }).join("") : '<p class="tl-note">' + ymT(c.ym) + " 내역이 없습니다. 위에서 품목을 찾거나 항목을 골라 추가하세요.</p>";
+    }
+    var pm = shift(c.ym, -1); $("cCopy").hidden = L.some(function (x) { return x.r.cat === 0 || x.r.cat === 7; }) || !c.rows.some(function (r) { return r.ym === pm && (r.cat === 0 || r.cat === 7); });
+    var g = 0; try { g = +localStorage.getItem("safetake.safetycost.r") || 0; } catch (e) {} $("cGet").hidden = !g || g === num(c.plan); $("cGet").textContent = "계산기 결과 가져오기 (" + won(g) + "원)"; $("cGet").dataset.g = g;
+  }
+  function hint(c) {
+    var q = calc(c), L = mine(c);
+    $("cRows").querySelectorAll(".cr").forEach(function (el) {
+      var r = c.rows[+el.dataset.i]; if (!r) return; el.querySelector("summary b").textContent = r.cat + 1 + ". " + (r.t || "새 내역"); el.querySelector("summary i").textContent = r.m ? r.m + "원" : "";
+      if (!el.open) return; var it = r.t.trim().length > 1 ? find(r.t, 1)[0] : null, v = el.querySelector("[data-v]"), k = it ? catOf(it) : -1, h = it ? cv(it, function () { return k >= 0 && k !== r.cat ? '<br><button type="button" class="btn btn-sm btn-ghost" data-mv="' + k + '">' + (k + 1) + "번 항목으로 옮기기</button>" : ""; }) : "";
+      if (v.dataset.h !== h) { v.innerHTML = h; v.dataset.h = h; }
+    });
+    $("cSum").innerHTML = '<table class="cs"><thead><tr><th>항목</th><th>' + +c.ym.slice(5) + "월</th><th>누계</th></tr></thead><tbody>" + N.map(function (n, i) { return q.T[i] || q.B[i] ? "<tr><td>" + (i + 1) + ". " + n + "</td><td>" + won(q.B[i]) + "</td><td>" + won(q.T[i]) + "</td></tr>" : ""; }).join("") + '<tr class="t"><td>계</td><td>' + won(q.b) + "</td><td>" + won(q.t) + "</td></tr></tbody></table>";
+    $("cWarn").innerHTML = checks(c, q).map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + "</li>"; }).join("");
+    var m = [[c.site.trim(), "공사명"], [c.co.trim(), "건설업체명"], [c.plan, "계상된 산업안전보건관리비"], [c.prog.trim(), "누계공정률"], [c.w2.trim(), "작성자 성명"], [c.k2.trim(), "확인자 성명"]].filter(function (x) { return !x[0]; }).map(function (x) { return x[1]; });
+    L.forEach(function (x, i) { var e = [[x.r.t.trim(), C[x.r.cat][0][1]], [x.r.d, "날짜"], [x.r.m, "금액"]].filter(function (y) { return !y[0]; }).map(function (y) { return y[1]; }); if (e.length) m.push((x.r.t || i + 1 + "번째 내역") + "의 " + e.join("·")); });
+    return m.length ? "비어 있는 칸: " + m.slice(0, 8).join(", ") + (m.length > 8 ? " 외 " + (m.length - 8) + "곳" : "") : "";
+  }
+
+  // ---- 종이: 앞쪽(별지 제1호서식) + 뒤쪽(항목별 사용내역)
+  function model(c) {
+    var q = calc(c), H = function (t, w, o) { return Object.assign({ t: t, w: w, th: 1 }, o); }, Y = function (t, w, o) { return Object.assign({ t: t, w: w }, o); }, Z = function (t, w, o) { return Object.assign({ t: t, w: w, bd: "" }, o); }, amt = function (n) { return n ? won(n) : "-"; };
+    var mo = +c.ym.slice(5), wd = c.wd ? c.wd.slice(0, 4) + "년 " + +c.wd.slice(5, 7) + "월 " + +c.wd.slice(8) + "일" : "년     월     일";
+    var per = c.ps || c.pe ? dot(c.ps) + " ~ " + dot(c.pe) : "";
+    var front = { title: "", fs: [10, 10], py: 1.2, lf: 1.4, min: 0, spare: 2, blocks: [
+      Object.assign(X.grid([[Z("■ 건설업 산업안전보건관리비 계상 및 사용기준 [별지 제1호서식]", 182, { fs: 8.5 })], [Z("산업안전보건관리비 사용내역서", 182, { fs: 18, b: 1, c: 1 })], [Z(ymT(c.ym), 182, { fs: 11, c: 1 })]]), { keep: 1, rh: [5, 12, 7] }),
+      Object.assign(X.grid([
+        [H("건설업체명", 28), Y(c.co, 63, { e: "co" }), H("공 사 명", 28), Y(c.site, 63, { e: "site" })],
+        [H("소 재 지", 28), Y(c.addr, 63, { e: "addr" }), H("대 표 자", 28), Y(c.ceo, 63, { e: "ceo" })],
+        [H("공 사 금 액", 28), Y(c.amt ? c.amt + " 원" : "", 63), H("공 사 기 간", 28), Y(per, 63)],
+        [H("발 주 자", 28), Y(c.cl, 63, { e: "cl" }), H("누계공정률", 28), Y(c.prog ? c.prog + " %" : "", 63)],
+        [H("계상된 산업안전보건관리비", 56), Y(c.plan ? c.plan + " 원" : "", 126, { b: 1 })]]), { keep: 1, rh: [10, 10, 10, 10, 10] }),
+      Object.assign(X.grid([[H("사 용 금 액", 182)], [H("항 목", 90), H("( " + mo + " )월 사용금액", 46), H("누계 사용금액", 46)], [Y("계", 90, { c: 1, b: 1 }), Y(amt(q.b), 46, { c: 1, b: 1 }), Y(amt(q.t), 46, { c: 1, b: 1 })]].concat(N.map(function (n, i) { return [Y(i + 1 + ". " + n, 90), Y(amt(q.B[i]), 46, { c: 1 }), Y(amt(q.T[i]), 46, { c: 1 })]; }))), { keep: 1, rh: [8, 9, 10].concat(N.map(function () { return 9.5; })) }),
+      Object.assign(X.grid([
+        [Z("「건설업 산업안전보건관리비 계상 및 사용기준」 제10조제1항에 따라 위와 같이 사용내역서를 작성하였습니다.", 182, { c: 1 })], [Z(wd, 182, { c: 1 })],
+        [Z("", 62), Z("작성자", 18, { b: 1 }), Z("직책  " + c.w1, 38), Z("성명  " + c.w2, 34), Z("(서명 또는 인)", 30)],
+        [Z("", 62), Z("확인자", 18, { b: 1 }), Z("직책  " + c.k1, 38), Z("성명  " + c.k2, 34), Z("(서명 또는 인)", 30)]]), { keep: 1, rh: [14, 10, 10, 10] })] };
+    if (c.back === "none") return [front];
+    var L = mine(c), bl = [];
+    N.forEach(function (n, i) {
+      var R = L.filter(function (x) { return x.r.cat === i; }); if (c.back !== "all" && !R.length && !q.T[i]) return;
+      var g = [[Z(i + 1 + ". " + n, 182, { b: 1, fs: 10.5 })], C[i].map(function (k) { return H(k[1], k[2]); })];
+      (R.length ? R : [null]).forEach(function (x) { g.push(C[i].map(function (k) { var r = x && x.r, v = !r ? "" : k[0] === "d" || k[0] === "d2" ? dot(r[k[0]]) : r[k[0]]; return Y(v, k[2], Object.assign(k[0] === "t" || k[0] === "pay" || k[0] === "n" ? {} : { c: 1 }, r && TXT[k[0]] ? { e: "rows." + x.i + "." + k[0] } : null)); })); });
+      g.push([H("계상액(계획)", 22), Y(c.bud[i] || "", 23.5, { c: 1 }), H("전월까지 누계(A)", 22), Y(amt(q.A[i]), 23.5, { c: 1 }), H("금월(B)", 22), Y(amt(q.B[i]), 23.5, { c: 1 }), H("누계(A+B)", 22), Y(amt(q.T[i]), 23.5, { c: 1, b: 1 })]);
+      bl.push(Object.assign(X.grid(g), { head: 2, rh: [8, 7] }, g.length < 10 ? { keep: 1 } : null));
+    });
+    if (!bl.length) return [front];
+    return [front, { title: "", fs: [8.5, 8.5], py: 1, px: 1, lf: 1.35, min: 0, spare: 2, hb: 1, blocks: [Object.assign(X.grid([[Z("항목별 사용내역", 182, { fs: 15, b: 1, c: 1 })], [Z([c.site, ymT(c.ym)].filter(Boolean).join(" · "), 182, { fs: 10, c: 1 })]]), { keep: 1, rh: [9, 6] })].concat(bl) }];
+  }
+
+  // ---- 엑셀: 앞쪽·월별 집계는 '내역' 시트를 더하는 수식
+  function xl(c) {
+    var R = c.rows.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) { return a.r.ym.localeCompare(b.r.ym) || a.r.cat - b.r.cat || (a.r.d || "9").localeCompare(b.r.d || "9") || a.i - b.i; }).map(function (x) { return x.r; }), q = calc(c), e = Math.max(R.length + 200, 300), hd = function (v) { return { v: v, s: "head" }; }, lb = function (v) { return { v: v, s: "label" }; }, l = function (v) { return { v: v, s: "left" }; }, ce = function (v) { return { v: v, s: "center" }; }, nn = function (v, fx) { return fx ? { v: v, s: "num", f: fx } : { v: v, s: "num" }; };
+    var rg = function (k) { return "내역!$" + k + "$2:$" + k + "$" + e; }, sum = function (i, op, cell) { return "SUMIFS(" + rg("L") + "," + rg("B") + "," + (i + 1) + "," + rg("A") + ',"' + op + '"&' + cell + ")"; };
+    var ymN = function (ym) { return +ym.replace("-", ""); }, a = [
+      { h: 30, cells: [{ v: "산업안전보건관리비 사용내역서", s: "title" }] }, { cells: [{ v: "「건설업 산업안전보건관리비 계상 및 사용기준」 별지 제1호서식 · 달(예: 202612)을 바꾸면 다시 계산됩니다", s: "sub" }] },
+      { cells: [lb("건설업체명"), l(c.co), lb("공사명"), l(c.site)] }, { cells: [lb("소재지"), l(c.addr), lb("대표자"), l(c.ceo)] }, { cells: [lb("공사금액"), nn(num(c.amt)), lb("공사기간"), l([c.ps, c.pe].filter(Boolean).join(" ~ "))] },
+      { cells: [lb("발주자"), l(c.cl), lb("누계공정률(%)"), ce(num(c.prog) || "")] }, { cells: [lb("계상된 산업안전보건관리비"), nn(q.plan), lb("달"), ce(ymN(c.ym))] },
+      { cells: [hd("항목"), hd("이번 달 사용금액"), hd("누계 사용금액"), hd("작성기 쓰기 전 사용액")] }];
+    N.forEach(function (n, i) { var k = 9 + i; a.push({ cells: [l(i + 1 + ". " + n), nn(q.B[i], sum(i, "=", "$D$7")), nn(q.T[i], "D" + k + "+" + sum(i, "<=", "$D$7")), nn(num(c.base[i]))] }); });
+    a.push({ cells: [lb("계"), nn(q.b, "SUM(B9:B17)"), nn(q.t, "SUM(C9:C17)"), nn(q.A.length ? N.reduce(function (x, _, i) { return x + num(c.base[i]); }, 0) : 0, "SUM(D9:D17)")] }, { cells: [lb("사용률(%)"), null, { v: q.plan ? Math.round(q.t / q.plan * 1000) / 10 : 0, s: "center", f: "IF($B$7>0,ROUND(C18/$B$7*100,1),0)" }] });
+    a.forEach(function (r) { r.h = r.h || 21; });
+    var t = [{ h: 24, cells: ["달(년월)", "항목 번호", "항목", "구분·품목", "소속·기관", "직책", "성명·인원", "사용일·지급일", "단위", "수량", "단가", "금액", "지급 내역", "비고"].map(hd) }].concat(R.map(function (r, i) { var u = num(r.q), p = num(r.p), m = num(r.m); return { cells: [ce(ymN(r.ym)), ce(r.cat + 1), l(N[r.cat]), l(r.t), l(r.a), l(r.c), l(r.b), ce(r.d), ce(r.u), ce(u || ""), p ? nn(p) : l(""), nn(m, u && p && Math.round(u * p) === m ? "ROUND(J" + (i + 2) + "*K" + (i + 2) + ",0)" : ""), l(r.pay), l(r.n)] }; }));
+    var ms = R.map(function (r) { return r.ym; }).concat(c.ym).sort(), M = []; for (var y = ms[0]; y <= ms[ms.length - 1] && M.length < 60; y = shift(y, 1)) M.push(y);
+    var g = [{ h: 34, cells: [hd("달")].concat(N.map(function (n, i) { return hd(i + 1 + ". " + n); }), [hd("계")]) }].concat(M.map(function (y, j) { var k = j + 2, tot = 0; return { h: 20, cells: [ce(ymN(y))].concat(N.map(function (_, i) { var v = R.reduce(function (x, r) { return x + (r.ym === y && r.cat === i ? num(r.m) : 0); }, 0); tot += v; return nn(v, sum(i, "=", "$A" + k)); }), [nn(tot, "SUM(B" + k + ":J" + k + ")")]) }; }));
+    return window.XlsxLite.build({ sheets: [{ name: "사용내역서", cols: [40, 24, 24, 26], rows: a, merges: ["A1:D1", "A2:D2"], fitWidth: true }, { name: "내역", cols: [10, 9, 30, 28, 18, 10, 12, 14, 8, 8, 14, 16, 22, 20], rows: t, freeze: 1, titleRows: [1, 1], landscape: true, fitWidth: true }, { name: "월별 집계", cols: [10, 16, 16, 16, 16, 16, 16, 18, 16, 16, 18], rows: g, freeze: 1, landscape: true, fitWidth: true }] });
+  }
+
+  // 금액 칸은 쉼표를 넣어 저장(공용 모듈이 값을 읽기 전에 바꾼다)
+  document.querySelector(".tl").addEventListener("input", function (ev) { var q = ev.target; if (!q.hasAttribute("data-won")) return; var end = q.value.length === q.selectionEnd, v = fmt(q.value); if (v !== q.value) { q.value = v; if (!end) return; q.setSelectionRange(v.length, v.length); } }, true);
+  P = X.page({ key: "safetake.cost-log", pre: "cost-log", ap: [], photos: 0, stay: true, fresh: fresh, clean: clean, form: form, model: model, hint: hint,
+    on: function (k, v, c) {
+      var m = /^rows\.(\d+)\.(\w+)$/.exec(k), r = m && c.rows[+m[1]]; if (!r) return false;
+      if ((m[2] === "q" || m[2] === "p") && num(r.q) && num(r.p)) { r.m = fmt(Math.round(num(r.q) * num(r.p))); return true; }
+      if (m[2] === "d" && r.d && r.d.slice(0, 7) !== r.ym) { r.ym = r.d.slice(0, 7); X.toast(ymT(r.ym) + " 내역으로 옮겼습니다."); c.ym = ymOk(r.ym); open = r.id; return true; }
+      return false;
+    }, name: function (c) { return "산업안전보건관리비_사용내역서_" + c.ym.replace("-", "년") + "월" + (c.site ? "_" + X.safe(c.site) : ""); } });
+  function cur() { return P.root.cur; }
+  function done() { cur().edited = true; P.redraw(); }
+  function add(cat, t, sm) { var c = cur(); if (c.rows.length >= MAX) return X.toast("내역은 1,500건까지 적을 수 있습니다. 엑셀로 저장한 뒤 새로 시작하세요."); var r = row(cat, c.ym, t); r.smart = !!sm; if (c.ym === X.ymd().slice(0, 7)) r.d = X.ymd(); c.rows.push(r); open = r.id; done(); var el = $("cRows").querySelector('[data-id="' + r.id + '"]'); if (el) { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
+  function go(k) { cur().ym = ymOk(shift(cur().ym, k)); open = ""; P.redraw(); }
+  $("mPrev").addEventListener("click", function () { go(-1); }); $("mNext").addEventListener("click", function () { go(1); });
+  $("cQ").addEventListener("input", hits);
+  $("cHits").addEventListener("click", function (ev) { var b = ev.target.closest("[data-put]"); if (!b) return; $("cQ").value = ""; $("cHits").innerHTML = ""; add(+b.dataset.put, b.dataset.t, b.dataset.sm === "1"); });
+  $("cAdd").addEventListener("click", function () { add(+$("cCat").value, ""); });
+  $("cGet").addEventListener("click", function () { cur().plan = fmt(this.dataset.g); done(); });
+  $("cCopy").addEventListener("click", function () { var c = cur(), pm = shift(c.ym, -1); c.rows.filter(function (r) { return r.ym === pm && (r.cat === 0 || r.cat === 7); }).forEach(function (r) { var n = Object.assign({}, r, { id: rid(), ym: c.ym }); if (r.d) { var last = new Date(+c.ym.slice(0, 4), +c.ym.slice(5), 0).getDate(); n.d = c.ym + "-" + X.p2(Math.min(+r.d.slice(8), last)); } c.rows.push(n); }); done(); X.toast("지난달 임금 내역을 옮겼습니다. 금액과 지급일을 확인하세요."); });
+  $("cRows").addEventListener("change", function (ev) { if (!ev.target.hasAttribute("data-cat")) return; var r = cur().rows[+ev.target.closest("[data-i]").dataset.i]; r.cat = +ev.target.value; if (r.cat !== 1) r.smart = false; open = r.id; done(); });
+  $("cRows").addEventListener("toggle", function (ev) { if (!ev.target.open) return; open = ev.target.dataset.id; this.querySelectorAll(".cr[open]").forEach(function (q) { if (q !== ev.target) q.open = false; }); hint(cur()); }, true);
+  $("cRows").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-mv],[data-del]"); if (!b) return; var c = cur(), i = +b.closest("[data-i]").dataset.i, r = c.rows[i];
+    if (b.dataset.mv) { r.cat = +b.dataset.mv; if (r.cat !== 1) r.smart = false; open = r.id; return done(); }
+    if ((r.t || r.m) && !window.confirm("이 내역을 지울까요? 되돌릴 수 없습니다.")) return; c.rows.splice(i, 1); done();
+  });
+  $("cXl").addEventListener("click", function () { P.save(); try { window.XlsxLite.download(xl(cur()), "산업안전보건관리비_사용내역_" + (X.safe(cur().site) || "전체") + ".xlsx"); X.toast("엑셀로 저장했습니다."); } catch (e) { console.warn(e); X.toast("엑셀 파일을 만들지 못했습니다. 새로고침한 뒤 다시 해 주세요."); } });
+  $("cNew").addEventListener("click", function () { if (P.edited() && !window.confirm("새 현장을 시작할까요? 지금 현장은 '지난 문서'에 한 개만 보관됩니다." + (P.root.prev ? " 이전에 보관된 지난 문서는 지워집니다." : ""))) return; open = ""; $("cRows").dataset.n = ""; P.renew(); });
+  window.__lite = P;
+})();
+</script>
