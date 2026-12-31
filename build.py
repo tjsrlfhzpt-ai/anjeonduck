@@ -1287,7 +1287,7 @@ def stale(checked, today=None):
         d = dt.date.fromisoformat(checked)
     except Exception:
         return True
-    return ((today or dt.date.today()) - d).days > int(manifest().get("stale_after_days", 45))
+    return ((today or dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()) - d).days > int(manifest().get("stale_after_days", 45))
 
 
 UNREG_LAW = []   # 법령 버전 목록(law_manifest)에 없는 근거를 쓰는 도구 — 빌드 끝에 경고로 알림
@@ -1500,7 +1500,7 @@ def page(site, rel_root, path, title, body, desc=None, active=""):
     <p class="ft-op">{operator_html(site, rel_root)}</p>
     {job_info_html(site)}
     <p class="ft-disc">Disclaimer: SafePlum에서 제공하는 안전보건 정보 및 문서 양식은 현장 참고용이며, SafePlum의 고의 또는 중대한 과실이 없는 한 실제 적용 결과에 대한 법적 책임은 지지 않습니다.</p>
-    <p class="ft-copy">© {dt.date.today().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''} · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button> · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
+    <p class="ft-copy">© {dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().year} {e(site['name'])}{(' · ' + contact_html) if contact_html else ''} · <button type="button" class="linkbtn ft-backup" data-mydata>작성 내용 백업</button> · 법령 데이터 기준일 {e(manifest().get("checked_at", ""))} · <a href="{rel_root}legal/">면책 안내</a></p>
   </div>
 </footer>
 {dock_html(rel_root, active)}

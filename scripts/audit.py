@@ -272,7 +272,7 @@ def check_online(m):
 def main():
     args = sys.argv[1:]
     site_dir = next((a for a in args if not a.startswith("--")), None)
-    today = dt.date.today()
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     m = check_manifest(today)
     check_updates()
     check_briefs()
